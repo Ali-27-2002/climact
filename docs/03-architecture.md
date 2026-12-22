@@ -1,0 +1,183 @@
+# 03 · System architecture
+
+Status: in use, revised with the Blueprint v1.0 · 22 December 2026
+
+## 1. Overview
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    M["Mobile app<br/>Expo · encrypted SQLite"]
+    W["Web browser"]
+  end
+  subgraph Vercel["Vercel · Frankfurt"]
+    N["Next.js<br/>pages, server actions<br/>/api/v1"]
+  end
+  subgraph Supabase["Supabase · Frankfurt"]
+    A["Auth"]
+    P[("Postgres + PostGIS<br/>row-level security<br/>job queue")]
+    S["Storage"]
+  end
+  K["Worker (Python container)<br/>climate connectors, PDF"]
+  C["Claude API"]
+  X["NASA POWER · CHIRPS<br/>CDS · Copernicus Data Space"]
+  W --> N
+  M -- "sync, as the user" --> N
+  M -- "photos, signed URL" --> S
+  N -- "as the user" --> P
+  N --> A
+  N -- "figures and text only" --> C
+  K -- "own limited role" --> P
+  K --> S
+  K --> X
+```
+
+**The rule that shapes everything:** a request reaches the database *as the signed-in user*, and Postgres itself decides what that user may see. Application code can have a bug without exposing another organization. The all-powerful Supabase service key is used only by a few named server functions, and each use is listed in one file with its reason.
+
+## 2. Code layout
+
+One repository, npm workspaces (npm comes with Node.js, so there is one tool less to install). No package is created before a module needs it.
+
+| Path | Contents | From |
+|---|---|---|
+| `apps/web` | Next.js: pages, server actions, `/api/v1` | M1 |
+| `packages/core` | Types, Zod schemas, permission names, pure business rules. No framework imports. | M1 |
+| `packages/i18n` | Arabic and English messages, number and date formatting | M1 |
+| `supabase` | Migrations, seed, database tests | M1 |
+| `packages/forms` | Form definition, validation and show-if logic; the same code runs on phone, web and server | M3 |
+| `apps/mobile` | Expo app | M4 |
+| `services/worker` | Python: PDF rendering (M6), climate connectors (M7) | M6 |
+
+shadcn/ui and Recharts are web-only. The phone app shares logic, types, texts and colour tokens with the web, but has its own components.
+
+## 3. Decisions
+
+| # | Decision | Why | Rejected | Revisit when |
+|---|---|---|---|---|
+| D1 | One database, shared tables, `organization_id` + row-level security | Simple to operate; isolation enforced in one place and testable | Schema or database per customer: migrations multiply with each customer | A customer contractually requires a separate database |
+| D2 | Membership read live from the database, not stored in the login token | Removing someone works immediately; tokens can stay stale until refreshed | Role in token claims | Permission checks show up in slow-query data |
+| D3 | Own small sync protocol: outbox up, reference data down | Submissions are written by one person and only added to, so there is nothing to merge | PowerSync (good, but another service and cost for two-way sync that is not needed); WatermelonDB (still needs our own server side) | Two people must edit the same record offline |
+| D4 | Job queue as a Postgres table | A few jobs a minute; no extra service; same transaction as the data | Redis, dedicated queue | Sustained over roughly 50 jobs a second |
+| D5 | Python worker in a container | Mature GeoTIFF, NetCDF and GRIB libraries; long jobs; also runs the browser that prints Arabic PDF | Doing it in Vercel functions | — |
+| D6 | Claude through the Messages API with our own tool loop | Tools must run with the asking user's permissions, and history must live, and be deletable, in our database | Hosted agents, which keep session history on the provider's side | — |
+| D7 | Two role levels, fixed permission sets | Covers every role in the brief; easy to test exhaustively | Custom roles | Two paying customers need something the sets cannot express |
+| D8 | Versions pinned at the start of each module; latest stable, never beta | At the time of writing: Next.js 16, Expo SDK 58. ESLint stays on 9 and TypeScript on 6.0 until the Next.js lint rules support newer ones | — | Each module start |
+
+## 4. API
+
+The web app calls the shared service layer directly. The phone and later integrations use `/api/v1`, a thin HTTP layer over the same functions.
+
+- Request and response shapes are Zod schemas in `packages/core`. The OpenAPI document is generated from them in the build, so documentation cannot drift.
+- Errors use `application/problem+json` with a stable `code`, a translated `title` and a `requestId` that also appears in the logs.
+- Lists use cursors, not page numbers.
+- Writes that may be retried carry an id chosen by the client.
+- Limits apply per user and per organization; exceeding them returns 429 with `Retry-After`.
+- Breaking changes need `/api/v2`. Old phone versions stay in use for months, so the server supports v1 until fewer than 1% of devices use it, and can tell an app that it must update.
+
+| Area | First endpoints |
+|---|---|
+| Sync (M4) | `POST /sync/submissions`, `GET /sync/changes?cursor=`, `POST /sync/media` |
+| Climate (M7) | `GET /climate/observations`, `GET /climate/observations/{id}` |
+| Exports (M3, M6) | `POST /exports`, `GET /exports/{id}` |
+
+## 5. Offline and sync
+
+**On the phone.** SQLite is the source of truth. The user interface never waits for the network. Finishing a form writes the submission and its outbox entry in one transaction.
+
+**Sending**, triggered when the app opens, the network returns, or the user presses the button. Background sync is a bonus, because Android and iOS do not guarantee it.
+
+1. Take waiting submissions, oldest first, up to 50 at a time.
+2. The server answers for each one separately, so one bad record never blocks the rest.
+3. Act on the answer:
+
+| Answer | Phone does |
+|---|---|
+| `created`, `revised`, `duplicate` | Marks as sent |
+| `conflict` | Keeps its copy and shows both versions to the collector; nothing is overwritten |
+| `forbidden` (no longer on the project) | Keeps the data and explains whom to contact |
+| Network or server error | Retries with growing delays |
+
+4. Photos follow separately, resumable, and count as delivered only when the server has matched their hash.
+
+**Validation never destroys data.** The server re-checks answers against the form. Problems are flagged for the reviewer; the submission is still stored.
+
+**Receiving.** The phone asks for changes since its cursor. The cursor overlaps by five minutes, because a slow transaction can commit with an earlier timestamp. Every response also lists the projects the user can access; the phone deletes the local data of any project no longer listed, except unsent submissions.
+
+**Signing in.** An expired session never blocks data entry. Signing in again keeps local data. A different person cannot sign in on the phone while someone else's unsent data is on it.
+
+**Encryption.** `expo-sqlite` with SQLCipher; the key is kept in the phone's secure storage. If SQLCipher is missing from a build, setting the key [fails silently](https://docs.expo.dev/versions/latest/sdk/sqlite/) and data would be stored in the clear. The app therefore checks `PRAGMA cipher_version` at start and refuses to continue without it. This needs a development build; Expo Go cannot be used.
+
+## 6. AI assistant
+
+**Figures are inserted by the server, not written by the model.** This is the main safeguard.
+
+1. The model may call read-only tools: project summary, indicator progress, climate series, period comparison, submission counts, methodology text. Each runs with the user's own database permissions.
+2. Every figure in a tool result carries a key, such as `fig:rain_basra_2026q1`.
+3. The model writes text with those keys. The server replaces each key with the formatted value and a link to its record.
+4. A check scans the finished text, in Western and Arabic digits, for numbers that did not come from a key, a date or the user's question. If it finds one, the answer is regenerated once and then withheld.
+
+**Model.** `claude-opus-5-6` as default, set in configuration per feature. A cheaper model may replace it only if it passes the same evaluation set: about 60 questions in Arabic and English, including ones whose correct answer is "the data does not exist".
+
+| Estimate, at list price | Opus 5.6 ($4 in / $20 out per million tokens) | Sonnet 5.6 ($2 / $10) |
+|---|---|---|
+| One question (15,000 in, 1,000 out) | about $0.08 | about $0.04 |
+| One report draft (60,000 in, 8,000 out) | about $0.40 | about $0.20 |
+| 20 people asking 5 questions on 22 days | about $176 a month | about $88 a month |
+
+Token counts are assumptions until measured in Module 8. Prompt caching lowers the input share.
+
+**Privacy.** Off until an administrator opts in. Opus 5.6 requires the provider to retain requests for 30 days, which the opt-in screen states. Tools return totals, never individual submissions or fields marked personal. The feature is hidden for users in countries where the provider is unavailable.
+
+**Hostile text.** Notes in forms and documents are data. The assistant has no write tools and no internet access, so injected instructions have nothing to act with.
+
+**Failures.** Refusals, cut-off answers and invalid structured output are handled as normal outcomes with their own message. Reports can always be completed without AI.
+
+## 7. Security
+
+| Threat | Control |
+|---|---|
+| Reading or writing another tenant's data | Row-level security; foreign keys that include the tenant; column-level grants; sweep test over every table |
+| Privilege escalation | Only owners affect owners; privileged functions live in a schema the API cannot reach; members cannot edit their own role |
+| Stolen session | Short access tokens, refresh rotation, session list with revoke, optional mandatory MFA |
+| Malicious upload | Type allow-list, size limits, private buckets, signed URLs lasting minutes, files served from another domain |
+| Leaked secrets | Kept only in platform secret stores; separate per environment; scan in the build |
+| Insider changing history | Audit log cannot be updated or deleted through any application role. A database administrator could still alter it, so exports of the log go to separate storage. |
+| Vulnerable dependency | Automated updates; build fails on known high-severity issues |
+
+Location and respondent data follow the same rules plus those in the PRD (restricted sites, personal-data fields).
+
+## 8. Arabic
+
+- Layout uses logical directions (start/end) only; a unit test rejects left/right.
+- Fonts are bundled and cover Arabic, Kurdish and Latin.
+- MapLibre on the web needs its right-to-left text plugin, otherwise Arabic labels appear disconnected.
+- Charts keep time running left to right; labels and legends are mirrored. To be confirmed with pilot users.
+- PDF is printed by Chromium in the worker, since JavaScript PDF libraries are unreliable with Arabic shaping. Word files set right-to-left at paragraph and table level.
+
+## 9. Maps
+
+Base map: an OpenStreetMap extract as a single PMTiles file on our own storage, with the required credit. No per-view fee, works in offline packs, and we control how it looks. Boundaries come from the climate reference tables and always show source and version.
+
+## 10. Operations
+
+| Topic | Approach |
+|---|---|
+| Environments | Local; preview for each pull request on a database branch with synthetic data; staging; production |
+| Release | Build runs type check, lint, tests and migration check. Migrations go first and stay compatible with the previous version. |
+| Monitoring | Error tracking and structured logs with request id and organization id, never answers or names. Alerts: error rate, dead jobs, age of climate data, AI spend |
+| Backup | Point-in-time recovery ($100 a month for 7 days), plus a weekly encrypted copy with another provider, including files |
+| Known base cost | Supabase Pro from $25 a month plus recovery. Vercel, worker, email and monitoring are to be quoted at Module 1. [Pricing](https://supabase.com/pricing) |
+
+## 11. Testing
+
+| Level | Covers | Tool |
+|---|---|---|
+| Database | Isolation, permissions, provenance, locks | SQL tests on PGlite (Postgres compiled to run inside Node.js) on every change; isolation again on a real Supabase project |
+| Unit | Form logic, calculations, formatting | Vitest |
+| API | Contracts, errors, retries | Vitest against a Supabase development project |
+| Web | Critical journeys in both languages, with accessibility checks and Arabic screenshots | Playwright |
+| Phone | Flight mode, killed app, full storage, wrong clock | Maestro, plus a manual run on the reference phone |
+| Climate | Connector output against values computed independently from the same source file | pytest |
+| AI | Evaluation set, invented-number check, hostile text | Own runner |
+
+A module is not finished while any test of an earlier module fails.

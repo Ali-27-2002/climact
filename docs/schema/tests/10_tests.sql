@@ -1,0 +1,304 @@
+-- Behaviour and tenant-isolation tests for the design schema. Run after the shim and files 01-07.
+-- Every check writes a row to test.results; a failing check does not stop the run.
+
+create schema test;
+create table test.results (n int generated always as identity, name text, ok boolean, detail text);
+create table test.ids (k text primary key, v uuid not null default gen_random_uuid());
+insert into test.ids (k) values
+  ('ownerA'), ('adminA'), ('managerA'), ('mealA'), ('collectorA'), ('viewerA'), ('memberA'), ('ownerB'), ('newbie'),
+  ('sub1'), ('sub2'), ('media1');
+create function test.id(p text) returns uuid language sql stable security definer as $$ select v from test.ids where k = p $$;
+
+-- Run SQL as a signed-in user, exactly as the API does: role "authenticated" plus JWT claims.
+create function test.run_as(p_user text, p_sql text, p_aal text default 'aal1') returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.jwt.claims', case when p_user is null then '' else
+    json_build_object('sub', test.id(p_user), 'role', 'authenticated', 'aal', p_aal)::text end, true);
+  execute format('set local role %I', case when p_user is null then 'anon' else 'authenticated' end);
+  begin
+    execute p_sql into r;
+  exception when others then
+    reset role; perform set_config('request.jwt.claims', '', true);
+    return 'ERROR ' || sqlstate || ' ' || sqlerrm;
+  end;
+  reset role; perform set_config('request.jwt.claims', '', true);
+  return r;
+end $$;
+create function test.check(p_name text, p_ok boolean, p_detail text default null) returns void language sql as
+  $$ insert into test.results (name, ok, detail) values (p_name, coalesce(p_ok, false), p_detail) $$;
+create function test.eq(p_name text, p_user text, p_sql text, p_expected text) returns void language plpgsql as $$
+declare r text := test.run_as(p_user, p_sql);
+begin perform test.check(p_name, coalesce(r, '') = p_expected,  -- void functions yield NULL
+                            format('got %s, expected %s', r, p_expected)); end $$;
+create function test.denied(p_name text, p_user text, p_sql text, p_state text default '42501') returns void language plpgsql as $$
+declare r text := test.run_as(p_user, p_sql);
+begin perform test.check(p_name, r like 'ERROR ' || p_state || '%', coalesce(r, 'no error')); end $$;
+grant usage on schema test to authenticated, anon;
+grant execute on function test.id(text) to authenticated, anon;
+
+-- ---------------------------------------------------------------- fixtures, created through the real entry points
+insert into auth.users (id, email) select v, lower(k) || '@example.org' from test.ids
+where k not in ('sub1', 'sub2', 'media1');
+
+select test.check('profile is created with the account', (select count(*) = 9 from public.profiles));
+
+create table test.org_ids as select
+  test.run_as('ownerA', $q$ select public.create_organization('Org A', 'org-a', 'ngo') $q$) as a,
+  test.run_as('ownerB', $q$ select public.create_organization('Org B', 'org-b', 'ngo') $q$) as b;
+create function test.org(p text) returns uuid language sql stable security definer as
+  $$ select (case p when 'a' then a else b end)::uuid from test.org_ids $$;
+grant execute on function test.org(text) to authenticated, anon;
+
+insert into public.organization_members (organization_id, user_id, role) values
+  (test.org('a'), test.id('adminA'), 'admin'), (test.org('a'), test.id('managerA'), 'member'),
+  (test.org('a'), test.id('mealA'), 'member'), (test.org('a'), test.id('collectorA'), 'member'),
+  (test.org('a'), test.id('viewerA'), 'guest'), (test.org('a'), test.id('memberA'), 'member');
+
+create table test.proj_ids as select
+  test.run_as('ownerA', $q$ insert into public.projects (organization_id, code, name, created_by)
+    values (test.org('a'), 'P1', 'Project one', auth.uid()) returning id $q$) as p1,
+  test.run_as('adminA', $q$ insert into public.projects (organization_id, code, name, created_by)
+    values (test.org('a'), 'P2', 'Project two', auth.uid()) returning id $q$) as p2,
+  test.run_as('ownerB', $q$ insert into public.projects (organization_id, code, name, created_by)
+    values (test.org('b'), 'P1', 'Project of B', auth.uid()) returning id $q$) as pb;
+create function test.proj(p text) returns uuid language sql stable security definer as
+  $$ select (case p when 'p1' then p1 when 'p2' then p2 else pb end)::uuid from test.proj_ids $$;
+grant execute on function test.proj(text) to authenticated, anon;
+select test.check('INSERT ... RETURNING works for a new project', p1 ~ '^[0-9a-f-]{36}$', p1) from test.proj_ids;
+
+insert into public.project_members (organization_id, project_id, user_id, role) values
+  (test.org('a'), test.proj('p1'), test.id('managerA'), 'manager'),
+  (test.org('a'), test.proj('p1'), test.id('mealA'), 'meal_officer'),
+  (test.org('a'), test.proj('p1'), test.id('collectorA'), 'collector'),
+  (test.org('a'), test.proj('p1'), test.id('viewerA'), 'viewer');
+
+-- one of everything in project one
+insert into public.sites (organization_id, project_id, code, name, geom, location_sensitivity) values
+  (test.org('a'), test.proj('p1'), 'S1', 'Open site', extensions.st_geomfromtext('POINT(44.4 33.3)', 4326), 'normal'),
+  (test.org('a'), test.proj('p1'), 'S2', 'Hidden site', extensions.st_geomfromtext('POINT(47.8 30.5)', 4326), 'restricted');
+insert into public.activities (organization_id, project_id, name) values (test.org('a'), test.proj('p1'), 'Planting');
+insert into public.tasks (organization_id, project_id, title, assignee_id)
+  values (test.org('a'), test.proj('p1'), 'Visit S1', test.id('collectorA'));
+insert into public.forms (organization_id, project_id, name, status) values (test.org('a'), test.proj('p1'), 'Water quality', 'active');
+insert into public.form_versions (organization_id, project_id, form_id, version, definition)
+  select organization_id, project_id, id, 1, '{"questions":[]}' from public.forms;
+create function test.fv() returns uuid language sql stable security definer as $$ select id from public.form_versions limit 1 $$;
+grant execute on function test.fv() to authenticated, anon;
+
+create function test.payload(p_id text, p_ph text) returns jsonb language sql stable security definer as $$
+  select jsonb_build_object('id', test.id(p_id), 'form_version_id', test.fv(), 'collected_at', now(),
+    'longitude', 44.4, 'latitude', 33.3, 'location_accuracy_m', 6, 'location_source', 'gnss', 'answers', jsonb_build_object('ph', p_ph)) $$;
+grant execute on function test.payload(text, text) to authenticated, anon;
+
+-- ---------------------------------------------------------------- field data flow
+select test.denied('unpublished form rejects submissions', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) $q$);
+update public.form_versions set published_at = now(), published_by = test.id('managerA');
+select test.eq('first sync creates', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) ->> 'outcome' $q$, 'created');
+select test.eq('retry of the same payload is a no-op', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) ->> 'outcome' $q$, 'duplicate');
+select test.eq('silent overwrite is refused', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '9.9')) ->> 'outcome' $q$, 'conflict');
+select test.denied('someone else cannot reuse a submission id', 'mealA', $q$ select public.save_submission(test.payload('sub1', '1')) $q$);
+select test.denied('viewer cannot submit', 'viewerA', $q$ select public.save_submission(test.payload('sub2', '7')) $q$);
+select test.denied('other organization cannot submit', 'ownerB', $q$ select public.save_submission(test.payload('sub2', '7')) $q$);
+select test.eq('manager submits too', 'managerA', $q$ select public.save_submission(test.payload('sub2', '6.8')) ->> 'outcome' $q$, 'created');
+select test.denied('no self review', 'managerA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$);
+select test.denied('collector cannot review', 'collectorA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$, 'P0002');
+select test.denied('returning needs a note', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'returned') $q$, '22023');
+select test.eq('return for correction', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'returned', 'check pH')::text $q$, '');
+select test.eq('correction accepted', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.2')) ->> 'outcome' $q$, 'revised');
+select test.check('old answers kept as a revision', (select answers ->> 'ph' = '7.1' from public.submission_revisions));
+select test.denied('stale review is refused', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'approved') $q$, '40001');
+select test.eq('approve current revision', 'mealA', $q$ select public.review_submission(test.id('sub1'), 2, 'approved')::text $q$, '');
+select test.eq('approved data is frozen', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '5')) ->> 'outcome' $q$, 'conflict');
+select test.denied('direct table write is impossible', 'managerA', $q$ update public.submissions set status = 'approved' $q$);
+select test.denied('published form cannot change', 'managerA', $q$ update public.form_versions set definition = '{"a":1}' $q$);
+select test.eq('collector sees only own submissions', 'collectorA', 'select count(*) from public.submissions', '1');
+select test.eq('MEAL officer sees all submissions', 'mealA', 'select count(*) from public.submissions', '2');
+select test.eq('viewer sees no raw submissions', 'viewerA', 'select count(*) from public.submissions', '0');
+select test.check('audit trail redacts answers',
+  not exists (select 1 from public.audit_log where table_name = 'submissions' and (new_data ->> 'answers') is distinct from '[redacted]'));
+insert into public.submission_media (id, organization_id, project_id, submission_id, question_key, storage_path, mime_type, size_bytes, sha256)
+  select test.id('media1'), organization_id, project_id, id, 'photo', concat_ws('/', organization_id, project_id, id, test.id('media1')),
+         'image/jpeg', 1000, repeat('a', 64) from public.submissions where id = test.id('sub1');
+
+-- ---------------------------------------------------------------- climate provenance
+insert into climate.sources values ('demo', 'Demo', 'Demo', 'https://example.org', 'CC-BY', 'https://example.org', 'Demo credit');
+insert into climate.datasets (source_id, code, version, name, data_kind, spatial_resolution, temporal_resolution, coverage_start, citation)
+  values ('demo', 'd1', '1', 'D1', 'estimated', '0.05', 'daily', '1981-01-01', 'cite'), ('demo', 'd2', '1', 'D2', 'modelled', '0.05', 'daily', '1981-01-01', 'cite');
+insert into climate.methodologies (code, version, name, name_ar, description, description_ar) values ('mean', '1', 'Mean', 'متوسط', 'x', 'x');
+insert into climate.indicators values ('rainfall', 'Rainfall', 'هطول', 'mm', 0, 2000);
+insert into climate.areas (kind, admin_level, pcode, name, geom, boundary_source, boundary_version)
+  values ('admin', 1, 'T01', 'Test area', extensions.st_geomfromtext('POLYGON((44 33,45 33,45 34,44 34,44 33))', 4326), 'test', '1');
+select test.check('every site gets an area', (select count(*) = 2 from climate.areas where kind = 'site'));
+insert into climate.ingestion_runs (dataset_id, status, source_uri, payload_sha256, software_version, finished_at)
+  select id, 'succeeded', 'https://example.org/' || code, repeat('b', 64), 'test', now() from climate.datasets;
+create function test.obs(p_value float8, p_day date, p_area text default 'Test area', p_ds text default 'd1', p_run text default 'd1') returns void language sql as $$
+  insert into climate.observations (indicator_id, dataset_id, area_id, period_start, period_end, methodology_id, ingestion_run_id, value, finality)
+  select 'rainfall', (select id from climate.datasets where code = p_ds), (select id from climate.areas where name = p_area), p_day, p_day,
+    (select id from climate.methodologies), (select r.id from climate.ingestion_runs r join climate.datasets d on d.id = r.dataset_id where d.code = p_run), p_value, 'preliminary' $$;
+create function test.raises(p_name text, p_sql text, p_state text) returns void language plpgsql as $$
+begin execute p_sql; perform test.check(p_name, false, 'no error');
+exception when others then perform test.check(p_name, sqlstate = p_state, sqlstate || ' ' || sqlerrm); end $$;
+select test.obs(12.5, '2026-01-01'); select test.obs(3, '2026-01-01', 'Open site'); select test.obs(4, '2026-01-01', 'Hidden site');
+select test.raises('fill value -999 is refused', $q$ select test.obs(-999, '2026-01-02') $q$, '23514');
+select test.raises('NaN is refused', $q$ select test.obs('NaN', '2026-01-02') $q$, '23514');
+select test.raises('missing value needs a reason', $q$ select test.obs(null, '2026-01-02') $q$, '23514');
+select test.raises('run must match dataset', $q$ select test.obs(1, '2026-01-02', 'Test area', 'd1', 'd2') $q$, '23514');
+select test.raises('duplicate current value is refused', $q$ select test.obs(9, '2026-01-01') $q$, '23505');
+select test.raises('observation cannot be edited', $q$ update climate.observations set value = 1 $q$, '42501');
+select test.raises('observation without methodology is refused', $q$ insert into climate.observations (indicator_id, dataset_id, area_id, period_start, period_end, ingestion_run_id, value, finality)
+  select indicator_id, dataset_id, area_id, '2026-02-01', '2026-02-01', ingestion_run_id, 1, 'final' from climate.observations limit 1 $q$, '23502');
+update climate.observations set superseded_at = now() where area_id = (select id from climate.areas where name = 'Test area');
+select test.obs(13.1, '2026-01-01');
+select test.check('corrected value keeps the earlier one', (select count(*) = 2 from climate.observations where area_id = (select id from climate.areas where name = 'Test area')));
+select test.eq('member of A sees shared and own observations', 'mealA', 'select count(*) from climate.observation_details', '4');
+select test.eq('viewer does not see the restricted site''s observation', 'viewerA', 'select count(*) from climate.observation_details', '3');
+select test.eq('B sees only shared observations', 'ownerB', 'select count(*) from climate.observation_details', '2');
+select test.eq('viewer does not see the restricted site', 'viewerA', 'select count(*) from public.sites', '1');
+select test.eq('viewer cannot read it from the base table either', 'viewerA', 'select count(*) from climate.observations', '3');
+select test.denied('users cannot write observations', 'ownerA', $q$ delete from climate.observations $q$);
+insert into climate.subscriptions (organization_id, project_id, area_id, indicator_id, dataset_id, start_date)
+  select organization_id, project_id, id, 'rainfall', (select id from climate.datasets where code = 'd1'), '2020-01-01' from climate.areas where name = 'Open site';
+
+-- ---------------------------------------------------------------- MEAL
+insert into public.documents (organization_id, project_id, name, storage_path, mime_type, size_bytes, sha256)
+  values (test.org('a'), test.proj('p1'), 'doc', 'x', 'application/pdf', 1, repeat('c', 64));
+insert into public.results (organization_id, project_id, level, code, statement) values (test.org('a'), test.proj('p1'), 'output', 'O1', 'Trees planted');
+insert into public.project_indicators (organization_id, project_id, result_id, code, name, definition, unit, kind, direction, aggregation, frequency, means_of_verification)
+  select organization_id, project_id, id, 'I1', 'Trees', 'Count of trees', 'trees', 'number', 'increase', 'sum', 'quarterly', 'Field survey' from public.results;
+insert into public.indicator_targets (organization_id, project_id, indicator_id, period_start, period_end, value)
+  select organization_id, project_id, id, '2026-01-01', '2026-03-31', 500 from public.project_indicators;
+create function test.measure(p_who text) returns void language sql as $$
+  select test.run_as(p_who, $q$ insert into public.measurements (organization_id, project_id, indicator_id, period_start, period_end, value, method_note, entered_by)
+    select organization_id, project_id, id, '2026-01-01', '2026-03-31', 420, 'survey count', auth.uid() from public.project_indicators returning id $q$) $$;
+select test.measure('mealA');
+create function test.m() returns uuid language sql stable security definer as $$ select id from public.measurements limit 1 $$;
+grant execute on function test.m() to authenticated, anon;
+select test.eq('viewer does not see drafts', 'viewerA', 'select count(*) from public.measurements', '0');
+select test.denied('no verification without evidence', 'managerA', $q$ select public.verify_measurement(test.m()) $q$, '23514');
+select test.run_as('mealA', $q$ insert into public.measurement_evidence (organization_id, project_id, measurement_id, submission_id)
+  select organization_id, project_id, test.m(), id from public.submissions where id = test.id('sub2') returning id $q$);
+select test.denied('unapproved evidence blocks verification', 'managerA', $q$ select public.verify_measurement(test.m()) $q$, '23514');
+select test.denied('evidence cannot be of two kinds', 'mealA', $q$ insert into public.measurement_evidence (organization_id, project_id, measurement_id, submission_id, observation_id)
+  select organization_id, project_id, test.m(), test.id('sub2'), (select min(id) from climate.observations) from public.measurements $q$, '23514');
+select test.run_as('mealA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$);
+select test.denied('author cannot verify own figure', 'mealA', $q$ select public.verify_measurement(test.m()) $q$);
+select test.eq('second person verifies', 'managerA', $q$ select public.verify_measurement(test.m())::text $q$, '');
+select test.denied('verified figure cannot be edited', 'managerA', $q$ update public.measurements set value = 9999 $q$);
+select test.denied('verified evidence cannot be removed', 'managerA', $q$ delete from public.measurement_evidence $q$);
+select test.denied('status cannot be set directly', 'managerA', $q$ update public.measurements set status = 'verified' $q$);
+select test.eq('viewer sees the verified figure', 'viewerA', 'select count(*) from public.measurements', '1');
+
+-- ---------------------------------------------------------------- reports and AI
+select test.run_as('mealA', $q$ insert into public.reports (organization_id, project_id, title, template_code, locale, period_start, period_end, created_by)
+  values (test.org('a'), test.proj('p1'), 'Q1', 'quarterly@1', 'ar', '2026-01-01', '2026-03-31', auth.uid()) returning id $q$);
+select test.run_as('mealA', $q$ insert into public.report_versions (report_id, version, organization_id, project_id, content, data_snapshot, ai_assisted, created_by)
+  select id, 1, organization_id, project_id, '{}', '{}', false, auth.uid() from public.reports returning version $q$);
+create function test.r() returns uuid language sql stable security definer as $$ select id from public.reports limit 1 $$;
+grant execute on function test.r() to authenticated, anon;
+select test.eq('viewer does not see a draft report', 'viewerA', 'select count(*) from public.report_versions', '0');
+select test.denied('MEAL officer cannot approve a report', 'mealA', $q$ select public.approve_report(test.r(), 1) $q$, '40001');
+select test.eq('manager approves', 'managerA', $q$ select public.approve_report(test.r(), 1)::text $q$, '');
+select test.eq('viewer sees the approved version', 'viewerA', 'select count(*) from public.report_versions', '1');
+select test.denied('approved report takes no new version', 'mealA', $q$ insert into public.report_versions (report_id, version, organization_id, project_id, content, data_snapshot, ai_assisted, created_by)
+  values (test.r(), 2, test.org('a'), test.proj('p1'), '{}', '{}', false, auth.uid()) $q$);
+select test.eq('viewer requests an export', 'viewerA', $q$ with i as (insert into public.report_exports (organization_id, project_id, report_id, version, format, created_by)
+  values (test.org('a'), test.proj('p1'), test.r(), 1, 'pdf', auth.uid()) returning 1) select count(*) from i $q$, '1');
+select test.denied('AI is off until the organization opts in', 'mealA', $q$ insert into public.ai_conversations (organization_id, project_id, user_id) values (test.org('a'), test.proj('p1'), auth.uid()) $q$);
+update public.organizations set ai_enabled = true where id = test.org('a');
+select test.run_as('mealA', $q$ insert into public.ai_conversations (organization_id, project_id, user_id) values (test.org('a'), test.proj('p1'), auth.uid()) returning id $q$);
+insert into public.ai_messages (conversation_id, position, role, content) select id, 0, 'user', '[]' from public.ai_conversations;
+insert into public.ai_usage (organization_id, feature, model, input_tokens, output_tokens, cost_usd) values (test.org('a'), 'assistant', 'm', 1, 1, 0.1);
+insert into public.ai_budgets values (test.org('a'), 50);
+select test.eq('author sees own conversation', 'mealA', 'select count(*) from public.ai_messages', '1');
+select test.eq('even the owner cannot read it', 'ownerA', 'select count(*) from public.ai_messages', '0');
+insert into public.notifications (organization_id, user_id, kind) values (test.org('a'), test.id('collectorA'), 'task_assigned');
+insert into public.notification_preferences values (test.id('collectorA'), 'task_due', 'push', false);
+insert into public.push_devices values ('tok', test.id('collectorA'), 'android');
+select test.eq('assignee completes own task', 'collectorA', $q$ select public.set_task_status(id, 'done')::text from public.tasks $q$, '');
+select test.denied('others cannot', 'viewerA', $q$ select public.set_task_status(id, 'open') from public.tasks $q$, 'P0002');
+
+-- ---------------------------------------------------------------- invitations and roles
+insert into public.organization_invitations (organization_id, email, role, token_hash)
+  values (test.org('a'), 'newbie@example.org', 'guest', encode(sha256('secret-token'), 'hex'));
+select test.denied('token hash is unreadable', 'ownerA', 'select token_hash from public.organization_invitations');
+select test.denied('invitation is bound to the invited address', 'ownerB', $q$ select public.accept_invitation('secret-token') $q$, '22023');
+select test.eq('invited person joins', 'newbie', $q$ select (public.accept_invitation('secret-token') = test.org('a'))::text $q$, 'true');
+select test.denied('token works once', 'newbie', $q$ select public.accept_invitation('secret-token') $q$, '22023');
+select test.eq('guest without a project sees no project', 'newbie', 'select count(*) from public.projects', '0');
+select test.eq('member without a role sees no project', 'memberA', 'select count(*) from public.projects', '0');
+select test.eq('manager sees only own project', 'managerA', 'select count(*) from public.projects', '1');
+select test.eq('owner sees every project of the organization', 'ownerA', 'select count(*) from public.projects', '2');
+select test.denied('project manager cannot create projects', 'managerA', $q$ insert into public.projects (organization_id, code, name, created_by) values (test.org('a'), 'X', 'XX', auth.uid()) $q$);
+select test.eq('admin cannot demote an owner', 'adminA', $q$ with u as (update public.organization_members set role = 'member' where role = 'owner' returning 1) select count(*) from u $q$, '0');
+select test.denied('admin cannot promote to owner', 'adminA', $q$ update public.organization_members set role = 'owner' where user_id = auth.uid() $q$);
+select test.eq('member cannot promote self', 'memberA', $q$ with u as (update public.organization_members set role = 'admin' where user_id = auth.uid() returning 1) select count(*) from u $q$, '0');
+select test.denied('last owner cannot leave', 'ownerA', $q$ delete from public.organization_members where user_id = auth.uid() $q$, '23514');
+select test.denied('user cannot unsuspend an organization', 'ownerA', $q$ update public.organizations set status = 'active' $q$);
+select test.denied('audit log cannot be edited', 'ownerA', $q$ delete from public.audit_log $q$);
+select test.raises('audit log is immutable even for the server', $q$ delete from public.audit_log $q$, '42501');
+select test.check('audit log records actors', (select count(*) > 0 from public.audit_log where actor_kind = 'user' and actor_id = test.id('ownerA')));
+
+-- ---------------------------------------------------------------- tenant isolation, checked against the catalog so new tables are covered
+create function test.sweep() returns void language plpgsql as $$
+declare t record; n_all text; n_b text; n_anon text;
+begin
+  for t in select c.oid, n.nspname, c.relname, c.relrowsecurity,
+             exists (select 1 from pg_attribute where attrelid = c.oid and attname = 'organization_id' and not attisdropped) as has_org
+           from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname in ('public', 'climate', 'private') and c.relkind = 'r' loop
+    perform test.check(format('RLS on: %s.%s', t.nspname, t.relname), t.relrowsecurity);
+    n_anon := test.run_as(null, format('select count(*) from %I.%I', t.nspname, t.relname));
+    perform test.check(format('anonymous denied: %s.%s', t.nspname, t.relname), n_anon like 'ERROR 42501%', n_anon);
+    if t.has_org and t.nspname <> 'private' then
+      execute format('select count(*) from %I.%I where organization_id = $1', t.nspname, t.relname) into n_all using test.org('a');
+      n_b := test.run_as('ownerB', format('select count(*) from %I.%I where organization_id = test.org(''a'')', t.nspname, t.relname));
+      -- n_all > 0 proves the check is not passing on an empty table
+      perform test.check(format('B cannot read A: %s.%s', t.nspname, t.relname), n_all::int > 0 and n_b = '0', format('A has %s rows, B sees %s', n_all, n_b));
+    end if;
+  end loop;
+  for t in select p.oid::regprocedure::text as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and (p.prosecdef or has_function_privilege('anon', p.oid, 'execute')) loop
+    perform test.check('no definer/anonymous function in public: ' || t.f, false);
+  end loop;
+end $$;
+select test.sweep();
+select test.eq('B sees no foreign profiles', 'ownerB', 'select count(*) from public.profiles', '1');
+select test.eq('guest sees teammates only', 'viewerA', 'select count(*) from public.profiles', '4');
+select test.raises('cross-tenant reference impossible even for the server',
+  $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('p1'), 'X', 'X', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$, '23503');
+select test.raises('cross-project reference impossible even for the server',
+  $q$ insert into public.tasks (organization_id, project_id, site_id, title) select test.org('a'), test.proj('p2'), id, 'X' from public.sites limit 1 $q$, '23503');
+select test.denied('A manager cannot write into B', 'managerA', $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('pb'), 'X', 'X', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$);
+select test.denied('a row cannot be moved to another tenant', 'ownerA', $q$ update public.sites set organization_id = test.org('b') $q$);
+
+-- ---------------------------------------------------------------- suspension, MFA, jobs, deletion
+update public.organizations set status = 'suspended' where id = test.org('a');
+select test.eq('suspended organization: no data', 'ownerA', 'select count(*) from public.projects', '0');
+select test.eq('suspended organization: still visible', 'ownerA', 'select count(*) from public.organizations', '1');
+update public.organizations set status = 'active', require_mfa = true where id = test.org('a');
+select test.eq('MFA required: aal1 sees nothing', 'ownerA', 'select count(*) from public.projects', '0');
+select test.check('MFA required: aal2 works', test.run_as('ownerA', 'select count(*) from public.projects', 'aal2') = '2');
+update public.organizations set require_mfa = false where id = test.org('a');
+
+insert into private.jobs (kind, max_attempts) values ('demo', 1);
+select test.check('job is claimed once', (select count(*) from private.claim_job(array['demo'])) = 1 and (select count(*) from private.claim_job(array['demo'])) = 0);
+update private.jobs set locked_until = now() - interval '1 minute';
+select count(*) from private.claim_job(array['demo']);
+select test.check('job lost on its last attempt is marked dead', (select status = 'dead' from private.jobs));
+
+update public.sites set geom = extensions.st_geomfromtext('POINT(44.5 33.3)', 4326) where code = 'S1';
+update public.sites set name_ar = 'x' where code = 'S1';
+select test.check('moving a site versions its area, renaming does not', (select count(*) = 2 from climate.areas where name = 'Open site'));
+delete from public.project_members where user_id = test.id('collectorA');
+select test.eq('removal from project takes effect at once', 'collectorA', 'select count(*) from public.submissions', '0');
+select test.raises('account of the last owner cannot be deleted', $q$ delete from auth.users where id = test.id('ownerB') $q$, '23514');
+delete from auth.users where id in (test.id('mealA'), test.id('managerA'));
+select test.check('deleting accounts keeps their records', (select count(*) = 1 from public.measurements where entered_by is null and verified_by is null and status = 'verified')
+  and (select count(*) = 1 from public.report_versions where created_by is null));
+delete from public.projects where id = test.proj('p1');
+select test.check('deleting a project removes its data', (select count(*) = 0 from public.measurements) and (select count(*) = 0 from public.submissions)
+  and (select count(*) = 0 from climate.areas where kind = 'site'));
+delete from public.organizations where id = test.org('a');
+select test.check('deleting an organization keeps its audit trail', (select count(*) = 0 from public.organization_members where organization_id = test.org('a'))
+  and (select count(*) > 0 from public.audit_log where organization_id = test.org('a')));

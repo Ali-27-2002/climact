@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+/* Colours follow the reader's system setting. Contrast is checked by the accessibility tests. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f4f7f6, #0d1a1c);
+  --surface: light-dark(#ffffff, #14262a);
+  --ink: light-dark(#12292d, #e6efee);
+  --muted: light-dark(#4a6266, #9db4b5);
+  --line: light-dark(#cbd8d7, #2b4348);
+  --river: light-dark(#0b6470, #6cc5cd);
+  --reed: light-dark(#8a5a00, #e3b558);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-river: var(--river);
+  --color-reed: var(--reed);
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--river);
+  outline-offset: 3px;
+}

@@ -1,0 +1,70 @@
+# 06 · Roadmap
+
+Status: in use, revised with the Blueprint v1.0 · 22 December 2026
+
+## 1. Order of work
+
+Your nine modules are kept, in a different order. MEAL and reports come before climate data, as in your blueprint: they are what an NGO pays for first, and they work without climate data. Reports come before the AI assistant, because the assistant drafts on top of the frozen figures that reports introduce. Notifications come last, because each earlier module defines what is worth notifying about.
+
+| # | Module | Depends on | Size | Usable result |
+|---|---|---|:-:|---|
+| 1 | Foundation, organizations, users | — | M | An organization can sign up, invite and control its people |
+| 2 | Projects, sites, tasks | 1 | M | Replaces the project spreadsheet |
+| 3 | Field data on the web | 2 | L | Forms, review, export |
+| 4 | Mobile, offline | 3 | L | Collectors work without signal |
+| ▶ | **Pilot 1 with a real NGO** | 4 | | Decides whether to continue as planned |
+| 5 | MEAL | 3 | M | Verified indicators with evidence |
+| 6 | Reports | 5 | M | Donor report in Arabic and English: PDF, Word, Excel |
+| ▶ | **Pilot 2: one real donor report** | 6 | | Tests the product's central promise |
+| 7 | Climate intelligence (POWER, CHIRPS v3) | 2 | L | Rainfall and temperature with full provenance |
+| 8 | AI assistant | 6 | M | Questions and drafts with inserted figures |
+| 9 | Notifications, ERA5-Land, Sentinel-2 | 4, 7 | M | |
+| ▶ | **Launch readiness** | all | M | Outside security test, restore rehearsal, terms, support |
+
+Size is relative: M is about half of L. **There are no dates**, because they depend on who works on this (Q1), on pilot partners, and on waiting times outside our control: app store review, the CDS account, legal advice.
+
+**If time or money runs short:** Modules 1–6 are a sellable product without climate data or AI. Climate values become a further kind of evidence for indicators when Module 7 arrives.
+
+## 2. When a module is finished
+
+1. Every "must" in the PRD passes its test, in Arabic and in English.
+2. All earlier tests still pass, including the isolation sweep.
+3. The migration was applied to staging and rolled forward from the previous version with data in it.
+4. API documentation, user notes and change log are updated.
+5. You have used it on staging and approved it. Only then does the next module start.
+
+## 3. Pilot 1: continue or change course
+
+| Question | Continue if | Otherwise |
+|---|---|---|
+| Is data safe? | No submission lost in the whole pilot | Stop features until solved |
+| Do collectors use it? | 70% submit weekly in week 6 | Observe in the field, simplify, repeat |
+| Would they leave Kobo? | The organization prefers CLIMACT for its next project | Make Kobo the collector, and CLIMACT the evidence and reporting layer |
+
+## 4. Module 1
+
+| Step | Work | Proven by | State |
+|---|---|---|---|
+| 1 | Repository, tools, automated build | A failing test blocks merging | Written; the build has not run on GitHub yet |
+| 2 | Run the schema and its tests | `npm run test:schema` | Done |
+| 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Migration written; waits for a Supabase project |
+| 4 | Web shell: Arabic and English, right-to-left, light and dark | `npm run test:e2e` | Done; menus grow with each module |
+| 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Waits for a Supabase project |
+| 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | |
+| 7 | Invitations and members | ORG-3, ORG-4 | |
+| 8 | Audit log page | ORG-6 | |
+| 9 | Error tracking, structured logs, staging | A deliberate error shows up with its request id | |
+
+**Not included:** projects, phone app, climate data, AI, payments, public website.
+
+**Development without Docker.** The development computer has 8 GB of memory and virtualization is switched off, so Supabase cannot run on it. Database tests use PGlite, and sign-in is developed against a hosted Supabase project that holds only test data.
+
+**What I need from you**
+
+| Item | When | Note |
+|---|---|---|
+| A Supabase project for development, in Frankfurt | Now, for steps 3 and 5 | You create the account and keep the password |
+| Accounts in your name: GitHub, Vercel | Step 9; GitHub earlier if you want the automated build | |
+| Domain name and sender address for email | Before inviting real people | |
+
+**Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "CLIMACT",
+    "description": "A platform to manage climate projects, collect their field data and measure their impact.",
+    "skip": "Skip to content",
+    "language": "Language"
+  },
+  "home": {
+    "title": "Every figure in your report leads back to its evidence",
+    "intro": "CLIMACT keeps field data, project indicators and climate data in one place, so you always know where a number came from and who checked it.",
+    "status": "The platform is in development. Sign-up is not open yet.",
+    "chain": {
+      "title": "From the report to the field",
+      "report": { "title": "Report", "text": "Figures that stay fixed once the report is approved." },
+      "indicator": { "title": "Indicator", "text": "A clear definition, a target, and a value checked by a second person." },
+      "submission": { "title": "Submission", "text": "Answers collected in the field and reviewed before use." },
+      "site": { "title": "Site", "text": "A known place, with its climate data and their source." }
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The link may have changed or been typed incorrectly.",
+    "home": "Back to the home page"
+  },
+  "error": {
+    "title": "This page could not be shown",
+    "text": "Something went wrong on our side. Please try again.",
+    "reference": "Error code: {code}",
+    "retry": "Try again"
+  }
+}
