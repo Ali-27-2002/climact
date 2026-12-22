@@ -45,11 +45,11 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 | Step | Work | Proven by | State |
 |---|---|---|---|
-| 1 | Repository, tools, automated build | A failing test blocks merging | Written; the build has not run on GitHub yet |
+| 1 | Repository, tools, automated build | A failing test blocks merging | Runs on GitHub for every push. Blocking a merge needs a branch rule, which a free private repository may not offer |
 | 2 | Run the schema and its tests | `npm run test:schema` | Done |
-| 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Migration written; waits for a Supabase project |
+| 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Applied to `climact-dev`; a two-organization check passed there. The full sweep runs on PGlite only |
 | 4 | Web shell: Arabic and English, right-to-left, light and dark | `npm run test:e2e` | Done; menus grow with each module |
-| 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Waits for a Supabase project |
+| 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Sign-up, sign-in, reset: built, tested against a stand-in. Open: real email round trip, authenticator app |
 | 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | |
 | 7 | Invitations and members | ORG-3, ORG-4 | |
 | 8 | Audit log page | ORG-6 | |
@@ -63,8 +63,9 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 | Item | When | Note |
 |---|---|---|
-| A Supabase project for development, in Frankfurt | Now, for steps 3 and 5 | You create the account and keep the password |
-| Accounts in your name: GitHub, Vercel | Step 9; GitHub earlier if you want the automated build | |
-| Domain name and sender address for email | Before inviting real people | |
+| One real sign-up with your own address | Now, for step 5 | Supabase's built-in email reaches only members of the Supabase organization, a few messages an hour |
+| `supabase login` on this computer | When convenient | Until then, migrations are pasted into the SQL editor and recorded in `supabase_migrations` |
+| Domain name and sender address for email | Before inviting anyone else (step 7) | |
+| Vercel account | Step 9 | |
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

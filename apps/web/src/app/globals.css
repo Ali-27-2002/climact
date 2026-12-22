@@ -10,6 +10,7 @@
   --line: light-dark(#cbd8d7, #2b4348);
   --river: light-dark(#0b6470, #6cc5cd);
   --reed: light-dark(#8a5a00, #e3b558);
+  --alarm: light-dark(#a3261c, #ff9d91);
 }
 
 @theme inline {
@@ -20,6 +21,7 @@
   --color-line: var(--line);
   --color-river: var(--river);
   --color-reed: var(--reed);
+  --color-alarm: var(--alarm);
   --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
 }
 

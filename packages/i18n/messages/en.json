@@ -3,18 +3,31 @@
     "name": "CLIMACT",
     "description": "A platform to manage climate projects, collect their field data and measure their impact.",
     "skip": "Skip to content",
-    "language": "Language"
+    "language": "Language",
+    "account": "Account"
   },
   "home": {
     "title": "Every figure in your report leads back to its evidence",
     "intro": "CLIMACT keeps field data, project indicators and climate data in one place, so you always know where a number came from and who checked it.",
-    "status": "The platform is in development. Sign-up is not open yet.",
+    "status": "The platform is in development and being tested.",
     "chain": {
       "title": "From the report to the field",
-      "report": { "title": "Report", "text": "Figures that stay fixed once the report is approved." },
-      "indicator": { "title": "Indicator", "text": "A clear definition, a target, and a value checked by a second person." },
-      "submission": { "title": "Submission", "text": "Answers collected in the field and reviewed before use." },
-      "site": { "title": "Site", "text": "A known place, with its climate data and their source." }
+      "report": {
+        "title": "Report",
+        "text": "Figures that stay fixed once the report is approved."
+      },
+      "indicator": {
+        "title": "Indicator",
+        "text": "A clear definition, a target, and a value checked by a second person."
+      },
+      "submission": {
+        "title": "Submission",
+        "text": "Answers collected in the field and reviewed before use."
+      },
+      "site": {
+        "title": "Site",
+        "text": "A known place, with its climate data and their source."
+      }
     }
   },
   "notFound": {
@@ -27,5 +40,59 @@
     "text": "Something went wrong on our side. Please try again.",
     "reference": "Error code: {code}",
     "retry": "Try again"
+  },
+  "auth": {
+    "fields": {
+      "fullName": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password"
+    },
+    "passwordRule": "At least 10 characters.",
+    "invalid": {
+      "fullName": "Enter your full name.",
+      "email": "Enter a valid address, such as name@example.com",
+      "password": "Choose a password of at least 10 characters that is not very long.",
+      "required": "Enter your password."
+    },
+    "problems": {
+      "credentials": "The email or password is not correct.",
+      "unconfirmed": "Your email is not confirmed yet. Open the link we sent you.",
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "unavailable": "This could not be completed right now. Please try again shortly.",
+      "weakPassword": "This password is easy to guess. Choose a longer or less common one.",
+      "samePassword": "This is your current password. Choose a different one.",
+      "linkExpired": "The link has expired, or was opened in a different browser. Request a new one and open it in this browser."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "create": "Create an account"
+    },
+    "signUp": {
+      "title": "Create an account",
+      "submit": "Create account",
+      "haveAccount": "Already have an account? Sign in",
+      "sent": "Open your email and follow the confirmation link in this same browser. If nothing arrives within a few minutes, check your spam folder, or try signing in if you already have an account."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "text": "Enter your email and we will send you a link to choose a new password.",
+      "submit": "Send the link",
+      "back": "Back to sign in",
+      "sent": "If this address has an account, a message will arrive within a few minutes. Open the link in this same browser, and check your spam folder too."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "text": "Saving it signs you out on your other devices.",
+      "submit": "Save password"
+    },
+    "account": {
+      "title": "Your account",
+      "next": "Creating organizations and inviting members is in development.",
+      "signOut": "Sign out",
+      "changePassword": "Change password"
+    }
   }
 }

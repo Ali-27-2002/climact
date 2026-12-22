@@ -2,7 +2,7 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
-> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 208 checks; all pass. Deliberately broken policies make it fail, as they should. **Not tested yet:** a real Supabase project, file storage policies, and load.
+> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 208 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, file storage policies, and load.
 
 The schema is real SQL, one file per area. When a module is approved, its file becomes a migration in `supabase/migrations/`; the others stay drafts and may still change.
 
