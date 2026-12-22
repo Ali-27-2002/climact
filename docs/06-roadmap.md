@@ -71,7 +71,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 ## 5. Module 2
 
-Approved by the owner on 22 December 2026.
+Approved by the owner on 22 December 2026 and **closed by them the same day**, with the checks marked "open" below still to be done before the first outside user.
 
 | Step | Work | Proven by | State |
 |---|---|---|---|
@@ -120,5 +120,28 @@ Approved by the owner on 22 December 2026.
 - Work is overdue from the day after its due date. Completed, cancelled and archived projects do not count; projects on hold do.
 - The database decides what is overdue, in one view that both the numbers and the lists read, so they cannot disagree.
 - Owners and admins choose the time zone in the settings, by country. A new organization starts with Iraq's, whatever its country. The times in the change log follow it too.
+
+## 6. Module 3
+
+Approved by the owner on 22 December 2026. Question Q2 follows the recommendation: a simple collector of our own, with import from KoboToolbox at the end.
+
+| Step | Work | Proven by | State |
+|---|---|---|---|
+| 1 | Building, trying and publishing forms | FLD-1, FLD-2, marking of FLD-4 | Built and tested on PGlite. Not yet applied to `climact-dev` |
+| 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | |
+| 3 | Review: approve, return, reject | FLD-3 | |
+| 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | |
+| 5 | Import XLSForm | FLD-6 | |
+
+**Decided in step 1:**
+
+- Managers, MEAL officers, owners and admins build forms. Collectors see a form once it is published. Viewers see no forms.
+- A form has one draft at most. Publishing freezes it as a numbered version together with the form's name; a later change is a new version, and unchanged questions make none.
+- When two people edit the same draft, the second save is refused and explained. Nothing is merged or overwritten.
+- A question needs its text in one language at least; the other language falls back to it. Both can be entered.
+- The type of a question cannot be changed after it was added. Its key, and those of its options, are never used again in the same form, so answers stay comparable across versions.
+- A question can depend on one earlier question: on a choice, or on a number being at least or at most a value.
+- "Preview matches the phone" is met by sharing the logic in `packages/forms`. The phone itself can only be compared in Module 4. Location and photo are placeholders in the preview until step 2.
+- Forms are archived, not deleted. The log tells of creating, renaming, archiving and publishing, not of saving a draft.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

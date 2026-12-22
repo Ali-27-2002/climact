@@ -1,40 +1,5 @@
--- CLIMACT schema design · 03 Field data: forms, versions, submissions, review, media
+-- CLIMACT schema design · 03 Field data: submissions, review, media. Forms are a migration already.
 -- Status: DESIGN DRAFT (Modules 3 and 4). Depends on 01-02.
-
-create table public.forms (
-  id              uuid primary key default gen_random_uuid(),
-  organization_id uuid not null,
-  project_id      uuid not null,
-  name            text not null,
-  name_ar         text,
-  status          text not null default 'draft' check (status in ('draft', 'active', 'archived')),
-  created_by      uuid references auth.users (id) on delete set null,
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now(),
-  unique (project_id, id),
-  foreign key (organization_id, project_id) references public.projects (organization_id, id) on delete cascade
-);
-create index on public.forms (organization_id);
-
--- A published version never changes, so every answer can always be read against the exact
--- questions the collector saw. Editing a form means publishing a new version.
-create table public.form_versions (
-  id              uuid primary key default gen_random_uuid(),
-  organization_id uuid not null,
-  project_id      uuid not null,
-  form_id         uuid not null,
-  version         int not null check (version > 0),
-  definition      jsonb not null check (jsonb_typeof(definition) = 'object'),
-  published_at    timestamptz,
-  published_by    uuid references auth.users (id) on delete set null,
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now(),
-  unique (project_id, id),
-  unique (form_id, version),
-  foreign key (organization_id, project_id) references public.projects (organization_id, id) on delete cascade,
-  foreign key (project_id, form_id) references public.forms (project_id, id) on delete cascade
-);
-create index on public.form_versions (organization_id);
 
 create table public.submissions (
   id                  uuid primary key,  -- generated on the device; makes every retry idempotent
@@ -105,26 +70,10 @@ create index on public.submission_media (organization_id);
 
 -- ---------------------------------------------------------------- rules
 
-create function private.lock_published_form() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-  if old.published_at is not null and to_jsonb(old) - 'published_by' <> to_jsonb(new) - 'published_by' then
-    raise exception 'a published form version cannot be changed' using errcode = '42501';
-  end if;
-  return new;
-end $$;
-create trigger lock_published before update on public.form_versions
-  for each row execute function private.lock_published_form();
-
-create trigger touch before update on public.forms         for each row execute function private.touch_updated_at();
-create trigger touch before update on public.form_versions for each row execute function private.touch_updated_at();
 create trigger touch before update on public.submissions   for each row execute function private.touch_updated_at();
 -- Answers can hold personal data, so the audit trail records that they changed, not their content.
 create trigger audit after update or delete on public.submissions
   for each row execute function private.audit_row('answers', 'location');
-create trigger audit after insert or update or delete on public.form_versions
-  for each row execute function private.audit_row('definition');
-
 -- The single entry point for field data, used by the mobile sync endpoint and the web form.
 -- Safe to call any number of times with the same payload. Outcomes:
 --   created | duplicate (already stored, identical) | revised (correction of a returned submission)
@@ -198,28 +147,9 @@ language sql security invoker set search_path = '' as $$ select private.review_s
 
 -- ---------------------------------------------------------------- row level security
 
-alter table public.forms                enable row level security;
-alter table public.form_versions        enable row level security;
 alter table public.submissions          enable row level security;
 alter table public.submission_revisions enable row level security;
 alter table public.submission_media     enable row level security;
-
-create policy select_form on public.forms for select to authenticated
-  using (project_id in (select private.project_ids_with('submission.create')));
-create policy insert_form on public.forms for insert to authenticated
-  with check (project_id in (select private.project_ids_with('form.write')));
-create policy update_form on public.forms for update to authenticated
-  using (project_id in (select private.project_ids_with('form.write')))
-  with check (project_id in (select private.project_ids_with('form.write')));
-
-create policy select_version on public.form_versions for select to authenticated
-  using ((published_at is not null and project_id in (select private.project_ids_with('submission.create')))
-         or project_id in (select private.project_ids_with('form.write')));
-create policy insert_version on public.form_versions for insert to authenticated
-  with check (project_id in (select private.project_ids_with('form.write')));
-create policy update_version on public.form_versions for update to authenticated
-  using (project_id in (select private.project_ids_with('form.write')))
-  with check (project_id in (select private.project_ids_with('form.write')));
 
 -- Collectors see their own submissions; MEAL staff see all; viewers see none (they may hold personal data).
 create policy select_submission on public.submissions for select to authenticated
@@ -233,9 +163,6 @@ create policy insert_media on public.submission_media for insert to authenticate
   with check (submission_id in (select id from public.submissions
                                 where collected_by = (select auth.uid()) and status in ('submitted', 'returned')));
 
-grant select, insert on public.forms, public.form_versions to authenticated;
-grant update (name, name_ar, status) on public.forms to authenticated;
-grant update (definition, published_at, published_by) on public.form_versions to authenticated;
 grant select on public.submissions, public.submission_revisions, public.submission_media to authenticated;
 grant insert (id, organization_id, project_id, submission_id, question_key, storage_path, mime_type, size_bytes, sha256)
   on public.submission_media to authenticated;  -- uploaded_at is set by the server after the hash check

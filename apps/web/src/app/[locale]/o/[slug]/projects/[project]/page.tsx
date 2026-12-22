@@ -45,6 +45,7 @@ export default async function ProjectPage({ params }: Props) {
   const s = await getTranslations('sites');
   const plan = await getTranslations('plan');
   const documents = await getTranslations('documents');
+  const forms = await getTranslations('forms');
   const format = await getFormatter();
   const names = new Map(profiles.data!.map((p) => [p.id as string, p.full_name as string]));
   const addresses = new Map((emails.data as { user_id: string; email: string }[]).map((e) => [e.user_id, e.email]));
@@ -117,6 +118,16 @@ export default async function ProjectPage({ params }: Props) {
           {s('open')}
         </Link>
       </section>
+
+      {(can('form.write') || can('submission.create')) && (
+        <section className="mt-12 border-t border-line pt-8">
+          <h2 className="text-xl font-semibold">{forms('title')}</h2>
+          <p className="mt-3 leading-relaxed text-muted">{forms('text')}</p>
+          <Link href={`/o/${slug}/projects/${project.id}/forms`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
+            {forms('show')}
+          </Link>
+        </section>
+      )}
 
       <section className="mt-12 border-t border-line pt-8">
         <h2 className="text-xl font-semibold">{documents('title')}</h2>

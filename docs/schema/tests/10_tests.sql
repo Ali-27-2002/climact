@@ -258,10 +258,35 @@ select test.eq('and its row', 'mealA', $q$ with d as (delete from public.documen
 select test.check('the log tells of arrival and removal, not of announcements', (select string_agg(action || ' ' || (coalesce(new_data, old_data) ->> 'name'), ', ' order by id) from public.audit_log where table_name = 'documents') = 'update Plan.pdf, update Contract.pdf, delete Contract.pdf');
 delete from public.documents where name = 'Unsent.pdf';
 
-insert into public.forms (organization_id, project_id, name, status) values (test.org('a'), test.proj('p1'), 'Water quality', 'active');
-insert into public.form_versions (organization_id, project_id, form_id, version, definition)
-  select organization_id, project_id, id, 1, '{"questions":[]}' from public.forms;
-create function test.fv() returns uuid language sql stable security definer as $$ select id from public.form_versions limit 1 $$;
+-- ---------------------------------------------------------------- forms
+create function test.form(p_name text, p_project text default 'p1', p_by text default null) returns text language sql as $$
+  select format('with i as (insert into public.forms (organization_id, project_id, name, created_by) values (test.org(''a''), test.proj(%L), %L, %s) returning id) select count(*) from i',
+    p_project, p_name, case when p_by is null then 'auth.uid()' else format('test.id(%L)', p_by) end) $$;
+create function test.fid(p text) returns uuid language sql stable security definer as $$ select id from public.forms where name = p $$;
+grant execute on function test.fid(text) to authenticated, anon;
+create function test.save(p_edits int, p_label text default 'pH', p_name text default 'Water quality') returns text language sql as $$
+  select format('select public.save_form_draft(test.fid(''Water quality''), %L, null, %L, %s)', p_name,
+    jsonb_build_object('next', 2, 'questions', case when p_label is null then '[]' else jsonb_build_array(jsonb_build_object('key', 'q1', 'label', p_label)) end), p_edits) $$;
+create function test.publish(p_edits int) returns text language sql as $$ select format('select public.publish_form(test.fid(''Water quality''), %s)', p_edits) $$;
+select test.eq(u || ' creates a form', u, test.form(n), '1') from (values ('mealA', 'Water quality'), ('managerA', 'Never published')) v (u, n);
+select test.denied(u || ' cannot create a form', u, test.form('Other')) from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied('nor a manager in another project', 'managerA', test.form('Other', 'p2'));
+select test.denied('nor in someone else''s name', 'managerA', test.form('Other', 'p1', 'mealA'));
+select test.eq('the first save makes a draft', 'mealA', test.save(0), '1');
+select test.eq('saving again counts on', 'managerA', test.save(1, 'pH value'), '2');
+select test.denied('a colleague''s newer draft is not overwritten', 'mealA', test.save(1, 'Old'), '55000');
+select test.denied('nor by someone who saw no draft', 'mealA', test.save(0, 'Old'), '55000');
+select test.denied('nor published unseen', 'mealA', test.publish(1), '55000');
+select test.denied(u || ' cannot save a draft', u, format('select public.save_form_draft(%L, ''Taken'', null, ''{"questions":[]}'', 2)', test.fid('Water quality')), 'P0002') from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied(u || ' cannot publish', u, format('select public.publish_form(%L, 2)', test.fid('Water quality')), 'P0002') from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied('nor anyone signed out', null, format('select public.publish_form(%L, 2)', test.fid('Water quality')));
+select test.denied('a draft has a list of questions', 'mealA', format('select public.save_form_draft(%L, ''Water quality'', null, %L, 2)', test.fid('Water quality'), d), '23514') from unnest(array['{}', '[]', '{"questions":{}}']) d;
+select test.denied('and a sensible size', 'mealA', test.save(2, repeat('x', 500001)), '23514');
+select test.eq('collector sees no draft', 'collectorA', 'select (select count(*) from public.forms) || '' '' || (select count(*) from public.form_versions)', '0 0');
+select test.denied('questions change only through the function', 'managerA', $q$ update public.form_versions set definition = '{"questions":[]}' $q$);
+select test.denied('so do versions', 'managerA', $q$ insert into public.form_versions (organization_id, project_id, form_id, version, definition) values (test.org('a'), test.proj('p1'), test.fid('Water quality'), 9, '{"questions":[]}') $q$);
+select test.denied('forms are not deleted, even by the owner', 'ownerA', 'delete from public.forms');
+create function test.fv() returns uuid language sql stable security definer as $$ select id from public.form_versions where form_id = test.fid('Water quality') and version = 1 $$;
 grant execute on function test.fv() to authenticated, anon;
 
 create function test.payload(p_id text, p_ph text) returns jsonb language sql stable security definer as $$
@@ -271,7 +296,31 @@ grant execute on function test.payload(text, text) to authenticated, anon;
 
 -- ---------------------------------------------------------------- field data flow
 select test.denied('unpublished form rejects submissions', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) $q$);
-update public.form_versions set published_at = now(), published_by = test.id('managerA');
+select test.eq('an empty draft can be saved', 'managerA', test.save(2, null), '3');
+select test.denied('but not published', 'managerA', test.publish(3), '23514');
+select test.eq('questions are back', 'managerA', test.save(3), '4');
+select test.eq('manager publishes', 'managerA', test.publish(4), '1');
+select test.check('publishing notes who, when and under which name', (select published_by = test.id('managerA') and published_at is not null and name = 'Water quality' from public.form_versions));
+select test.denied('it is not published twice', 'managerA', test.publish(4), '55000');
+select test.eq('now collectors see it, and no unpublished form', 'collectorA', 'select (select string_agg(name, chr(44)) from public.forms) || '' '' || (select count(*) from public.form_versions)', 'Water quality 1');
+select test.eq('viewers do not', 'viewerA', 'select (select count(*) from public.forms) || '' '' || (select count(*) from public.form_versions)', '0 0');
+select test.eq('unchanged questions make no new version', 'mealA', test.save(0), '0');
+select test.eq('changed ones do', 'mealA', test.save(0, 'Acidity'), '1');
+select test.eq('collectors keep the published one meanwhile', 'collectorA', $q$ select string_agg(version || (definition #>> '{questions,0,label}'), ',') from public.form_versions $q$, '1pH');
+do $$ begin
+  update public.form_versions set definition = '{"questions":[1]}' where version = 1;
+  perform test.check('not even the server changes a published version', false);
+exception when others then perform test.check('not even the server changes a published version', sqlstate = '42501', sqlerrm); end $$;
+do $$ begin
+  insert into public.form_versions (organization_id, project_id, form_id, version, definition) select organization_id, project_id, form_id, 9, definition from public.form_versions where version = 2;
+  perform test.check('a form has one draft', false);
+exception when others then perform test.check('a form has one draft', sqlstate = '23505', sqlerrm); end $$;
+select test.check('the log tells of creating and publishing, not of saving or the questions',
+  (select string_agg(table_name || ' ' || action || ' ' || (new_data ->> 'name'), ', ' order by id) = 'forms insert Water quality, forms insert Never published, form_versions update Water quality' from public.audit_log where table_name in ('forms', 'form_versions'))
+  and (select bool_and(new_data ->> 'definition' = '[redacted]' and old_data ->> 'definition' = '[redacted]') from public.audit_log where table_name = 'form_versions'));
+select test.eq('collector cannot archive', 'collectorA', $q$ with u as (update public.forms set archived_at = now() returning 1) select count(*) from u $q$, '0');
+select test.eq('manager archives', 'managerA', $q$ with u as (update public.forms set archived_at = now() where name = 'Never published' returning 1) select count(*) from u $q$, '1');
+select test.denied('an archived form is not edited', 'managerA', $q$ select public.save_form_draft(test.fid('Never published'), 'New', null, '{"questions":[]}', 0) $q$, 'P0002');
 select test.eq('first sync creates', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) ->> 'outcome' $q$, 'created');
 select test.eq('retry of the same payload is a no-op', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) ->> 'outcome' $q$, 'duplicate');
 select test.eq('silent overwrite is refused', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '9.9')) ->> 'outcome' $q$, 'conflict');

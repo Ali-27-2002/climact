@@ -22,7 +22,8 @@ export type AuditEvent =
   | 'projectCreated' | 'projectChanged' | 'teamAdded' | 'teamChanged' | 'teamRemoved'
   | 'siteCreated' | 'siteChanged' | 'siteMoved' | 'siteArchived' | 'siteRestored'
   | 'activityCreated' | 'activityChanged' | 'taskCreated' | 'taskChanged'
-  | 'documentAdded' | 'documentChanged' | 'documentRemoved' | 'other';
+  | 'documentAdded' | 'documentChanged' | 'documentRemoved'
+  | 'formCreated' | 'formChanged' | 'formArchived' | 'formRestored' | 'formPublished' | 'other';
 
 function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }: AuditEntry): AuditEvent {
   const self = actor_id === record_id;
@@ -48,6 +49,12 @@ function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }
   if (table_name === 'tasks' && action !== 'delete') return action === 'insert' ? 'taskCreated' : 'taskChanged';
   if (table_name === 'documents' && action === 'delete') return 'documentRemoved';
   if (table_name === 'documents' && action === 'update') return old_data?.uploaded_at ? 'documentChanged' : 'documentAdded';
+  if (table_name === 'forms' && action === 'insert') return 'formCreated';
+  if (table_name === 'forms' && action === 'update') {
+    if (!old_data?.archived_at !== !new_data?.archived_at) return new_data?.archived_at ? 'formArchived' : 'formRestored';
+    return 'formChanged';
+  }
+  if (table_name === 'form_versions' && action === 'update') return 'formPublished';
   return 'other';
 }
 
@@ -57,6 +64,8 @@ const itemName: Record<string, (row: Row) => string> = {
   activities: (row) => String(row.name),
   tasks: (row) => String(row.title),
   documents: (row) => String(row.name),
+  forms: (row) => String(row.name),
+  form_versions: (row) => `${row.name} · ${row.version}`,
 };
 
 /** What an entry of the log says, without words, so both languages can tell it. */
@@ -77,7 +86,7 @@ export function describe(entry: AuditEntry) {
     email: entry.table_name === 'organization_invitations' ? String(row.email) : undefined,
     role: entry.action !== 'update' && row.role ? String(row.role) : undefined,
     changes:
-      old_data && new_data
+      old_data && new_data && entry.table_name !== 'form_versions' // its name is only copied from the form
         ? auditFields
             .filter((field) => old_data[field] !== new_data[field])
             .map((field) => ({ field, from: old_data[field], to: new_data[field] }))

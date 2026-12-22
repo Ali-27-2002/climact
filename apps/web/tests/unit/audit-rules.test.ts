@@ -39,6 +39,11 @@ test.each([
   ['documentAdded', { table_name: 'documents', old_data: { uploaded_at: null }, new_data: { uploaded_at: '1' } }],
   ['documentChanged', { table_name: 'documents', old_data: { uploaded_at: '1', restricted: false }, new_data: { uploaded_at: '1', restricted: true } }],
   ['documentRemoved', { table_name: 'documents', action: 'delete' }],
+  ['formCreated', { table_name: 'forms', action: 'insert' }],
+  ['formChanged', { table_name: 'forms', old_data: { name: 'A' }, new_data: { name: 'B' } }],
+  ['formArchived', { table_name: 'forms', old_data: { archived_at: null }, new_data: { archived_at: '1' } }],
+  ['formRestored', { table_name: 'forms', old_data: { archived_at: '1' }, new_data: { archived_at: null } }],
+  ['formPublished', { table_name: 'form_versions' }],
   ['other', { table_name: 'something_new' }],
 ] as [string, Partial<AuditEntry>][])('%s', (event, e) => expect(tell(entry(e)).event).toBe(event));
 
@@ -61,4 +66,11 @@ test('sites, activities and tasks tell their project and name', () => {
   expect(tell(entry({ table_name: 'sites', new_data: row }))).toMatchObject({ project: 'p', item: 'S-1 · Well' });
   expect(tell(entry({ table_name: 'activities', new_data: row }))).toMatchObject({ project: 'p', item: 'Well' });
   expect(tell(entry({ table_name: 'tasks', new_data: row }))).toMatchObject({ project: 'p', item: 'Visit' });
+});
+
+test('a published form tells its name and version, and lists no changes', () => {
+  const row = { project_id: 'p', version: 2 };
+  expect(tell(entry({ table_name: 'form_versions', old_data: { ...row, name: null }, new_data: { ...row, name: 'Wells' } }))).toMatchObject({
+    event: 'formPublished', project: 'p', item: 'Wells · 2', changes: [],
+  });
 });

@@ -67,7 +67,7 @@ None of them blocks Module 1. The third column shows when each becomes blocking.
 | # | Question | Needed before | My recommendation |
 |---|---|---|---|
 | Q1 | Who builds this with you, and who will operate it? | Any delivery dates | Dates in the roadmap stay open until this is known. |
-| Q2 | Replace KoboToolbox, or connect to it? | Module 3 | Build a simple native collector as you asked, and import Kobo forms and data. Do not chase Kobo's full feature list. |
+| Q2 | Replace KoboToolbox, or connect to it? | Module 3 | Build a simple native collector as you asked, and import Kobo forms and data. Do not chase Kobo's full feature list. **Followed since Module 3 was approved on 22 December 2026.** |
 | Q3 | Does "MRV" include calculating greenhouse-gas reductions? If so, under which standard? | Module 5 | Not in version 1. |
 | Q4 | Is hosting in the EU acceptable to your first customers? | First real customer data | Frankfurt. Ask the first two target customers now, in writing. |
 | Q5 | Which organization will pilot this, on which project? | Module 3 | One NGO with 5–20 field staff and a donor report due within the pilot period. |
