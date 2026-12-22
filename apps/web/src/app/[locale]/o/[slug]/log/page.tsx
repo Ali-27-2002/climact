@@ -7,6 +7,7 @@ import { countryName } from '@/lib/country-names';
 import type { Role } from '@/lib/member-rules';
 import { displayName, type kinds } from '@/lib/organization-rules';
 import { loadOrganization } from '@/lib/organizations';
+import type { ActivityStatus, Priority, TaskStatus } from '@/lib/plan-rules';
 import type { ProjectRole, ProjectStatus } from '@/lib/project-rules';
 import { requireUser } from '@/lib/supabase';
 
@@ -15,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const pageSize = 50;
+const personFields: AuditField[] = ['responsible_id', 'assignee_id'];
 type Person = { user_id: string; full_name: string; email: string };
 
 export default async function LogPage({ params, searchParams }: PageProps<'/[locale]/o/[slug]/log'>) {
@@ -38,7 +40,10 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
   if (error) throw new Error(`audit log could not be read: ${error.code}`);
   const entries = data.slice(0, pageSize).map((entry) => ({ ...entry, ...describe(entry) }));
 
-  const ids = [...new Set(entries.flatMap(({ actor_id, person }) => [actor_id, person]).filter((id) => !!id))];
+  const inChanges = entries.flatMap(({ changes }) =>
+    changes.filter(({ field }) => personFields.includes(field)).flatMap(({ from, to }) => [from, to] as (string | null)[]),
+  );
+  const ids = [...new Set([...entries.flatMap(({ actor_id, person }) => [actor_id, person]), ...inChanges].filter((id) => !!id))];
   const people = await supabase.rpc('audit_people', { p_org: organization.id, p_users: ids });
   if (people.error) throw new Error(`people of the audit log could not be read: ${people.error.code}`);
   const known = new Map((people.data as Person[]).map((person) => [person.user_id, person]));
@@ -50,6 +55,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
   const t = await getTranslations('audit');
   const projectRoles = await getTranslations('projects.roles');
   const projectStatuses = await getTranslations('projects.statuses');
+  const plan = await getTranslations('plan');
   const roles = await getTranslations('members.roles');
   const kindNames = await getTranslations('organizations.kinds');
   const format = await getFormatter();
@@ -63,12 +69,17 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
       </>
     );
   };
-  const show = (field: AuditField, value: unknown, inProject: boolean) => {
+  const show = (field: AuditField, value: unknown, table: string) => {
     if (value === null || value === undefined || value === '') return t('empty');
     if (typeof value === 'boolean') return t(value ? 'yes' : 'no');
     const text = String(value);
-    if (field === 'role' && inProject) return projectRoles(text as ProjectRole);
-    if (field === 'status' && inProject) return projectStatuses(text as ProjectStatus);
+    if (personFields.includes(field)) return personName(text);
+    if (field === 'role' && table === 'project_members') return projectRoles(text as ProjectRole);
+    if (field === 'status' && table === 'projects') return projectStatuses(text as ProjectStatus);
+    if (field === 'status' && table === 'activities') return plan(`activityStatuses.${text as ActivityStatus}`);
+    if (field === 'status' && table === 'tasks') return plan(`taskStatuses.${text as TaskStatus}`);
+    if (field === 'priority') return plan(`priorities.${text as Priority}`);
+    if (field === 'completion') return `${text}%`;
     if (field === 'role') return roles(text as Role);
     if (field === 'status') return t(`statuses.${text as 'active' | 'suspended'}`);
     if (field === 'location_sensitivity') return t(value === 'restricted' ? 'yes' : 'no');
@@ -83,7 +94,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
       <p className="mt-3 leading-relaxed text-muted">{t('text')}</p>
       {entries.length === 0 && <p className="mt-8">{t('none')}</p>}
       <ol className="mt-8 grid gap-4">
-        {entries.map(({ id, event, person, project, site, email, role, changes, actor_id, created_at }) => (
+        {entries.map(({ id, event, table_name, person, project, item, email, role, changes, actor_id, created_at }) => (
           <li key={id} className="rounded-lg border border-line bg-surface p-5 leading-relaxed">
             <p className="font-semibold">{t(`events.${event}`)}</p>
             {project && (
@@ -91,9 +102,9 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
                 <bdi>{projectNames.get(project) ?? t('deletedProject')}</bdi>
               </p>
             )}
-            {site && (
+            {item && (
               <p className="wrap-anywhere">
-                <bdi>{site}</bdi>
+                <bdi>{item}</bdi>
               </p>
             )}
             {person && (project || person !== actor_id) && <p>{personName(person)}</p>}
@@ -104,7 +115,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
             )}
             {role && (
               <p>
-                {t('fields.role')}: {show('role', role, !!project)}
+                {t('fields.role')}: {show('role', role, table_name)}
               </p>
             )}
             {changes.length > 0 && (
@@ -114,8 +125,8 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
                     <dt className="inline text-muted">{t(`fields.${field}`)}: </dt>
                     <dd className="inline wrap-anywhere">
                       {t.rich('change', {
-                        from: () => <bdi>{show(field, from, !!project)}</bdi>,
-                        to: () => <bdi className="font-semibold">{show(field, to, !!project)}</bdi>,
+                        from: () => <bdi>{show(field, from, table_name)}</bdi>,
+                        to: () => <bdi className="font-semibold">{show(field, to, table_name)}</bdi>,
                       })}
                     </dd>
                   </div>

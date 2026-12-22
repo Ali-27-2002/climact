@@ -91,7 +91,7 @@
     },
     "account": {
       "title": "Your account",
-      "next": "Project tasks, documents and field data are in development.",
+      "next": "Project documents and field data are in development.",
       "signOut": "Sign out",
       "changePassword": "Change password"
     }
@@ -316,7 +316,7 @@
       "roleOf": "Project role of {name}",
       "saveRole": "Save role",
       "remove": "Remove",
-      "removeText": "This person will no longer see the project, unless they are an owner or admin of the organization. They stay a member of the organization.",
+      "removeText": "This person will no longer see the project, unless they are an owner or admin of the organization. They stay a member of the organization. Their tasks stay in the project with nobody assigned.",
       "removeConfirm": "Yes, remove from the team"
     }
   },
@@ -399,9 +399,95 @@
       "failed": "This browser cannot show the map. You can still type coordinates or choose a file."
     }
   },
+  "plan": {
+    "title": "Activities and tasks",
+    "text": "The work plan: what the project does, who does it, and by when.",
+    "show": "Show activities and tasks",
+    "optional": "optional",
+    "notSet": "Not set",
+    "nobody": "Nobody yet",
+    "noName": "No name",
+    "you": "you",
+    "edit": "Edit",
+    "save": "Save",
+    "tasks": "Tasks",
+    "otherTasks": "Other tasks",
+    "noTasks": "There are no open tasks here.",
+    "closedTasks": "Done or cancelled tasks ({count})",
+    "newTask": "New task",
+    "editTask": "Edit task",
+    "activities": "Activities",
+    "noActivities": "No activities are planned or in progress.",
+    "closedActivities": "Completed or cancelled activities ({count})",
+    "newActivity": "New activity",
+    "editActivity": "Edit activity",
+    "noTeam": "Nobody is on the project team yet. Add people on the project page first, so that you can choose them here.",
+    "completionHelp": "From 0 to 100. With the status “Completed”, 100 is saved automatically.",
+    "own": {
+      "title": "Your tasks",
+      "in_progress": "I have started",
+      "done": "Mark as done",
+      "open": "Reopen"
+    },
+    "fields": {
+      "name": "Activity name",
+      "name_ar": "Name in Arabic",
+      "status": "Status",
+      "completion": "Completion",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "responsible_id": "Responsible person",
+      "title": "Task",
+      "assignee_id": "Assigned to",
+      "due_date": "Due date",
+      "priority": "Priority",
+      "activity_id": "Activity",
+      "site_id": "Site",
+      "description": "Details"
+    },
+    "invalid": {
+      "name": "Enter a name of 2 to 300 characters.",
+      "name_ar": "Enter a name of 2 to 300 characters, or leave the field empty.",
+      "status": "Choose a status from the list.",
+      "completion": "Enter a whole number from 0 to 100.",
+      "start_date": "Choose a valid date.",
+      "end_date": "Choose a valid date that is not before the start date.",
+      "responsible_id": "Choose a person from the list.",
+      "title": "Describe the task in 2 to 300 characters.",
+      "assignee_id": "Choose a person from the list.",
+      "due_date": "Choose a valid date.",
+      "priority": "Choose a priority from the list.",
+      "activity_id": "Choose an activity from the list.",
+      "site_id": "Choose a site from the list.",
+      "description": "The text is too long. The limit is 4000 characters."
+    },
+    "problems": {
+      "denied": "You do not have permission for this change. Nothing was saved.",
+      "unavailable": "The request could not be completed right now. Please try again shortly.",
+      "gone": "The person, activity or site you chose is no longer in the project. Refresh the page and choose another.",
+      "notYours": "This task is no longer assigned to you, or was cancelled. Refresh the page."
+    },
+    "activityStatuses": {
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "taskStatuses": {
+      "open": "Not started",
+      "in_progress": "In progress",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High"
+    }
+  },
   "audit": {
     "title": "Change log",
-    "text": "Every change to the organization’s settings, members, invitations, projects and their sites is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times are Baghdad time.",
+    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities and tasks is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times are Baghdad time.",
     "none": "There are no older changes.",
     "by": "By",
     "system": "System",
@@ -434,6 +520,10 @@
       "siteMoved": "Site moved on the map",
       "siteArchived": "Site archived",
       "siteRestored": "Site restored from the archive",
+      "activityCreated": "Activity added",
+      "activityChanged": "Activity changed",
+      "taskCreated": "Task added",
+      "taskChanged": "Task changed",
       "other": "Other change"
     },
     "statuses": {
@@ -459,7 +549,13 @@
       "funder": "Funder",
       "budget_amount": "Budget",
       "budget_currency": "Currency",
-      "location_sensitivity": "Restricted site"
+      "location_sensitivity": "Restricted site",
+      "title": "Task",
+      "completion": "Completion",
+      "responsible_id": "Responsible person",
+      "assignee_id": "Assigned to",
+      "due_date": "Due date",
+      "priority": "Priority"
     },
     "deletedProject": "Deleted project"
   }

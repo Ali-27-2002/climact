@@ -77,7 +77,7 @@ Approved by the owner on 22 December 2026.
 |---|---|---|---|
 | 1 | Projects and their teams | PRJ-1, PRJ-2, project status of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Open there: creating a project, and a second person on a team |
 | 2 | Sites on a map or from GeoJSON | PRJ-3 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Open there: adding a site, and the map on a real phone |
-| 3 | Activities and tasks | PRJ-4, rest of PRJ-7 | Not started |
+| 3 | Activities and tasks | PRJ-4, rest of PRJ-7 | Built and tested on PGlite. Not yet applied to `climact-dev` |
 | 4 | Documents | PRJ-6 | Not started |
 | 5 | Overview page and overdue work | PRJ-8, PRJ-5 | Not started |
 
@@ -88,6 +88,7 @@ Approved by the owner on 22 December 2026.
 - Whoever creates a project is not put on its team automatically. They manage it as owner or admin.
 - A project manager who is only a guest of the organization can change roles and remove people, but cannot add anyone, because guests may not see the member list.
 - The rule that nobody approves data they entered is on for every project and cannot be switched off. Module 3 decides who may relax it.
+
 **Decided in step 2:**
 
 - A site is one point or one area; a file with several shapes is refused with that reason. Importing many sites at once can follow if a pilot needs it.
@@ -95,5 +96,14 @@ Approved by the owner on 22 December 2026.
 - Sites are archived, not deleted.
 - The change log says that a site was moved, by whom and when, but never the coordinates.
 - The base map comes from OpenFreeMap; see [architecture](03-architecture.md), section 9.
+
+**Decided in step 3:**
+
+- Managers, owners and admins write the plan. Everyone on the project sees it.
+- An assignee can start, finish and reopen their own task. Cancelling it, or changing anything else, is for whoever writes the plan.
+- Activities and tasks are cancelled, not deleted, and every change is in the log.
+- Only people on the project team can be chosen. Someone who is taken off the team leaves their tasks behind with nobody assigned.
+- A completed activity always stands at 100 %. Otherwise completion is what the manager enters; it is not calculated from tasks.
+- Overdue work is marked in step 5, together with the organization's time zone. Notices about tasks are Module 9.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

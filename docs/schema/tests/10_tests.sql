@@ -163,9 +163,33 @@ update public.sites set geom = extensions.st_setsrid(extensions.st_makepoint(44.
 select test.check('moving is noted', (select location_changed_at > created_at from public.sites where code = 'S4'));
 select test.check('the log holds no coordinates', (select count(*) >= 6 and bool_and(coalesce(old_data ->> 'geom', '[redacted]') = '[redacted]' and coalesce(new_data ->> 'geom', '[redacted]') = '[redacted]') from public.audit_log where table_name = 'sites'));
 delete from public.sites where code in ('S3', 'S4');
-insert into public.activities (organization_id, project_id, name) values (test.org('a'), test.proj('p1'), 'Planting');
-insert into public.tasks (organization_id, project_id, title, assignee_id)
-  values (test.org('a'), test.proj('p1'), 'Visit S1', test.id('collectorA'));
+-- ---------------------------------------------------------------- work plan
+create function test.activity(p_name text, p_more text default '') returns text language sql as $$
+  select format('with i as (insert into public.activities (organization_id, project_id, name, created_by, status, completion, start_date, end_date) values (test.org(''a''), test.proj(''p1''), %L, auth.uid(), %s) returning 1) select count(*) from i',
+    p_name, coalesce(nullif(p_more, ''), '''planned'', 0, null, null')) $$;
+create function test.task(p_title text, p_assignee text, p_project text default 'p1') returns text language sql as $$
+  select format('with i as (insert into public.tasks (organization_id, project_id, title, assignee_id, created_by) values (test.org(''a''), test.proj(%L), %L, test.id(%L), auth.uid()) returning 1) select count(*) from i',
+    p_project, p_title, p_assignee) $$;
+select test.eq('manager plans an activity', 'managerA', test.activity('Planting'), '1');
+select test.eq('manager gives out a task', 'managerA', test.task('Visit S1', 'collectorA'), '1');
+select test.denied(u || ' cannot plan', u, test.activity('Other')) from unnest(array['mealA', 'collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied(u || ' cannot give out tasks', u, test.task('Other', 'collectorA')) from unnest(array['mealA', 'collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied('nobody plans in someone else''s name', 'managerA', $q$ insert into public.tasks (organization_id, project_id, title, created_by) values (test.org('a'), test.proj('p1'), 'Other', test.id('adminA')) $q$);
+select test.denied('a task goes only to people on the project', 'managerA', test.task('Other', 'memberA'), '23503');
+select test.denied('an activity cannot end before it starts', 'managerA', test.activity('Other', '''planned'', 0, ''2026-05-02'', ''2026-05-01'''), '23514');
+select test.denied('completion is at most 100', 'managerA', test.activity('Other', '''planned'', 101, null, null'), '23514');
+select test.denied('a completed activity is at 100', 'managerA', test.activity('Other', '''completed'', 40, null, null'), '23514');
+select test.eq('the team sees the plan: ' || u, u, 'select (select count(*) from public.activities) || '' '' || (select count(*) from public.tasks)', '1 1') from unnest(array['collectorA', 'viewerA', 'adminA']) u;
+select test.eq('others do not', 'memberA', 'select (select count(*) from public.activities) || '' '' || (select count(*) from public.tasks)', '0 0');
+select test.eq('an assignee cannot edit the task itself', 'collectorA', $q$ with u as (update public.tasks set title = 'Mine', status = 'done' returning 1) select count(*) from u $q$, '0');
+select test.denied('tasks are not deleted, even by the owner', 'ownerA', 'delete from public.tasks');
+select test.denied('activities are not deleted, even by the owner', 'ownerA', 'delete from public.activities');
+select test.denied('an assignee cannot cancel', 'collectorA', $q$ select public.set_task_status(id, 'cancelled') from public.tasks $q$, '22023');
+select test.eq('an assignee starts the task', 'collectorA', $q$ select public.set_task_status(id, 'in_progress') from public.tasks $q$, 'in_progress');
+update public.tasks set status = 'cancelled';
+select test.denied('a cancelled task stays cancelled for the assignee', 'collectorA', $q$ select public.set_task_status(id, 'open') from public.tasks $q$, 'P0002');
+update public.tasks set status = 'open';
+select test.check('status changes are in the log', (select count(*) = 1 from public.audit_log where table_name = 'tasks' and actor_id = test.id('collectorA') and old_data ->> 'status' = 'open' and new_data ->> 'status' = 'in_progress'));
 insert into public.forms (organization_id, project_id, name, status) values (test.org('a'), test.proj('p1'), 'Water quality', 'active');
 insert into public.form_versions (organization_id, project_id, form_id, version, definition)
   select organization_id, project_id, id, 1, '{"questions":[]}' from public.forms;
@@ -301,8 +325,10 @@ select test.eq('even the owner cannot read it', 'ownerA', 'select count(*) from 
 insert into public.notifications (organization_id, user_id, kind) values (test.org('a'), test.id('collectorA'), 'task_assigned');
 insert into public.notification_preferences values (test.id('collectorA'), 'task_due', 'push', false);
 insert into public.push_devices values ('tok', test.id('collectorA'), 'android');
-select test.eq('assignee completes own task', 'collectorA', $q$ select public.set_task_status(id, 'done')::text from public.tasks $q$, '');
-select test.denied('others cannot', 'viewerA', $q$ select public.set_task_status(id, 'open') from public.tasks $q$, 'P0002');
+select test.eq('assignee completes own task', 'collectorA', $q$ select public.set_task_status(id, 'done') from public.tasks $q$, 'done');
+select test.denied('others cannot: ' || u, u, $q$ select public.set_task_status(id, 'open') from public.tasks $q$, 'P0002') from unnest(array['viewerA', 'managerA']) u;
+select test.denied('nor can another organization', 'ownerB', format('select public.set_task_status(%L, ''open'')', (select id from public.tasks limit 1)), 'P0002');
+select test.denied('nor anyone signed out', null, format('select public.set_task_status(%L, ''open'')', (select id from public.tasks limit 1)));
 
 -- ---------------------------------------------------------------- invitations and roles
 insert into public.organization_invitations (organization_id, email, role, token_hash)
@@ -366,7 +392,7 @@ select test.eq('guest sees teammates only', 'viewerA', 'select count(*) from pub
 select test.raises('cross-tenant reference impossible even for the server',
   $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('p1'), 'X', 'XX', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$, '23503');
 select test.raises('cross-project reference impossible even for the server',
-  $q$ insert into public.tasks (organization_id, project_id, site_id, title) select test.org('a'), test.proj('p2'), id, 'X' from public.sites limit 1 $q$, '23503');
+  $q$ insert into public.tasks (organization_id, project_id, site_id, title) select test.org('a'), test.proj('p2'), id, 'XX' from public.sites limit 1 $q$, '23503');
 select test.denied('A manager cannot write into B', 'managerA', $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('pb'), 'X', 'XX', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$);
 select test.denied('a row cannot be moved to another tenant', 'ownerA', $q$ update public.sites set organization_id = test.org('b') $q$);
 
@@ -389,6 +415,7 @@ update public.sites set geom = extensions.st_geomfromtext('POINT(44.5 33.3)', 43
 update public.sites set name_ar = 'موقع' where code = 'S1';
 select test.check('moving a site versions its area, renaming does not', (select count(*) = 2 from climate.areas where name = 'Open site'));
 delete from public.project_members where user_id = test.id('collectorA');
+select test.check('their task stays, without an assignee', (select count(*) = 1 from public.tasks where title = 'Visit S1' and assignee_id is null));
 select test.eq('removal from project takes effect at once', 'collectorA', 'select count(*) from public.submissions', '0');
 select test.raises('account of the last owner cannot be deleted', $q$ delete from auth.users where id = test.id('ownerB') $q$, '23514');
 delete from auth.users where id in (test.id('mealA'), test.id('managerA'));

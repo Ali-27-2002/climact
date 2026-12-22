@@ -13,13 +13,15 @@ export type AuditEntry = {
 export const auditFields = [
   'name', 'name_ar', 'kind', 'country_code', 'website', 'description', 'default_locale', 'timezone', 'require_mfa', 'ai_enabled', 'status', 'role',
   'code', 'start_date', 'end_date', 'funder', 'budget_amount', 'budget_currency', 'location_sensitivity',
+  'title', 'completion', 'responsible_id', 'assignee_id', 'due_date', 'priority',
 ] as const;
 export type AuditField = (typeof auditFields)[number];
 export type AuditEvent =
   | 'orgCreated' | 'orgChanged' | 'joined' | 'memberAdded' | 'memberChanged' | 'left' | 'memberRemoved'
   | 'invited' | 'inviteAccepted' | 'inviteRevoked'
   | 'projectCreated' | 'projectChanged' | 'teamAdded' | 'teamChanged' | 'teamRemoved'
-  | 'siteCreated' | 'siteChanged' | 'siteMoved' | 'siteArchived' | 'siteRestored' | 'other';
+  | 'siteCreated' | 'siteChanged' | 'siteMoved' | 'siteArchived' | 'siteRestored'
+  | 'activityCreated' | 'activityChanged' | 'taskCreated' | 'taskChanged' | 'other';
 
 function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }: AuditEntry): AuditEvent {
   const self = actor_id === record_id;
@@ -41,8 +43,17 @@ function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }
     if (!old_data?.archived_at !== !new_data?.archived_at) return new_data?.archived_at ? 'siteArchived' : 'siteRestored';
     return old_data?.location_changed_at !== new_data?.location_changed_at ? 'siteMoved' : 'siteChanged';
   }
+  if (table_name === 'activities' && action !== 'delete') return action === 'insert' ? 'activityCreated' : 'activityChanged';
+  if (table_name === 'tasks' && action !== 'delete') return action === 'insert' ? 'taskCreated' : 'taskChanged';
   return 'other';
 }
+
+/** Tables whose rows belong to a project and are told by their name. */
+const itemName: Record<string, (row: Row) => string> = {
+  sites: (row) => `${row.code} · ${row.name}`,
+  activities: (row) => String(row.name),
+  tasks: (row) => String(row.title),
+};
 
 /** What an entry of the log says, without words, so both languages can tell it. */
 export function describe(entry: AuditEntry) {
@@ -55,8 +66,9 @@ export function describe(entry: AuditEntry) {
     /** The member it is about. */
     person: entry.table_name === 'organization_members' ? entry.record_id : teamPerson,
     /** The project it is about. */
-    project: entry.table_name === 'projects' ? entry.record_id : entry.table_name === 'sites' ? String(row.project_id) : teamProject,
-    site: entry.table_name === 'sites' ? `${row.code} · ${row.name}` : undefined,
+    project: entry.table_name === 'projects' ? entry.record_id : itemName[entry.table_name] ? String(row.project_id) : teamProject,
+    /** The site, activity or task it is about. */
+    item: itemName[entry.table_name]?.(row),
     /** The invited address. */
     email: entry.table_name === 'organization_invitations' ? String(row.email) : undefined,
     role: entry.action !== 'update' && row.role ? String(row.role) : undefined,

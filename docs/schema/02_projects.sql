@@ -1,51 +1,5 @@
--- CLIMACT schema design · 02 Projects: work plan, tasks, documents, background jobs
--- Status: DESIGN DRAFT (rest of Module 2). Projects, their teams and sites are already migrations.
-
-create table public.activities (
-  id              uuid primary key default gen_random_uuid(),
-  organization_id uuid not null,
-  project_id      uuid not null,
-  name            text not null,
-  name_ar         text,
-  start_date      date,
-  end_date        date,
-  status          text not null default 'planned' check (status in ('planned', 'in_progress', 'completed', 'cancelled')),
-  responsible_id  uuid,
-  completion      smallint not null default 0 check (completion between 0 and 100),
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now(),
-  unique (project_id, id),
-  foreign key (organization_id, project_id) references public.projects (organization_id, id) on delete cascade,
-  foreign key (project_id, responsible_id) references public.project_members (project_id, user_id) on delete set null (responsible_id),
-  check (end_date >= start_date)
-);
-create index on public.activities (organization_id);
-
-create table public.tasks (
-  id              uuid primary key default gen_random_uuid(),
-  organization_id uuid not null,
-  project_id      uuid not null,
-  activity_id     uuid,
-  site_id         uuid,
-  title           text not null,
-  description     text,
-  assignee_id     uuid,
-  due_date        date,
-  priority        text not null default 'normal' check (priority in ('low', 'normal', 'high')),
-  status          text not null default 'open' check (status in ('open', 'in_progress', 'done', 'cancelled')),
-  created_by      uuid references auth.users (id) on delete set null,
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now(),
-  unique (project_id, id),
-  foreign key (organization_id, project_id) references public.projects (organization_id, id) on delete cascade,
-  foreign key (project_id, activity_id) references public.activities (project_id, id) on delete set null (activity_id),
-  foreign key (project_id, site_id)     references public.sites (project_id, id)      on delete set null (site_id),
-  -- tasks go only to people on the project; removing them unassigns the task
-  foreign key (project_id, assignee_id) references public.project_members (project_id, user_id) on delete set null (assignee_id)
-);
-create index on public.tasks (project_id, status);
-create index on public.tasks (assignee_id) where status in ('open', 'in_progress');
-create index on public.tasks (organization_id);
+-- CLIMACT schema design · 02 Projects: documents, background jobs
+-- Status: DESIGN DRAFT (rest of Module 2). Projects, teams, sites, activities and tasks are already migrations.
 
 create table public.documents (
   id              uuid primary key default gen_random_uuid(),
@@ -119,26 +73,7 @@ language sql volatile security definer set search_path = '' as $$
 $$;
 grant execute on function private.claim_job(text[], interval), private.finish_job(bigint, text) to climact_worker;
 
--- ---------------------------------------------------------------- triggers
-
-create trigger touch before update on public.activities for each row execute function private.touch_updated_at();
-create trigger touch before update on public.tasks      for each row execute function private.touch_updated_at();
 -- ---------------------------------------------------------------- row level security
-
-alter table public.activities      enable row level security;
-alter table public.tasks           enable row level security;
-
-create policy select_activity on public.activities for select to authenticated
-  using (project_id in (select private.project_ids_with('project.read')));
-create policy write_activity on public.activities for all to authenticated
-  using (project_id in (select private.project_ids_with('plan.write')))
-  with check (project_id in (select private.project_ids_with('plan.write')));
-
-create policy select_task on public.tasks for select to authenticated
-  using (project_id in (select private.project_ids_with('project.read')));
-create policy write_task on public.tasks for all to authenticated
-  using (project_id in (select private.project_ids_with('plan.write')))
-  with check (project_id in (select private.project_ids_with('plan.write')));
 
 alter table public.documents enable row level security;
 create policy select_document on public.documents for select to authenticated
@@ -146,23 +81,7 @@ create policy select_document on public.documents for select to authenticated
 create policy insert_document on public.documents for insert to authenticated
   with check (project_id in (select private.project_ids_with('measurement.write')) and uploaded_by = (select auth.uid()));
 
--- Assignees change only the status of their own task, through this function.
-create function private.set_task_status(p_task uuid, p_status text) returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  update public.tasks set status = p_status
-  where id = p_task and assignee_id = auth.uid()
-    and project_id in (select private.project_ids_with('project.read'));
-  if not found then raise exception 'task not found' using errcode = 'P0002'; end if;
-end $$;
-create function public.set_task_status(p_task uuid, p_status text) returns void
-language sql security invoker set search_path = '' as $$ select private.set_task_status(p_task, p_status) $$;
-
 -- ---------------------------------------------------------------- grants
 -- organization_id / project_id / id are never updatable: a row cannot move between tenants.
 
 grant select, insert on public.documents to authenticated;
-grant select, insert, delete on public.activities, public.tasks to authenticated;
-grant update (name, name_ar, start_date, end_date, status, responsible_id, completion) on public.activities to authenticated;
-grant update (activity_id, site_id, title, description, assignee_id, due_date, priority, status) on public.tasks to authenticated;
-grant execute on function private.set_task_status(uuid, text), public.set_task_status(uuid, text) to authenticated;

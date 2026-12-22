@@ -62,6 +62,14 @@ export async function createProject(page: Page, slug: string, code: string, name
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   return new URL(page.url()).pathname;
 }
+/** Puts a member of the organization on the team of a project, named by its path. */
+export const joinProject = (page: Page, project: string, email: string, role: string) =>
+  sql(
+    page,
+    `insert into public.project_members (organization_id, project_id, user_id, role)
+     select p.organization_id, p.id, u.id, $3::public.project_role from public.projects p, auth.users u where p.id = $1::uuid and u.email = $2`,
+    [project.split('/').at(-1)!, email, role],
+  );
 export const joinOrganization = (page: Page, slug: string, email: string, role = 'member') =>
   sql(
     page,

@@ -26,6 +26,16 @@ test.each([
   ['teamAdded', { ...team, action: 'insert' }],
   ['teamChanged', team],
   ['teamRemoved', { ...team, action: 'delete' }],
+  ['siteCreated', { table_name: 'sites', action: 'insert' }],
+  ['siteChanged', { table_name: 'sites', old_data: { location_changed_at: '1' }, new_data: { location_changed_at: '1' } }],
+  ['siteMoved', { table_name: 'sites', old_data: { location_changed_at: '1' }, new_data: { location_changed_at: '2' } }],
+  ['siteArchived', { table_name: 'sites', old_data: { archived_at: null }, new_data: { archived_at: '1' } }],
+  ['siteRestored', { table_name: 'sites', old_data: { archived_at: '1' }, new_data: { archived_at: null } }],
+  ['activityCreated', { table_name: 'activities', action: 'insert' }],
+  ['activityChanged', { table_name: 'activities' }],
+  ['taskCreated', { table_name: 'tasks', action: 'insert' }],
+  ['taskChanged', { table_name: 'tasks' }],
+  ['other', { table_name: 'tasks', action: 'delete' }],
   ['other', { table_name: 'something_new' }],
 ] as [string, Partial<AuditEntry>][])('%s', (event, e) => expect(tell(entry(e)).event).toBe(event));
 
@@ -41,4 +51,11 @@ test('only fields that changed are listed, and technical ones never', () => {
 test('a team entry tells the project and the person', () => {
   expect(tell(entry(team))).toMatchObject({ project: 'p', person: 'b' });
   expect(tell(entry({ table_name: 'projects', record_id: 'p' }))).toMatchObject({ project: 'p', person: undefined });
+});
+
+test('sites, activities and tasks tell their project and name', () => {
+  const row = { project_id: 'p', code: 'S-1', name: 'Well', title: 'Visit' };
+  expect(tell(entry({ table_name: 'sites', new_data: row }))).toMatchObject({ project: 'p', item: 'S-1 · Well' });
+  expect(tell(entry({ table_name: 'activities', new_data: row }))).toMatchObject({ project: 'p', item: 'Well' });
+  expect(tell(entry({ table_name: 'tasks', new_data: row }))).toMatchObject({ project: 'p', item: 'Visit' });
 });

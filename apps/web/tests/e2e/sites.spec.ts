@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { createOrganization, createProject, joinOrganization, messages, register, sql } from './helpers';
+import { createOrganization, createProject, joinOrganization, joinProject, messages, register } from './helpers';
 
 const field = (page: Page, name: string) => page.locator(`#${name}`);
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -167,12 +167,7 @@ test('viewers see no trace of a restricted site, and cannot change any', async (
   await emptyBaseMap(viewer);
   const { email } = await register(viewer);
   await joinOrganization(page, slug, email, 'guest');
-  await sql(
-    page,
-    `insert into public.project_members (organization_id, project_id, user_id, role)
-     select p.organization_id, p.id, u.id, 'viewer' from public.projects p, auth.users u where p.id = $1::uuid and u.email = $2`,
-    [project.split('/').at(-1)!, email],
-  );
+  await joinProject(page, project, email, 'viewer');
   await viewer.goto(`${project}/sites`);
   await expect(card(viewer, 'OPEN')).toBeVisible();
   await expect(viewer.getByRole('link', { name: t.create.title })).toHaveCount(0);
