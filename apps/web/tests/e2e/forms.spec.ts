@@ -70,7 +70,13 @@ for (const locale of ['ar', 'en'] as const) {
     await expect(page.getByText(t.needsWork)).toHaveCount(0);
 
     // Moving the deciding question below the one that depends on it is noticed.
-    await page.locator('summary', { hasText: 'Owner' }).click();
+    await page.locator('summary', { hasText: 'Owner' }).focus();
+    // One question is open at a time, without a moment in which two are.
+    const openAtOnce = await page.evaluate(() => {
+      (document.activeElement as HTMLElement).click();
+      return new Promise<number>((done) => queueMicrotask(() => done(document.querySelectorAll('details[open]').length)));
+    });
+    expect(openAtOnce).toBe(1);
     await editor.getByRole('button', { name: t.moveUp }).click();
     await editor.getByRole('button', { name: t.moveUp }).click();
     await expect(editor.getByText(t.missing.condition)).toBeVisible();

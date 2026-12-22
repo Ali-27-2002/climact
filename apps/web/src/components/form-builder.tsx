@@ -185,7 +185,14 @@ export function FormBuilder({ slug, project, form, names: savedNames, definition
           if (currentTarget.open) setOpen(q.key);
           else if (open === q.key) setOpen(undefined);
         }}>
-          <summary className="cursor-pointer p-5 wrap-anywhere">
+          {/* Opened here and not by the browser, so that the question open before closes in the same moment. */}
+          <summary
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(open === q.key ? undefined : q.key);
+            }}
+            className="cursor-pointer p-5 wrap-anywhere"
+          >
             <bdi className="font-semibold">{titleOf(q)}</bdi>
             <span className="text-muted">
               {' '}
