@@ -49,7 +49,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 | 2 | Run the schema and its tests | `npm run test:schema` | Done |
 | 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Applied to `climact-dev`; a two-organization check passed there. The full sweep runs on PGlite only |
 | 4 | Web shell: Arabic and English, right-to-left, light and dark | `npm run test:e2e` | Done; menus grow with each module |
-| 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Sign-up, sign-in, reset: built, tested against a stand-in. Open: real email round trip, authenticator app |
+| 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Sign-up, sign-in, reset: built, tested against a stand-in. A real sign-up, email confirmation and sign-in worked on `climact-dev` on 22 December 2026. Open: an email link that opens the site itself, a real password reset, the authenticator app |
 | 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | Create, switch, settings: built and tested on PGlite. ORG-7: the database enforces it, and its switch appears together with the authenticator app, because turning it on earlier would lock everyone out |
 | 7 | Invitations and members | ORG-3, ORG-4 | |
 | 8 | Audit log page | ORG-6 | |
@@ -63,9 +63,8 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 | Item | When | Note |
 |---|---|---|
-| One real sign-up with your own address | Now, for step 5 | Supabase's built-in email reaches only members of the Supabase organization, a few messages an hour |
 | `supabase login` on this computer | When convenient | Until then, migrations are pasted into the SQL editor and recorded in `supabase_migrations` |
-| Domain name and sender address for email | Before inviting anyone else (step 7) | |
+| Domain name and sender address for email | Before inviting anyone else (step 7) | Until then, Supabase's built-in email reaches only members of the Supabase organization, a few messages an hour |
 | Vercel account | Step 9 | |
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.
