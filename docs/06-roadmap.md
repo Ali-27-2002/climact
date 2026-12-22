@@ -53,7 +53,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 | 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | Built and tested on PGlite, including the rule that demands two-step sign-in. An organization was created on `climact-dev` on 22 December 2026 |
 | 7 | Invitations and members | ORG-3, ORG-4 | Built and tested on PGlite with an invitation link that the inviter sends. Open: sending it by email from the site, and a second person joining on the real project |
 | 8 | Audit log page | ORG-6 | Built and tested on PGlite |
-| 9 | Error tracking, structured logs, staging | A deliberate error shows up with its request id | Logs: built, and the deliberate error is a browser test. Open: the staging site, alerts |
+| 9 | Error tracking, structured logs, staging | A deliberate error shows up with its request id | Logs: built, and the deliberate error is a browser test. Staging: https://climact-staging.vercel.app, on the free plan, using the Supabase project climact-dev. Open: alerts, and the owner's own test on staging |
 
 **Not included:** projects, phone app, climate data, AI, payments, public website.
 
@@ -65,6 +65,6 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 |---|---|---|
 | `supabase login` on this computer | When convenient | Until then, migrations are pasted into the SQL editor and recorded in `supabase_migrations` |
 | Domain name and sender address for email | Before anyone outside the Supabase organization signs up | Until then, Supabase's built-in email reaches only members of the Supabase organization, a few messages an hour |
-| Vercel account | Step 9 | |
+| Vercel account | Step 9 | Opened; Hobby plan, which is for non-commercial use only |
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

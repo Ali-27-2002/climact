@@ -2,7 +2,7 @@
 
 A web and mobile platform for organizations in Iraq, and later the MENA region, to collect field evidence, measure climate projects and report on them, with every figure traceable to its source.
 
-**Status: Module 1 in progress.** Sign-up, sign-in (also in two steps), password reset, organizations, invitations, member roles and the change log work in Arabic and English, and errors are logged; the staging site comes next. See the [roadmap](docs/06-roadmap.md).
+**Status: Module 1 in progress.** Sign-up, sign-in (also in two steps), password reset, organizations, invitations, member roles and the change log work in Arabic and English, and errors are logged. The staging site is https://climact-staging.vercel.app; every push to `main` updates it. See the [roadmap](docs/06-roadmap.md).
 
 ## Run it
 
