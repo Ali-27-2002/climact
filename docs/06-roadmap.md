@@ -78,7 +78,7 @@ Approved by the owner on 22 December 2026.
 | 1 | Projects and their teams | PRJ-1, PRJ-2, project status of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Creating a project worked there. Open there: a second person on a team |
 | 2 | Sites on a map or from GeoJSON | PRJ-3 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Adding a site by pressing on the map worked there. Open there: the map on a real phone |
 | 3 | Activities and tasks | PRJ-4, rest of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026, where adding an activity and a task, and starting the task as its assignee, worked. Open there: a task for a second person |
-| 4 | Documents | PRJ-6 | Built and tested on PGlite with a stand-in for file storage. Not yet applied to `climact-dev`; the storage rules are proven only once they have run there |
+| 4 | Documents | PRJ-6 | Built and tested on PGlite with a stand-in for file storage. Applied to `climact-dev` on 22 December 2026. Uploading, opening and deleting a file worked there; the file could not be fetched without a signed address, a signed address stopped working after a minute, and the database showed a made-up outsider neither the row nor the file. Open there: a restricted document seen by a second person, and a large file over a slow connection |
 | 5 | Overview page and overdue work | PRJ-8, PRJ-5 | Not started |
 
 **Decided in step 1:**
