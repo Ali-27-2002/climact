@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forms, problemOf, revealsAccount, safeNext } from '../../src/lib/auth-rules';
+import { forms, problemOf, readCode, revealsAccount, safeNext } from '../../src/lib/auth-rules';
 
 describe('passwords', () => {
   const ok = (password: string) => forms.reset.safeParse({ password }).success;
@@ -35,4 +35,11 @@ it('follows only links to its own pages', () => {
   expect(safeNext('/en/reset-password')).toBe('/en/reset-password');
   for (const bad of [null, '//evil.test', 'https://evil.test/ar/account', '/ar/account/../..', '/fr/account', '/ar/account\n'])
     expect(safeNext(bad)).toBe('/ar/account');
+});
+
+it('reads codes typed with any digits', () => {
+  expect(readCode('123 456')).toBe('123456');
+  expect(readCode('٠١٢٣٤٥')).toBe('012345');
+  expect(readCode('۶۷۸۹۰۱')).toBe('678901');
+  for (const bad of ['12345', '1234567', 'abcdef', null]) expect(readCode(bad)).toBeNull();
 });

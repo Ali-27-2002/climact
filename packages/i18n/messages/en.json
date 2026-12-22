@@ -62,7 +62,8 @@
       "unavailable": "This could not be completed right now. Please try again shortly.",
       "weakPassword": "This password is easy to guess. Choose a longer or less common one.",
       "samePassword": "This is your current password. Choose a different one.",
-      "linkExpired": "The link has expired, or was opened in a different browser. If you are confirming a new account, try signing in now. If you are resetting your password, request a new link and open it in this browser."
+      "linkExpired": "The link has expired, or was opened in a different browser. If you are confirming a new account, try signing in now. If you are resetting your password, request a new link and open it in this browser.",
+      "code": "The code is wrong or has expired. Enter the 6 digits the app shows now."
     },
     "signIn": {
       "title": "Sign in",
@@ -142,6 +143,37 @@
       "government": "Government body",
       "research": "Research centre",
       "other": "Other"
+    }
+  },
+  "twoStep": {
+    "title": "Two-step sign-in",
+    "why": "After your password, the site asks for a code from an app on your phone. Someone who knows only your password cannot get in.",
+    "start": "Start",
+    "install": "Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.",
+    "scan": "Open the app and scan this image:",
+    "qr": "Setup image for the authenticator app",
+    "key": "Keep this key somewhere safe outside your phone. If the phone is lost, it lets you sign in from another one. You can also type it into the app instead of scanning:",
+    "enter": "Enter the code the app shows:",
+    "code": "Code from the app",
+    "turnOn": "Turn on",
+    "isOn": "Two-step sign-in is on. Turning it on signed you out on other devices.",
+    "turnOffTitle": "Turn off two-step sign-in",
+    "turnOff": "Turn off",
+    "back": "Back to your account",
+    "ask": "Enter the code your authenticator app shows now.",
+    "continue": "Continue",
+    "rule": {
+      "title": "Require two-step sign-in",
+      "on": "On. Only people who signed in with two steps can open the organization’s data.",
+      "off": "Off. Once on, no member can open the organization’s data until they set up two-step sign-in on their account.",
+      "turnOn": "Require it",
+      "turnOff": "Stop requiring it",
+      "setUp": "Set it up on your account",
+      "problems": {
+        "denied": "You do not have permission for this change. Nothing was saved.",
+        "needTwoStep": "Set up two-step sign-in on your own account first, so that you do not lock yourself out.",
+        "unavailable": "This could not be completed right now. Please try again shortly."
+      }
     }
   }
 }

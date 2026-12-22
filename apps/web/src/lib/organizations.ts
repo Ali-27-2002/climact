@@ -9,6 +9,7 @@ type Organization = Listed & {
   website: string | null;
   description: string | null;
   status: string;
+  require_mfa: boolean;
 };
 
 /** The organizations this person belongs to; the database leaves out all others. */
@@ -21,10 +22,10 @@ export const myOrganizations = cache(async (locale: string): Promise<Listed[]> =
 
 /** One organization and what this person may do there. Someone else's looks like one that does not exist. */
 export const loadOrganization = cache(async (locale: string, slug: string) => {
-  const { supabase } = await requireUser(locale);
+  const { supabase, factor } = await requireUser(locale);
   const { data, error } = await supabase
     .from('organizations')
-    .select('id,name,name_ar,slug,kind,country_code,website,description,status')
+    .select('id,name,name_ar,slug,kind,country_code,website,description,status,require_mfa')
     .eq('slug', slug)
     .maybeSingle<Organization>();
   if (error) throw new Error(`organization could not be read: ${error.code}`);
@@ -32,5 +33,5 @@ export const loadOrganization = cache(async (locale: string, slug: string) => {
   const permissions = await supabase.rpc('my_org_permissions', { p_org: data.id });
   if (permissions.error) throw new Error(`permissions could not be read: ${permissions.error.code}`);
   const granted = new Set(permissions.data as string[]);
-  return { organization: data, can: (permission: string) => granted.has(permission) };
+  return { organization: data, can: (permission: string) => granted.has(permission), hasTwoStep: !!factor };
 });

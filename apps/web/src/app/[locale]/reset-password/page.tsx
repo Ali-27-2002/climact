@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ResetPasswordPage({ params }: PageProps<'/[locale]/reset-password'>) {
-  await requireUser((await params).locale);
+  await requireUser((await params).locale, 'reset-password');
   const t = await getTranslations('auth');
   return (
     <section className="mx-auto max-w-md py-14">

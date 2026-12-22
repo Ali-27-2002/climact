@@ -40,7 +40,16 @@ export default async function OrganizationLayout({ children, params }: LayoutPro
         children
       ) : (
         <p role="alert" className="mt-10 border-s-4 border-alarm ps-4 leading-relaxed">
-          {t(organization.status === 'active' ? 'blocked.mfa' : 'blocked.suspended')}
+          {organization.status !== 'active' ? (
+            t('blocked.suspended')
+          ) : (
+            <>
+              {t('blocked.mfa')}{' '}
+              <Link href="/account/two-step" className="text-river underline underline-offset-4">
+                {(await getTranslations('twoStep.rule'))('setUp')}
+              </Link>
+            </>
+          )}
         </p>
       )}
     </>

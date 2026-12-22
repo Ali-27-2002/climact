@@ -2,12 +2,13 @@
 // Sign-in is imitated. Data is not: requests run on an in-memory Postgres with the real migrations,
 // as the signed-in person, so the real access rules decide.
 // It copies the answers of the real service that the app depends on. GET /_mail returns the last link "sent".
-import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { postgis } from '@electric-sql/pglite-postgis';
+import { totp } from './totp.mjs';
 
 const repo = join(import.meta.dirname, '../../../..');
 const migrations = join(repo, 'supabase/migrations');
@@ -43,10 +44,10 @@ function toSql(method, path, query, body) {
   const set = Object.keys(body).map(word);
   return [`update public.${name} set (${set}) = (select ${set.map((c) => `n.${c}`)} from jsonb_populate_record(null::public.${name}, $1::jsonb) n)${filter} returning ${row}`, params];
 }
-async function rest(req, url, body, user) {
+async function rest(req, url, body, { user, aal } = {}) {
   const [query, params] = toSql(req.method, url.pathname, url.searchParams, body);
   const rows = await db.transaction(async (tx) => {
-    const claims = user ? { sub: user.id, role: 'authenticated', aal: 'aal1' } : {};
+    const claims = user ? { sub: user.id, role: 'authenticated', aal } : {};
     await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
     await tx.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
     return (await tx.query(query, params)).rows.map((r) => r.row);
@@ -64,19 +65,19 @@ const codes = new Map();
 const mail = new Map();
 
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
-function token(user, session, seconds) {
+function token(user, session, seconds, aal) {
   const now = Math.floor(Date.now() / 1000);
-  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, session_id: session, role: 'authenticated', aal: 'aal1', iat: now, exp: now + seconds })}`;
+  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, session_id: session, role: 'authenticated', aal, iat: now, exp: now + seconds })}`;
   return `${body}.${createHmac('sha256', 'test').update(body).digest('base64url')}`;
 }
-const view = ({ id, email, name }) => ({ id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { full_name: name }, created_at: new Date().toISOString() });
+const view = ({ id, email, name, factor }) => ({ factors: factor ? [{ id: factor.id, status: factor.status, factor_type: 'totp' }] : [], id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { full_name: name }, created_at: new Date().toISOString() });
 // Addresses starting with "short-" first get a session that is about to expire; renewed ones last an hour.
-function open(user, renewed = false) {
+function open(user, renewed = false, aal = 'aal1') {
   const seconds = user.email.startsWith('short-') && !renewed ? 5 : 3600;
   const id = randomUUID();
   const refresh_token = randomUUID();
-  sessions.set(refresh_token, { user, id });
-  return { access_token: token(user, id, seconds), refresh_token, token_type: 'bearer', expires_in: seconds, expires_at: Math.floor(Date.now() / 1000) + seconds, user: view(user) };
+  sessions.set(refresh_token, { user, id, aal });
+  return { access_token: token(user, id, seconds, aal), refresh_token, token_type: 'bearer', expires_in: seconds, expires_at: Math.floor(Date.now() / 1000) + seconds, user: view(user) };
 }
 function current(req) {
   try {
@@ -146,16 +147,47 @@ createServer(async (req, res) => {
     const old = sessions.get(body.refresh_token);
     if (!old) return fail(400, 'refresh_token_not_found');
     sessions.delete(body.refresh_token);
-    return reply(200, open(old.user, true));
+    return reply(200, open(old.user, true, old.user.factor?.status === 'verified' ? old.aal : 'aal1'));
   }
 
   const session = current(req);
   if (route === 'GET /auth/v1/user') return session ? reply(200, view(session.user)) : fail(403, 'session_not_found');
   if (route === 'PUT /auth/v1/user') {
     if (!session) return fail(403, 'session_not_found');
+    if (session.user.factor?.status === 'verified' && session.aal !== 'aal2') return fail(401, 'insufficient_aal');
     if (session.user.password === body.password) return fail(422, 'same_password');
     session.user.password = body.password;
     return reply(200, view(session.user));
+  }
+  const [, factorId, step] = url.pathname.match(/^\/auth\/v1\/factors(?:\/([^/]+))?(?:\/(challenge|verify))?$/) ?? [];
+  if (url.pathname.startsWith('/auth/v1/factors')) {
+    if (!session) return fail(403, 'session_not_found');
+    const { user } = session;
+    if (req.method === 'POST' && !factorId) {
+      if (user.factor) return fail(422, 'mfa_factor_name_conflict');
+      const secret = Array.from({ length: 32 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[randomInt(32)]).join('');
+      user.factor = { id: randomUUID(), status: 'unverified', secret };
+      await db.query('insert into auth.mfa_factors (id, user_id, status) values ($1, $2, $3)', [user.factor.id, user.id, 'unverified']);
+      const qr_code = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M1 1h3v3H1zM6 6h3v3H6z"/></svg>';
+      return reply(200, { id: user.factor.id, type: 'totp', friendly_name: body.friendly_name, totp: { qr_code, secret, uri: `otpauth://totp/x?secret=${secret}` } });
+    }
+    const { factor } = user;
+    if (factor?.id !== factorId) return fail(404, 'mfa_factor_not_found');
+    if (step === 'challenge') return reply(200, { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
+    if (step === 'verify') {
+      if (![-1, 0, 1].some((shift) => totp(factor.secret, shift) === body.code)) return fail(422, 'mfa_verification_failed');
+      // The first verification ends all other sessions; every one replaces the current.
+      for (const [key, s] of sessions) if (s.user === user && (s.id === session.id || factor.status !== 'verified')) sessions.delete(key);
+      factor.status = 'verified';
+      await db.query("update auth.mfa_factors set status = 'verified' where id = $1", [factor.id]);
+      return reply(200, open(user, true, 'aal2'));
+    }
+    if (req.method === 'DELETE') {
+      if (factor.status === 'verified' && session.aal !== 'aal2') return fail(401, 'insufficient_aal');
+      user.factor = undefined;
+      await db.query('delete from auth.mfa_factors where id = $1', [factor.id]);
+      return reply(200, { id: factor.id });
+    }
   }
   if (route === 'POST /auth/v1/logout') {
     const others = url.searchParams.get('scope') === 'others';
@@ -164,7 +196,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname.startsWith('/rest/v1/')) {
     try {
-      return reply(200, await rest(req, url, body, session?.user));
+      return reply(200, await rest(req, url, body, session));
     } catch (e) {
       if (!['42501', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
       return reply(e.code === '42501' ? 403 : e.code === 'PGRST116' ? 406 : 400, { code: e.code, message: e.message, details: e.details ?? null, hint: null });

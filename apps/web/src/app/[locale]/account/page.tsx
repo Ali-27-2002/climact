@@ -61,6 +61,9 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
         <Link href="/reset-password" className="py-2 text-river underline underline-offset-4">
           {t('account.changePassword')}
         </Link>
+        <Link href="/account/two-step" className="py-2 text-river underline underline-offset-4">
+          {(await getTranslations('twoStep'))('title')}
+        </Link>
       </div>
     </section>
   );

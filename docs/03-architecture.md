@@ -148,6 +148,8 @@ Location and respondent data follow the same rules plus those in the PRD (restri
 
 **Sign-in.** All of it runs on the server: forms post to server actions, and the session sits in cookies that page scripts cannot read. `proxy.ts` renews a session before a page runs; pages behind sign-in ask the auth server, so a revoked session ends at once. Email links work once, in the browser that requested them. Answers never say whether an address is registered. The only key the app uses is the publishable one.
 
+**Two-step sign-in.** Optional for each person; an organization can demand it. Once someone has set up an authenticator app, the database itself shows a session without the second step nothing, because a stolen password is enough to call the Data API without our pages. Supabase does not offer recovery codes yet, so people are told to keep the setup key. Someone who loses both phone and key needs an administrator of the Supabase project to remove the factor after checking who they are.
+
 **Organizations.** The address names the organization (`/ar/o/<slug>`), so two tabs can show two organizations. Someone else's organization gives the same "not found" page as one that does not exist. Switching loads a fresh page, so nothing stays in the browser's memory. Pages ask `my_org_permissions` what to offer; the policies still decide.
 
 ## 8. Arabic

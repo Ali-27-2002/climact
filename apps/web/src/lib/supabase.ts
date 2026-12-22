@@ -27,16 +27,24 @@ export async function supabaseServer() {
   });
 }
 
-/** For pages behind sign-in. Asks the auth server, so a revoked session ends at once. */
-export async function requireUser(locale: string) {
+/** Asks the auth server, so a revoked session ends at once. "factor" is the person's authenticator app, if set up. */
+export async function currentUser() {
   const supabase = await supabaseServer();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect(`/${locale}/sign-in`);
-  return { supabase, user: data.user };
+  if (!data.user) return null;
+  const factor = data.user.factors?.find(({ status }) => status === 'verified');
+  const secondStepDone = !factor || (await supabase.auth.getClaims()).data?.claims.aal === 'aal2';
+  return { supabase, user: data.user, factor, secondStepDone };
+}
+
+/** For pages behind sign-in. */
+export async function requireUser(locale: string, page: 'account' | 'reset-password' = 'account') {
+  const current = await currentUser();
+  if (!current) redirect(`/${locale}/sign-in`);
+  if (!current.secondStepDone) redirect(`/${locale}/two-step?next=/${locale}/${page}`);
+  return current;
 }
 
 export async function redirectIfSignedIn(locale: string) {
-  const supabase = await supabaseServer();
-  const { data } = await supabase.auth.getUser();
-  if (data.user) redirect(`/${locale}/account`);
+  if (await currentUser()) redirect(`/${locale}/account`);
 }

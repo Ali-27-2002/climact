@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { OrganizationForm } from '@/components/organization-form';
+import { TwoStepRule } from '@/components/two-step-rule';
 import { countryOptions } from '@/lib/country-names';
 import { updateOrganization } from '@/lib/organization-actions';
 import { loadOrganization } from '@/lib/organizations';
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OrganizationSettingsPage({ params }: PageProps<'/[locale]/o/[slug]/settings'>) {
   const { locale, slug } = await params;
-  const { organization, can } = await loadOrganization(locale, slug);
+  const { organization, can, hasTwoStep } = await loadOrganization(locale, slug);
   if (!can('org.update')) notFound();
   const t = await getTranslations('organizations');
   return (
@@ -33,6 +34,7 @@ export default async function OrganizationSettingsPage({ params }: PageProps<'/[
           description: organization.description,
         }}
       />
+      <TwoStepRule slug={slug} on={organization.require_mfa} ready={hasTwoStep} />
     </section>
   );
 }

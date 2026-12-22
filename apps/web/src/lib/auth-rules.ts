@@ -1,13 +1,15 @@
 import { z } from 'zod';
 
 export type Field = 'fullName' | 'email' | 'password';
-export type Problem = 'credentials' | 'unconfirmed' | 'tooMany' | 'unavailable' | 'weakPassword' | 'samePassword' | 'linkExpired';
+export type Problem = 'credentials' | 'unconfirmed' | 'tooMany' | 'unavailable' | 'weakPassword' | 'samePassword' | 'linkExpired' | 'code';
 export type FormState = {
   status: 'idle' | 'sent' | 'error';
   problem?: Problem;
   fields?: Field[];
   values?: { email?: string; fullName?: string };
 };
+
+export type TwoStepState = { problem?: Problem; enrolment?: { factorId: string; qr: string; secret: string } };
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 // The upper limit is in bytes: the password hash ignores anything beyond 72.
@@ -29,6 +31,7 @@ export function problemOf({ code, status }: AuthError): Problem {
   if (code === 'weak_password') return 'weakPassword';
   if (code === 'same_password') return 'samePassword';
   if (code === 'session_not_found' || code === 'session_expired') return 'linkExpired';
+  if (code?.startsWith('mfa_verification_') || code === 'mfa_challenge_expired') return 'code';
   if (status === 429) return 'tooMany';
   return 'unavailable';
 }
@@ -40,3 +43,11 @@ export const revealsAccount = ({ code }: AuthError) =>
 /** Only pages of this site may follow a link from an email. */
 export const safeNext = (next: string | null) =>
   next && /^\/(ar|en)\/(account|reset-password)$/.test(next) ? next : '/ar/account';
+
+/** Six digits, also as typed on an Arabic or Persian keyboard, or null. */
+export function readCode(typed: unknown) {
+  const code = String(typed ?? '')
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 15))
+    .replace(/\s/g, '');
+  return /^\d{6}$/.test(code) ? code : null;
+}

@@ -65,6 +65,18 @@ update public.organizations set status = 'active', require_mfa = true where slug
 select test.eq('so does a missing second factor', 'ownerA', $q$ select string_agg(p, ',') from public.my_org_permissions(test.org('a')) p $q$, 'org.read');
 update public.organizations set require_mfa = false where slug = 'org-a';
 
+-- someone with an authenticator app, signed in with the password only
+insert into auth.mfa_factors (user_id, status) values (test.id('memberA'), 'unverified');
+select test.eq('an unfinished setup changes nothing', 'memberA', 'select count(*) from public.organizations', '1');
+update auth.mfa_factors set status = 'verified';
+select test.eq('password alone shows no ' || t, 'memberA', format('select count(*) from public.%I', t), '0')
+  from unnest(array['profiles', 'organizations', 'organization_members']) t;
+select test.eq('password alone cannot leave an organization', 'memberA', $q$ with d as (delete from public.organization_members where user_id = auth.uid() returning 1) select count(*) from d $q$, '0');
+select test.eq('password alone cannot rename the profile', 'memberA', $q$ with u as (update public.profiles set full_name = 'x' returning 1) select count(*) from u $q$, '0');
+select test.check('with the second step everything is back', test.run_as('memberA', 'select count(*) from public.organizations', 'aal2') = '1');
+select test.eq('others are not affected', 'ownerA', 'select count(*) from public.organizations', '1');
+delete from auth.mfa_factors;
+
 create table test.proj_ids as select
   test.run_as('ownerA', $q$ insert into public.projects (organization_id, code, name, created_by)
     values (test.org('a'), 'P1', 'Project one', auth.uid()) returning id $q$) as p1,
