@@ -90,9 +90,58 @@
     },
     "account": {
       "title": "Your account",
-      "next": "Creating organizations and inviting members is in development.",
+      "next": "Inviting members is in development.",
       "signOut": "Sign out",
       "changePassword": "Change password"
+    }
+  },
+  "organizations": {
+    "title": "Your organizations",
+    "none": "You do not belong to an organization yet.",
+    "menu": "Organization menu",
+    "switch": "Switch organization",
+    "saved": "Changes saved.",
+    "create": {
+      "title": "Create an organization",
+      "text": "You will be its owner, and can change these details later.",
+      "submit": "Create"
+    },
+    "settings": {
+      "title": "Organization settings",
+      "submit": "Save changes"
+    },
+    "fields": {
+      "name": "Organization name",
+      "name_ar": "Name in Arabic (optional)",
+      "kind": "Type of organization",
+      "country_code": "Country of work",
+      "website": "Website (optional)",
+      "description": "About (optional)"
+    },
+    "invalid": {
+      "name": "Enter a name of 2 to 200 characters.",
+      "name_ar": "Enter a name of 2 to 200 characters, or leave this empty.",
+      "kind": "Choose a type of organization.",
+      "country_code": "Choose a country from the list.",
+      "website": "Enter the full address, such as https://example.org",
+      "description": "This text is too long. The limit is 2000 characters."
+    },
+    "problems": {
+      "denied": "You do not have permission for this change. Nothing was saved.",
+      "unavailable": "This could not be completed right now. Please try again shortly."
+    },
+    "blocked": {
+      "suspended": "This organization is suspended, and its data cannot be opened now.",
+      "mfa": "This organization requires two-step sign-in to open its data."
+    },
+    "kinds": {
+      "ngo": "Local NGO",
+      "ingo": "International NGO",
+      "un_agency": "UN agency",
+      "university": "University",
+      "government": "Government body",
+      "research": "Research centre",
+      "other": "Other"
     }
   }
 }

@@ -50,7 +50,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 | 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Applied to `climact-dev`; a two-organization check passed there. The full sweep runs on PGlite only |
 | 4 | Web shell: Arabic and English, right-to-left, light and dark | `npm run test:e2e` | Done; menus grow with each module |
 | 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Sign-up, sign-in, reset: built, tested against a stand-in. Open: real email round trip, authenticator app |
-| 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | |
+| 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | Create, switch, settings: built and tested on PGlite. ORG-7: the database enforces it, and its switch appears together with the authenticator app, because turning it on earlier would lock everyone out |
 | 7 | Invitations and members | ORG-3, ORG-4 | |
 | 8 | Audit log page | ORG-6 | |
 | 9 | Error tracking, structured logs, staging | A deliberate error shows up with its request id | |

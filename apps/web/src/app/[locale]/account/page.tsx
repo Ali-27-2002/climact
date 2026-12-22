@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
 import { signOut } from '@/lib/auth-actions';
+import { displayName } from '@/lib/organization-rules';
+import { myOrganizations } from '@/lib/organizations';
 import { requireUser } from '@/lib/supabase';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,6 +16,9 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
   const t = await getTranslations('auth');
   const { data: profile, error } = await supabase.from('profiles').select('full_name').eq('id', user.id).single();
   if (error) throw new Error(`profile could not be read: ${error.code}`);
+
+  const organizations = await myOrganizations(locale);
+  const o = await getTranslations('organizations');
 
   return (
     <section className="mx-auto max-w-md py-14">
@@ -30,8 +35,25 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
           </dd>
         </div>
       </dl>
-      <p className="mt-6 leading-relaxed text-muted">{t('account.next')}</p>
-      <div className="mt-6 flex flex-wrap items-center gap-6">
+      <h2 className="mt-10 text-xl font-semibold">{o('title')}</h2>
+      {organizations.length ? (
+        <ul className="mt-3 grid gap-1">
+          {organizations.map((organization) => (
+            <li key={organization.id}>
+              <Link href={`/o/${organization.slug}`} className="block py-2 text-river underline underline-offset-4">
+                <bdi>{displayName(organization, locale)}</bdi>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-muted">{o('none')}</p>
+      )}
+      <Link href="/organizations/new" className="mt-3 inline-block py-2 text-river underline underline-offset-4">
+        {o('create.title')}
+      </Link>
+      <p className="mt-4 leading-relaxed text-muted">{t('account.next')}</p>
+      <div className="mt-10 flex flex-wrap items-center gap-6">
         <form action={signOut}>
           <input type="hidden" name="locale" value={locale} />
           <button className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground">{t('account.signOut')}</button>

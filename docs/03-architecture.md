@@ -148,6 +148,8 @@ Location and respondent data follow the same rules plus those in the PRD (restri
 
 **Sign-in.** All of it runs on the server: forms post to server actions, and the session sits in cookies that page scripts cannot read. `proxy.ts` renews a session before a page runs; pages behind sign-in ask the auth server, so a revoked session ends at once. Email links work once, in the browser that requested them. Answers never say whether an address is registered. The only key the app uses is the publishable one.
 
+**Organizations.** The address names the organization (`/ar/o/<slug>`), so two tabs can show two organizations. Someone else's organization gives the same "not found" page as one that does not exist. Switching loads a fresh page, so nothing stays in the browser's memory. Pages ask `my_org_permissions` what to offer; the policies still decide.
+
 ## 8. Arabic
 
 - Layout uses logical directions (start/end) only; a unit test rejects left/right.
@@ -177,7 +179,7 @@ Base map: an OpenStreetMap extract as a single PMTiles file on our own storage, 
 | Database | Isolation, permissions, provenance, locks | SQL tests on PGlite (Postgres compiled to run inside Node.js) on every change; isolation again on a real Supabase project |
 | Unit | Form logic, calculations, formatting | Vitest |
 | API | Contracts, errors, retries | Vitest against a Supabase development project |
-| Web | Critical journeys in both languages, with accessibility checks and Arabic screenshots. Supabase Auth is replaced by a small stand-in (`tests/e2e/fake-supabase.mjs`) | Playwright |
+| Web | Critical journeys in both languages, with accessibility checks and Arabic screenshots. Supabase is replaced by a stand-in (`tests/e2e/fake-supabase.mjs`): sign-in is imitated, data runs on PGlite with the real migrations and access rules | Playwright |
 | Phone | Flight mode, killed app, full storage, wrong clock | Maestro, plus a manual run on the reference phone |
 | Climate | Connector output against values computed independently from the same source file | pytest |
 | AI | Evaluation set, invented-number check, hostile text | Own runner |

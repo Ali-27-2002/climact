@@ -55,6 +55,16 @@ insert into public.organization_members (organization_id, user_id, role) values
   (test.org('a'), test.id('mealA'), 'member'), (test.org('a'), test.id('collectorA'), 'member'),
   (test.org('a'), test.id('viewerA'), 'guest'), (test.org('a'), test.id('memberA'), 'member');
 
+select test.eq('owner is told they may change settings', 'ownerA', $q$ select count(*) from public.my_org_permissions(test.org('a')) p where p = 'org.update' $q$, '1');
+select test.eq('member is not', 'memberA', $q$ select count(*) from public.my_org_permissions(test.org('a')) p where p = 'org.update' $q$, '0');
+select test.eq('no permissions in another organization', 'ownerB', $q$ select count(*) from public.my_org_permissions(test.org('a')) $q$, '0');
+select test.denied('anonymous cannot ask for permissions', null, $q$ select count(*) from public.my_org_permissions(test.org('a')) $q$);
+update public.organizations set status = 'suspended' where slug = 'org-a';
+select test.eq('suspension leaves only org.read', 'ownerA', $q$ select string_agg(p, ',') from public.my_org_permissions(test.org('a')) p $q$, 'org.read');
+update public.organizations set status = 'active', require_mfa = true where slug = 'org-a';
+select test.eq('so does a missing second factor', 'ownerA', $q$ select string_agg(p, ',') from public.my_org_permissions(test.org('a')) p $q$, 'org.read');
+update public.organizations set require_mfa = false where slug = 'org-a';
+
 create table test.proj_ids as select
   test.run_as('ownerA', $q$ insert into public.projects (organization_id, code, name, created_by)
     values (test.org('a'), 'P1', 'Project one', auth.uid()) returning id $q$) as p1,

@@ -1,0 +1,44 @@
+import { randomUUID } from 'node:crypto';
+import { expect, type Page } from '@playwright/test';
+import ar from '@climact/i18n/ar.json' with { type: 'json' };
+import en from '@climact/i18n/en.json' with { type: 'json' };
+
+export type Locale = 'ar' | 'en';
+export type User = { email: string; password: string };
+export const messages = { ar, en };
+
+export const newUser = (): User => ({ email: `${randomUUID()}@example.test`, password: randomUUID() });
+
+export async function mailLink(page: Page, email: string) {
+  const reply = await page.request.get('http://localhost:3199/_mail', { params: { email } });
+  return (await reply.json()).link as string | null;
+}
+export async function signUp(page: Page, user: User, locale: Locale = 'ar') {
+  const t = messages[locale].auth;
+  await page.goto(`/${locale}/sign-up`);
+  await page.getByLabel(t.fields.fullName).fill('سارة أحمد');
+  await page.getByLabel(t.fields.email).fill(user.email);
+  await page.getByLabel(t.fields.newPassword).fill(user.password);
+  await page.getByRole('button', { name: t.signUp.submit }).click();
+  await expect(page.getByRole('status')).toHaveText(t.signUp.sent);
+}
+export async function signIn(page: Page, user: User, locale: Locale = 'ar') {
+  const t = messages[locale].auth;
+  await page.goto(`/${locale}/sign-in`);
+  await page.getByLabel(t.fields.email).fill(user.email);
+  await page.getByLabel(t.fields.password).fill(user.password);
+  await page.getByRole('button', { name: t.signIn.submit }).click();
+}
+/** A new, confirmed and signed-in person, on their account page. */
+export async function register(page: Page, locale: Locale = 'ar') {
+  const user = newUser();
+  await signUp(page, user, locale);
+  await page.goto((await mailLink(page, user.email))!);
+  await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
+  return user;
+}
+/** Changes the test database directly, for situations no page can create yet. */
+export async function sql(page: Page, query: string, params: string[]) {
+  const reply = await page.request.post('http://localhost:3199/_sql', { data: { query, params } });
+  expect(reply.ok(), await reply.text()).toBe(true);
+}

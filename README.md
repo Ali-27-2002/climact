@@ -2,7 +2,7 @@
 
 A web and mobile platform for organizations in Iraq, and later the MENA region, to collect field evidence, measure climate projects and report on them, with every figure traceable to its source.
 
-**Status: Module 1 in progress.** Sign-up, sign-in and password reset work in Arabic and English; organizations come next. See the [roadmap](docs/06-roadmap.md).
+**Status: Module 1 in progress.** Sign-up, sign-in, password reset and organizations work in Arabic and English; invitations come next. See the [roadmap](docs/06-roadmap.md).
 
 ## Run it
 

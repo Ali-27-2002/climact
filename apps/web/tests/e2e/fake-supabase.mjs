@@ -1,7 +1,62 @@
-// Stand-in for Supabase Auth, so sign-in can be tested on any computer without accounts or emails.
+// Stand-in for Supabase, so the site can be tested on any computer without accounts or emails.
+// Sign-in is imitated. Data is not: requests run on an in-memory Postgres with the real migrations,
+// as the signed-in person, so the real access rules decide.
 // It copies the answers of the real service that the app depends on. GET /_mail returns the last link "sent".
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { postgis } from '@electric-sql/pglite-postgis';
+
+const repo = join(import.meta.dirname, '../../../..');
+const migrations = join(repo, 'supabase/migrations');
+const db = await PGlite.create({ extensions: { postgis } });
+await db.exec(readFileSync(join(repo, 'docs/schema/tests/00_supabase_shim.sql'), 'utf8'));
+for (const file of readdirSync(migrations).sort()) await db.exec(readFileSync(join(migrations, file), 'utf8'));
+
+const word = (name) => {
+  if (!/^\w+$/.test(name)) throw Object.assign(new Error(`not supported here: ${name}`), { code: 'FAKE' });
+  return name;
+};
+/** The small part of the PostgREST language that the app uses. */
+function toSql(method, path, query, body) {
+  const [, rpc, name] = path.match(/^\/rest\/v1\/(rpc\/)?(\w+)$/);
+  if (rpc) {
+    const args = Object.keys(body);
+    return [`select to_jsonb(r) as row from public.${name}(${args.map((a, i) => `${word(a)} => $${i + 1}`)}) r`, Object.values(body)];
+  }
+  const params = method === 'PATCH' ? [JSON.stringify(body)] : [];
+  const where = [];
+  let order = '';
+  for (const [key, value] of query) {
+    if (key === 'select' || key === 'columns') continue;
+    if (key === 'order') order = ` order by ${word(value.replace(/\.asc$/, ''))}`;
+    else if (value.startsWith('eq.')) where.push(`${word(key)}::text = $${params.push(value.slice(3))}`);
+    else word(`${key}=${value}`);
+  }
+  const filter = where.length ? ` where ${where.join(' and ')}` : '';
+  const columns = query.get('select').split(',').map(word);
+  const row = `jsonb_build_object(${columns.map((c) => `'${c}', ${c}`)}) as row`;
+  if (method === 'GET') return [`select ${row} from public.${name}${filter}${order}`, params];
+  if (method !== 'PATCH') word(`${method} ${name}`);
+  const set = Object.keys(body).map(word);
+  return [`update public.${name} set (${set}) = (select ${set.map((c) => `n.${c}`)} from jsonb_populate_record(null::public.${name}, $1::jsonb) n)${filter} returning ${row}`, params];
+}
+async function rest(req, url, body, user) {
+  const [query, params] = toSql(req.method, url.pathname, url.searchParams, body);
+  const rows = await db.transaction(async (tx) => {
+    const claims = user ? { sub: user.id, role: 'authenticated', aal: 'aal1' } : {};
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+    await tx.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
+    return (await tx.query(query, params)).rows.map((r) => r.row);
+  });
+  const rpc = url.pathname.match(/rpc\/(\w+)/)?.[1];
+  if (rpc) return (await db.query('select proretset from pg_proc where oid = $1::regproc', [`public.${rpc}`])).rows[0].proretset ? rows : rows[0];
+  if (!req.headers.accept?.includes('vnd.pgrst.object')) return rows;
+  if (rows.length === 1) return rows[0];
+  throw Object.assign(new Error('not exactly one row'), { code: 'PGRST116', details: `The result contains ${rows.length} rows` });
+}
 
 const users = new Map();
 const sessions = new Map(); // refresh token -> { user, id }
@@ -51,6 +106,10 @@ createServer(async (req, res) => {
   const fail = (status, error_code) => reply(status, { code: status, error_code, msg: error_code });
   const route = `${req.method} ${url.pathname}`;
 
+  if (route === 'POST /_sql') {
+    const { affectedRows } = await db.query(body.query, body.params);
+    return reply(affectedRows ? 200 : 400, { affectedRows });
+  }
   if (route === 'GET /_mail') return reply(200, { link: mail.get(url.searchParams.get('email')) ?? null });
   if (route === 'POST /auth/v1/signup') {
     const known = users.get(body.email);
@@ -58,6 +117,7 @@ createServer(async (req, res) => {
     if (known) return reply(200, view({ ...known, id: randomUUID() }));
     const user = { id: randomUUID(), email: body.email, password: body.password, name: body.data.full_name, confirmed: false };
     users.set(user.email, user);
+    await db.query('insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ($1, $2, null, $3)', [user.id, user.email, JSON.stringify(body.data)]);
     send(user.email, body, url);
     return reply(200, view(user));
   }
@@ -80,6 +140,7 @@ createServer(async (req, res) => {
       if (createHash('sha256').update(body.code_verifier).digest('base64url') !== found.challenge) return fail(400, 'bad_code_verifier');
       const user = users.get(found.email);
       user.confirmed = true;
+      await db.query('update auth.users set email_confirmed_at = now() where id = $1', [user.id]);
       return reply(200, open(user));
     }
     const old = sessions.get(body.refresh_token);
@@ -101,7 +162,14 @@ createServer(async (req, res) => {
     for (const [key, s] of sessions) if (session && s.user === session.user && (s.id === session.id) !== others) sessions.delete(key);
     return reply(204);
   }
-  if (route === 'GET /rest/v1/profiles') return session ? reply(200, { full_name: session.user.name }) : fail(401, 'no_session');
+  if (url.pathname.startsWith('/rest/v1/')) {
+    try {
+      return reply(200, await rest(req, url, body, session?.user));
+    } catch (e) {
+      if (!['42501', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
+      return reply(e.code === '42501' ? 403 : e.code === 'PGRST116' ? 406 : 400, { code: e.code, message: e.message, details: e.details ?? null, hint: null });
+    }
+  }
   if (route === 'GET /') return reply(200, {});
   reply(404, { msg: route });
 }).listen(3199, () => console.log('fake supabase on 3199'));

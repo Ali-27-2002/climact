@@ -1,32 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import ar from '@climact/i18n/ar.json' with { type: 'json' };
-import en from '@climact/i18n/en.json' with { type: 'json' };
+import { mailLink, messages, newUser, signIn, signUp } from './helpers';
 
-const texts = { ar: ar.auth, en: en.auth };
-const newUser = () => ({ email: `${randomUUID()}@example.test`, password: randomUUID() });
-
-async function mailLink(page: Page, email: string) {
-  const reply = await page.request.get('http://localhost:3199/_mail', { params: { email } });
-  return (await reply.json()).link as string | null;
-}
-async function signUp(page: Page, user: { email: string; password: string }, locale: 'ar' | 'en' = 'ar') {
-  const t = texts[locale];
-  await page.goto(`/${locale}/sign-up`);
-  await page.getByLabel(t.fields.fullName).fill('سارة أحمد');
-  await page.getByLabel(t.fields.email).fill(user.email);
-  await page.getByLabel(t.fields.newPassword).fill(user.password);
-  await page.getByRole('button', { name: t.signUp.submit }).click();
-  await expect(page.getByRole('status')).toHaveText(t.signUp.sent);
-}
-async function signIn(page: Page, user: { email: string; password: string }, locale: 'ar' | 'en' = 'ar') {
-  const t = texts[locale];
-  await page.goto(`/${locale}/sign-in`);
-  await page.getByLabel(t.fields.email).fill(user.email);
-  await page.getByLabel(t.fields.password).fill(user.password);
-  await page.getByRole('button', { name: t.signIn.submit }).click();
-}
+const texts = { ar: messages.ar.auth, en: messages.en.auth };
 const alert = (page: Page) => page.locator('main').getByRole('alert');
 
 for (const locale of ['ar', 'en'] as const) {
