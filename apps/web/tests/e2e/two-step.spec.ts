@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { type Locale, mailLink, messages, register, signIn, sql } from './helpers';
+import { type Locale, mailLink, messages, register, signIn, sql, expectAccessible } from './helpers';
 import { totp } from './totp.mjs';
 
 const alert = (page: Page) => page.locator('main').getByRole('alert');
@@ -34,8 +33,7 @@ for (const locale of ['ar', 'en'] as const) {
     const user = await register(page, locale);
     const secret = await setUp(page, locale, async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-      expect(violations).toEqual([]);
+      await expectAccessible(page);
       await page.screenshot({ path: info.outputPath(`${locale}-two-step.png`), fullPage: true });
     });
 

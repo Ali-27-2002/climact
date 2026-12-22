@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import ar from '@climact/i18n/ar.json' with { type: 'json' };
 import en from '@climact/i18n/en.json' with { type: 'json' };
@@ -77,3 +78,9 @@ export const joinOrganization = (page: Page, slug: string, email: string, role =
      select o.id, u.id, $3::public.org_role from public.organizations o, auth.users u where o.slug = $1 and u.email = $2`,
     [slug, email, role],
   );
+/** Next.js may send a page's title a moment after the page itself, so the check waits for it. */
+export async function expectAccessible(page: Page) {
+  await expect(page).toHaveTitle(/\S/);
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations).toEqual([]);
+}

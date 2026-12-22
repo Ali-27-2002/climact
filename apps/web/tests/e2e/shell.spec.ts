@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectAccessible } from './helpers';
 
 const languages = [
   { locale: 'ar', dir: 'rtl' },
@@ -22,10 +22,7 @@ for (const { locale, dir } of languages) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded'))).toBe(true);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-      expect(violations).toEqual([]);
+      await expectAccessible(page);
       await page.screenshot({ path: info.outputPath(`${locale}-${colorScheme}.png`), fullPage: true });
     });
   }

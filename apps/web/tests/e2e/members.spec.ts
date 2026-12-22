@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { createOrganization, type Locale, mailLink, messages, newUser, register, sql } from './helpers';
+import { createOrganization, type Locale, mailLink, messages, newUser, register, sql, expectAccessible } from './helpers';
 
 const alert = (page: Page) => page.locator('main').getByRole('alert');
 const freshPage = async (browser: Browser) => (await browser.newContext()).newPage();
@@ -32,7 +31,7 @@ for (const locale of ['ar', 'en'] as const) {
     const link = await invite(page, slug, person.email, locale);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     const axe = async (p: Page) =>
-      expect((await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
+      await expectAccessible(p);
     await axe(page);
     await page.screenshot({ path: info.outputPath(`${locale}-members.png`), fullPage: true });
 

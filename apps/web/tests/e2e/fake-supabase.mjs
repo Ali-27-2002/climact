@@ -126,6 +126,7 @@ async function storage(req, url, raw, session) {
 
 const users = new Map();
 const sessions = new Map(); // refresh token -> { user, id }
+const renewals = new Map(); // used refresh token -> { answer, until }
 const codes = new Map();
 const mail = new Map();
 
@@ -224,10 +225,16 @@ createServer(async (req, res) => {
       await db.query('update auth.users set email_confirmed_at = now() where id = $1', [user.id]);
       return reply(200, open(user));
     }
+    // Pages loaded ahead can bring the same token at the same moment. The real service accepts a used token
+    // for 10 more seconds; here it is 3, so that a test need not wait long to see that a new one was saved.
+    const earlier = renewals.get(body.refresh_token);
+    if (earlier && earlier.until > Date.now() && sessions.has(earlier.answer.refresh_token)) return reply(200, earlier.answer);
     const old = sessions.get(body.refresh_token);
     if (!old) return fail(400, 'refresh_token_not_found');
     sessions.delete(body.refresh_token);
-    return reply(200, open(old.user, true, old.user.factor?.status === 'verified' ? old.aal : 'aal1'));
+    const answer = open(old.user, true, old.user.factor?.status === 'verified' ? old.aal : 'aal1');
+    renewals.set(body.refresh_token, { answer, until: Date.now() + 3000 });
+    return reply(200, answer);
   }
 
   const session = current(req);

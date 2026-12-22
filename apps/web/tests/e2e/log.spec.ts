@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { createOrganization, messages, register, sql } from './helpers';
+import { createOrganization, messages, register, sql, expectAccessible } from './helpers';
 
 for (const locale of ['ar', 'en'] as const) {
   test(`${locale}: the log tells who changed what, also about people who left`, async ({ page, browser }, info) => {
@@ -60,8 +59,7 @@ for (const locale of ['ar', 'en'] as const) {
     await expect(page.locator('main')).not.toContainText('[redacted]');
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    expect(axe.violations).toEqual([]);
+    await expectAccessible(page);
     await page.screenshot({ path: info.outputPath(`${locale}-log.png`), fullPage: true });
   });
 }

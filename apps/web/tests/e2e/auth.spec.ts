@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { mailLink, messages, newUser, signIn, signUp } from './helpers';
+import { mailLink, messages, newUser, signIn, signUp, expectAccessible } from './helpers';
 
 const texts = { ar: messages.ar.auth, en: messages.en.auth };
 const alert = (page: Page) => page.locator('main').getByRole('alert');
@@ -39,8 +38,7 @@ for (const locale of ['ar', 'en'] as const) {
         await page.locator('main form button').click();
         await expect(page.locator('[aria-invalid=true]').first()).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-        expect(violations).toEqual([]);
+        await expectAccessible(page);
         await page.screenshot({ path: info.outputPath(`${locale}-${path}-${colorScheme}.png`), fullPage: true });
       }
     });
@@ -115,11 +113,12 @@ test('an expiring session is renewed without signing in again', async ({ page })
   const user = { ...newUser(), email: `short-${randomUUID()}@example.test` };
   await signUp(page, user);
   await page.goto((await mailLink(page, user.email))!);
-  // Renewal uses up the old token, so later visits only work if the new one was saved.
-  for (let visit = 0; visit < 3; visit++) {
-    await page.goto('/ar/account');
-    await expect(page).toHaveURL(/\/ar\/account$/);
-  }
+  await page.goto('/ar/account');
+  await expect(page).toHaveURL(/\/ar\/account$/);
+  // The old token soon stops working, so a later visit only succeeds if the new one was saved.
+  await page.waitForTimeout(4000);
+  await page.goto('/ar/account');
+  await expect(page).toHaveURL(/\/ar\/account$/);
 });
 
 test('an email link cannot lead to another site', async ({ page }) => {

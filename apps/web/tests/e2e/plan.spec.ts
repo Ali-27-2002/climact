@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { createOrganization, createProject, joinOrganization, joinProject, messages, register } from './helpers';
+import { createOrganization, createProject, joinOrganization, joinProject, messages, register, expectAccessible } from './helpers';
 
 const field = (page: Page, name: string) => page.locator(`#${name}`);
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -16,8 +15,7 @@ for (const locale of ['ar', 'en'] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme });
-        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-        expect(violations).toEqual([]);
+        await expectAccessible(page);
       }
       await page.emulateMedia({ colorScheme: 'light' });
       await page.screenshot({ path: info.outputPath(`${locale}-${name}.png`), fullPage: true });
