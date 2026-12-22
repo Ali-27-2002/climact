@@ -78,7 +78,7 @@ Approved by the owner on 22 December 2026.
 | 1 | Projects and their teams | PRJ-1, PRJ-2, project status of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Creating a project worked there. Open there: a second person on a team |
 | 2 | Sites on a map or from GeoJSON | PRJ-3 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Adding a site by pressing on the map worked there. Open there: the map on a real phone |
 | 3 | Activities and tasks | PRJ-4, rest of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026, where adding an activity and a task, and starting the task as its assignee, worked. Open there: a task for a second person |
-| 4 | Documents | PRJ-6 | Not started |
+| 4 | Documents | PRJ-6 | Built and tested on PGlite with a stand-in for file storage. Not yet applied to `climact-dev`; the storage rules are proven only once they have run there |
 | 5 | Overview page and overdue work | PRJ-8, PRJ-5 | Not started |
 
 **Decided in step 1:**
@@ -105,5 +105,12 @@ Approved by the owner on 22 December 2026.
 - Only people on the project team can be chosen. Someone who is taken off the team leaves their tasks behind with nobody assigned.
 - A completed activity always stands at 100 %. Otherwise completion is what the manager enters; it is not calculated from tasks.
 - Overdue work is marked in step 5, together with the organization's time zone. Notices about tasks are Module 9.
+
+**Decided in step 4:**
+
+- Managers, MEAL officers, owners and admins add and remove documents. Everyone on the project can open them, except restricted ones, which only those four see.
+- Files up to 25 MB: PDF, Office, OpenDocument, text, CSV, pictures, GeoJSON and KML. No web pages, SVG, archives or programs.
+- Deleting a document deletes the file for good, because a contract or personal data uploaded by mistake must be removable. The log keeps its name, who deleted it and when.
+- A changed file is a new document; nothing is replaced. The log records additions, changes and deletions, not who opened a file.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

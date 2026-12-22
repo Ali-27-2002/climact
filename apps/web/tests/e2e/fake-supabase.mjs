@@ -50,19 +50,72 @@ function toSql(method, path, query, body) {
   if (method !== 'PATCH') word(`${method} ${name}`);
   return [`update public.${name} set (${set}) = (select ${set.map((c) => `n.${c}`)} from jsonb_populate_record(null::public.${name}, $1::jsonb) n)${filter} returning ${row}`, params];
 }
-async function rest(req, url, body, { user, aal } = {}) {
-  const [query, params] = toSql(req.method, url.pathname, url.searchParams, body);
-  const rows = await db.transaction(async (tx) => {
+/** Runs something in the database as the signed-in person. */
+const as = ({ user, aal } = {}, run) =>
+  db.transaction(async (tx) => {
     const claims = user ? { sub: user.id, role: 'authenticated', aal } : {};
     await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
     await tx.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
-    return (await tx.query(query, params)).rows.map((r) => r.row);
+    return run(tx);
   });
+async function rest(req, url, body, session) {
+  const [query, params] = toSql(req.method, url.pathname, url.searchParams, body);
+  const rows = await as(session, async (tx) => (await tx.query(query, params)).rows.map((r) => r.row));
   const rpc = url.pathname.match(/rpc\/(\w+)/)?.[1];
   if (rpc) return (await db.query('select proretset from pg_proc where oid = $1::regproc', [`public.${rpc}`])).rows[0].proretset ? rows : rows[0];
   if (!req.headers.accept?.includes('vnd.pgrst.object')) return rows;
   if (rows.length === 1) return rows[0];
   throw Object.assign(new Error('not exactly one row'), { code: 'PGRST116', details: `The result contains ${rows.length} rows` });
+}
+
+// File storage: the rules in storage.objects decide, as in the real service; the contents stay in memory.
+const files = new Map(); // path -> contents
+const tickets = new Map(); // signed address -> { path, kind, until }
+async function storage(req, url, raw, session) {
+  const refuse = (status, message) => ({ status, data: { statusCode: String(status), error: message, message } });
+  const [, action, path] = url.pathname.match(/^\/storage\/v1\/object\/(upload\/sign|sign)\/documents\/(.+)$/) ?? [];
+  const ticket = tickets.get(url.searchParams.get('token'));
+  const valid = (kind) => ticket?.kind === kind && ticket.path === path && ticket.until > Date.now();
+  const sign = (kind, seconds) => {
+    const token = randomUUID();
+    tickets.set(token, { path, kind, until: Date.now() + seconds * 1000 });
+    return `/object/${kind}/documents/${path}?token=${token}`;
+  };
+  const add = 'insert into storage.objects (bucket_id, name, metadata) values (\'documents\', $1, $2)';
+  if (req.method === 'POST' && action === 'upload/sign') {
+    const undo = new Error('undo');
+    try {
+      await as(session, async (tx) => {
+        await tx.query(add, [path, null]);
+        throw undo;
+      });
+    } catch (e) {
+      if (e !== undo) return refuse(e.code === '42501' ? 403 : 400, e.message);
+    }
+    return { status: 200, data: { url: sign(action, 7200) } };
+  }
+  if (req.method === 'PUT' && action === 'upload/sign') {
+    if (!valid(action)) return refuse(400, 'InvalidJWT');
+    if (files.has(path)) return refuse(409, 'Duplicate');
+    const { rows } = await db.query("select * from storage.buckets where id = 'documents'");
+    if (raw.length > rows[0].file_size_limit) return refuse(413, 'Payload too large');
+    const mimetype = req.headers['content-type'];
+    if (!rows[0].allowed_mime_types.includes(mimetype)) return refuse(415, 'invalid_mime_type');
+    await db.query(add, [path, JSON.stringify({ size: raw.length, mimetype })]);
+    files.set(path, raw);
+    return { status: 200, data: { Key: path } };
+  }
+  if (req.method === 'POST' && action === 'sign') {
+    const { rows } = await as(session, (tx) => tx.query('select 1 from storage.objects where name = $1', [path]));
+    return rows.length ? { status: 200, data: { signedURL: sign(action, JSON.parse(raw).expiresIn) } } : refuse(400, 'not_found');
+  }
+  if (req.method === 'GET' && action === 'sign') return valid(action) ? { status: 200, file: files.get(path) } : refuse(400, 'InvalidJWT');
+  if (req.method === 'DELETE' && url.pathname === '/storage/v1/object/documents') {
+    const { rows } = await as(session, (tx) => tx.query('delete from storage.objects where name = any($1) returning name', [JSON.parse(raw).prefixes]));
+    for (const { name } of rows) files.delete(name);
+    return { status: 200, data: rows };
+  }
+  return refuse(404, 'not supported here');
 }
 
 const users = new Map();
@@ -103,9 +156,19 @@ function send(email, body, url) {
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  let text = '';
-  for await (const chunk of req) text += chunk;
-  const body = text ? JSON.parse(text) : {};
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks);
+  if (url.pathname.startsWith('/storage/v1/')) {
+    // The browser sends and fetches files itself, from another address than the site's.
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (req.method === 'OPTIONS') return res.writeHead(204, headers).end();
+    const { status, data, file } = await storage(req, url, raw, current(req));
+    if (!file) return res.writeHead(status, { ...headers, 'content-type': 'application/json' }).end(JSON.stringify(data));
+    const name = encodeURIComponent(url.searchParams.get('download'));
+    return res.writeHead(200, { ...headers, 'content-disposition': `attachment; filename*=UTF-8''${name}` }).end(file);
+  }
+  const body = raw.length ? JSON.parse(raw) : {};
   const reply = (status, data) => {
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(data === undefined ? '' : JSON.stringify(data));

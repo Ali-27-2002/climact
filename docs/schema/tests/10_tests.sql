@@ -190,6 +190,46 @@ update public.tasks set status = 'cancelled';
 select test.denied('a cancelled task stays cancelled for the assignee', 'collectorA', $q$ select public.set_task_status(id, 'open') from public.tasks $q$, 'P0002');
 update public.tasks set status = 'open';
 select test.check('status changes are in the log', (select count(*) = 1 from public.audit_log where table_name = 'tasks' and actor_id = test.id('collectorA') and old_data ->> 'status' = 'open' and new_data ->> 'status' = 'in_progress'));
+
+-- ---------------------------------------------------------------- documents
+create function test.document(p_name text, p_restricted boolean default false, p_project text default 'p1') returns text language sql as $$
+  select format('insert into public.documents (organization_id, project_id, name, restricted, uploaded_by) values (test.org(''a''), test.proj(%L), %L, %L, auth.uid()) returning id', p_project, p_name, p_restricted) $$;
+create function test.path(p_name text) returns text language sql stable security definer as $$ select storage_path from public.documents where name = p_name $$;
+grant execute on function test.path(text) to authenticated, anon;
+-- What the storage service does for someone who sends, opens or removes a file.
+create function test.send(p_path text) returns text language sql as $$
+  select format('with i as (insert into storage.objects (bucket_id, name, metadata) values (''documents'', %L, ''{"size": 1234, "mimetype": "application/pdf"}'') returning 1) select count(*) from i', p_path) $$;
+create function test.open(p_name text) returns text language sql as $$
+  select format('select (select count(*) from public.documents where name = %L) || '' '' || (select count(*) from storage.objects where name = test.path(%L))', p_name, p_name) $$;
+select test.denied(u || ' cannot add a document', u, test.document('Other')) from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied('nor can the MEAL officer in a project they are not on', 'mealA', test.document('Other', false, 'p2'));
+select test.denied('nobody sends a file without announcing it', 'managerA', test.send(test.org('a') || '/' || test.proj('p1') || '/' || gen_random_uuid()));
+select test.check('a manager announces documents', test.run_as('managerA', test.document('Plan.pdf')) not like 'ERROR%' and test.run_as('managerA', test.document('Contract.pdf', true)) not like 'ERROR%');
+select test.check('so does the MEAL officer', test.run_as('mealA', test.document('Unsent.pdf')) not like 'ERROR%');
+select test.check('the path names organization and project', test.path('Plan.pdf') like test.org('a') || '/' || test.proj('p1') || '/%');
+select test.denied('the path cannot be chosen', 'managerA', $q$ insert into public.documents (organization_id, project_id, name, uploaded_by, storage_path) values (test.org('a'), test.proj('p1'), 'x', auth.uid(), 'x') $q$, '42');
+select test.denied('nor the size', 'managerA', $q$ update public.documents set size_bytes = 1 $q$);
+select test.denied('not finished before the file is there', 'managerA', $q$ select public.finish_document(id) from public.documents where name = 'Plan.pdf' $q$, 'P0002');
+select test.denied('nobody else sends the file', u, test.send(test.path('Plan.pdf'))) from unnest(array['mealA', 'collectorA', 'ownerB']) u;
+select test.eq('the announcer sends it', 'managerA', test.send(test.path(n)), '1') from unnest(array['Plan.pdf', 'Contract.pdf']) n;
+select test.eq('not a document for others until finished', 'collectorA', test.open('Plan.pdf'), '0 0');
+select test.denied('nobody else finishes it', 'mealA', format('select public.finish_document(%L)', (select id from public.documents where name = 'Plan.pdf')), 'P0002');
+select test.eq('the announcer finishes it: ' || n, 'managerA', format('select public.finish_document(%L)', (select id from public.documents where name = n)), n) from unnest(array['Plan.pdf', 'Contract.pdf']) n;
+select test.check('size and type come from the stored file', (select size_bytes = 1234 and mime_type = 'application/pdf' from public.documents where name = 'Plan.pdf'));
+select test.denied('finished once', 'managerA', $q$ select public.finish_document(id) from public.documents where name = 'Plan.pdf' $q$, 'P0002');
+select test.denied('and not sent again', 'managerA', test.send(test.path('Plan.pdf')));
+select test.eq('the team opens it: ' || u, u, test.open('Plan.pdf'), '1 1') from unnest(array['managerA', 'mealA', 'collectorA', 'viewerA', 'adminA']) u;
+select test.eq('others do not, even with its address: ' || u, u, test.open('Plan.pdf'), '0 0') from unnest(array['memberA', 'ownerB']) u;
+select test.check('nor anyone signed out', test.run_as(null, format('select count(*) from storage.objects where name = %L', test.path('Plan.pdf'))) = '0');
+select test.eq('a restricted one is open to: ' || u, u, test.open('Contract.pdf'), '1 1') from unnest(array['managerA', 'mealA', 'ownerA']) u;
+select test.eq('and closed to: ' || u, u, test.open('Contract.pdf'), '0 0') from unnest(array['collectorA', 'viewerA', 'memberA']) u;
+select test.eq('nobody replaces a file', 'managerA', $q$ with u as (update storage.objects set metadata = '{}' returning 1) select count(*) from u $q$, '0');
+select test.eq('collectors remove nothing', 'collectorA', $q$ with f as (delete from storage.objects returning 1), d as (delete from public.documents returning 1) select (select count(*) from f) || ' ' || (select count(*) from d) $q$, '0 0');
+select test.eq('the MEAL officer removes the file', 'mealA', format('with f as (delete from storage.objects where name = %L returning 1) select count(*) from f', test.path('Contract.pdf')), '1');
+select test.eq('and its row', 'mealA', $q$ with d as (delete from public.documents where name = 'Contract.pdf' returning 1) select count(*) from d $q$, '1');
+select test.check('the log tells of arrival and removal, not of announcements', (select string_agg(action || ' ' || (coalesce(new_data, old_data) ->> 'name'), ', ' order by id) from public.audit_log where table_name = 'documents') = 'update Plan.pdf, update Contract.pdf, delete Contract.pdf');
+delete from public.documents where name = 'Unsent.pdf';
+
 insert into public.forms (organization_id, project_id, name, status) values (test.org('a'), test.proj('p1'), 'Water quality', 'active');
 insert into public.form_versions (organization_id, project_id, form_id, version, definition)
   select organization_id, project_id, id, 1, '{"questions":[]}' from public.forms;
@@ -271,8 +311,6 @@ insert into climate.subscriptions (organization_id, project_id, area_id, indicat
   select organization_id, project_id, id, 'rainfall', (select id from climate.datasets where code = 'd1'), '2020-01-01' from climate.areas where name = 'Open site';
 
 -- ---------------------------------------------------------------- MEAL
-insert into public.documents (organization_id, project_id, name, storage_path, mime_type, size_bytes, sha256)
-  values (test.org('a'), test.proj('p1'), 'doc', 'x', 'application/pdf', 1, repeat('c', 64));
 insert into public.results (organization_id, project_id, level, code, statement) values (test.org('a'), test.proj('p1'), 'output', 'O1', 'Trees planted');
 insert into public.project_indicators (organization_id, project_id, result_id, code, name, definition, unit, kind, direction, aggregation, frequency, means_of_verification)
   select organization_id, project_id, id, 'I1', 'Trees', 'Count of trees', 'trees', 'number', 'increase', 'sum', 'quarterly', 'Field survey' from public.results;

@@ -91,7 +91,7 @@
     },
     "account": {
       "title": "Your account",
-      "next": "Project documents and field data are in development.",
+      "next": "Field data and project indicators are in development.",
       "signOut": "Sign out",
       "changePassword": "Change password"
     }
@@ -485,9 +485,37 @@
       "high": "High"
     }
   },
+  "documents": {
+    "title": "Project documents",
+    "text": "Files of the project, such as contracts, reports and pictures. Nobody outside the project can open them.",
+    "show": "Show documents",
+    "none": "There are no documents yet.",
+    "file": "Add a document",
+    "help": "A PDF, Word, Excel or PowerPoint file, a picture, text or map, up to 25 MB.",
+    "add": "Upload file",
+    "sending": "Uploading",
+    "added": "<name></name> was added.",
+    "restricted": "Restricted document",
+    "restrictedHelp": "Visible only to the project manager, the MEAL officer, and the organization’s owners and admins. Choose this for contracts, salaries and personal information.",
+    "restrict": "Make restricted",
+    "unrestrict": "Open to the whole team",
+    "remove": "Delete",
+    "removeText": "The file is deleted for good and cannot be restored. Its name stays in the change log.",
+    "removeConfirm": "Yes, delete the file for good",
+    "problems": {
+      "missing": "Choose a file first.",
+      "empty": "This file is empty.",
+      "tooLarge": "The file is too large. The limit is 25 MB.",
+      "type": "This kind of file cannot be uploaded. Use a PDF, Word, Excel or PowerPoint file, a picture, text or map.",
+      "name": "The file name is too long. The limit is 255 characters.",
+      "denied": "You do not have permission for this change. Nothing was saved.",
+      "unavailable": "The request could not be completed right now. Please try again shortly.",
+      "interrupted": "The connection was lost before the upload finished. Check your internet and try again."
+    }
+  },
   "audit": {
     "title": "Change log",
-    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities and tasks is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times are Baghdad time.",
+    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities, tasks and documents is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times are Baghdad time.",
     "none": "There are no older changes.",
     "by": "By",
     "system": "System",
@@ -524,6 +552,9 @@
       "activityChanged": "Activity changed",
       "taskCreated": "Task added",
       "taskChanged": "Task changed",
+      "documentAdded": "Document added",
+      "documentChanged": "Document changed",
+      "documentRemoved": "Document deleted",
       "other": "Other change"
     },
     "statuses": {
@@ -555,7 +586,8 @@
       "responsible_id": "Responsible person",
       "assignee_id": "Assigned to",
       "due_date": "Due date",
-      "priority": "Priority"
+      "priority": "Priority",
+      "restricted": "Restricted document"
     },
     "deletedProject": "Deleted project"
   }

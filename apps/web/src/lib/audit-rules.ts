@@ -13,7 +13,7 @@ export type AuditEntry = {
 export const auditFields = [
   'name', 'name_ar', 'kind', 'country_code', 'website', 'description', 'default_locale', 'timezone', 'require_mfa', 'ai_enabled', 'status', 'role',
   'code', 'start_date', 'end_date', 'funder', 'budget_amount', 'budget_currency', 'location_sensitivity',
-  'title', 'completion', 'responsible_id', 'assignee_id', 'due_date', 'priority',
+  'title', 'completion', 'responsible_id', 'assignee_id', 'due_date', 'priority', 'restricted',
 ] as const;
 export type AuditField = (typeof auditFields)[number];
 export type AuditEvent =
@@ -21,7 +21,8 @@ export type AuditEvent =
   | 'invited' | 'inviteAccepted' | 'inviteRevoked'
   | 'projectCreated' | 'projectChanged' | 'teamAdded' | 'teamChanged' | 'teamRemoved'
   | 'siteCreated' | 'siteChanged' | 'siteMoved' | 'siteArchived' | 'siteRestored'
-  | 'activityCreated' | 'activityChanged' | 'taskCreated' | 'taskChanged' | 'other';
+  | 'activityCreated' | 'activityChanged' | 'taskCreated' | 'taskChanged'
+  | 'documentAdded' | 'documentChanged' | 'documentRemoved' | 'other';
 
 function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }: AuditEntry): AuditEvent {
   const self = actor_id === record_id;
@@ -45,6 +46,8 @@ function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }
   }
   if (table_name === 'activities' && action !== 'delete') return action === 'insert' ? 'activityCreated' : 'activityChanged';
   if (table_name === 'tasks' && action !== 'delete') return action === 'insert' ? 'taskCreated' : 'taskChanged';
+  if (table_name === 'documents' && action === 'delete') return 'documentRemoved';
+  if (table_name === 'documents' && action === 'update') return old_data?.uploaded_at ? 'documentChanged' : 'documentAdded';
   return 'other';
 }
 
@@ -53,6 +56,7 @@ const itemName: Record<string, (row: Row) => string> = {
   sites: (row) => `${row.code} · ${row.name}`,
   activities: (row) => String(row.name),
   tasks: (row) => String(row.title),
+  documents: (row) => String(row.name),
 };
 
 /** What an entry of the log says, without words, so both languages can tell it. */

@@ -36,6 +36,9 @@ test.each([
   ['taskCreated', { table_name: 'tasks', action: 'insert' }],
   ['taskChanged', { table_name: 'tasks' }],
   ['other', { table_name: 'tasks', action: 'delete' }],
+  ['documentAdded', { table_name: 'documents', old_data: { uploaded_at: null }, new_data: { uploaded_at: '1' } }],
+  ['documentChanged', { table_name: 'documents', old_data: { uploaded_at: '1', restricted: false }, new_data: { uploaded_at: '1', restricted: true } }],
+  ['documentRemoved', { table_name: 'documents', action: 'delete' }],
   ['other', { table_name: 'something_new' }],
 ] as [string, Partial<AuditEntry>][])('%s', (event, e) => expect(tell(entry(e)).event).toBe(event));
 

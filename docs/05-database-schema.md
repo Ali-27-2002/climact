@@ -2,7 +2,7 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
-> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 325 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, file storage policies, and load.
+> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 368 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, the file storage policies on Supabase (they pass on the stand-in), and load.
 
 The schema is real SQL, one file per area. When its turn comes, a file, or the part of it being built, becomes a migration in `supabase/migrations/`; the rest stays a draft and may still change.
 
@@ -12,7 +12,8 @@ The schema is real SQL, one file per area. When its turn comes, a file, or the p
 | [projects.sql](../supabase/migrations/20261222160000_projects.sql) | 2 | projects, project members |
 | [sites.sql](../supabase/migrations/20261222170000_sites.sql) | 2 | sites |
 | [plan.sql](../supabase/migrations/20261222180000_plan.sql) | 2 | activities, tasks |
-| [02_projects.sql](schema/02_projects.sql) | 2 | documents, job queue |
+| [documents.sql](../supabase/migrations/20261222190000_documents.sql) | 2 | documents, and the private place for their files |
+| [02_projects.sql](schema/02_projects.sql) | with the first background work | job queue |
 | [03_field_data.sql](schema/03_field_data.sql) | 3, 4 | forms, form versions, submissions, revisions, media |
 | [04_meal.sql](schema/04_meal.sql) | 5 | results, indicators, targets, measurements, evidence |
 | [05_climate.sql](schema/05_climate.sql) | 7 | sources, datasets, methodologies, indicators, areas, ingestion runs, observations, subscriptions |
@@ -84,7 +85,7 @@ These hold even if application code is wrong:
 ## 5. Left for the implementing module
 
 - `06_reports_ai.sql` is split in two: reports with Module 6, AI with Module 8.
-- File storage policies (path starts with organization and project id): they need a real Supabase project to test.
+- Cleaning up uploads that were announced but never finished. They are invisible to everyone except the person who began them.
 - When 05 is applied, existing sites need a one-time creation of their areas.
 - Purging: raw climate files, finished jobs and old notifications need retention periods.
 - Splitting `observations` by year: only when it passes roughly 50 million rows.

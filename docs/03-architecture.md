@@ -139,7 +139,7 @@ Token counts are assumptions until measured in Module 8. Prompt caching lowers t
 | Reading or writing another tenant's data | Row-level security; foreign keys that include the tenant; column-level grants; sweep test over every table |
 | Privilege escalation | Only owners affect owners; privileged functions live in a schema the API cannot reach; members cannot edit their own role |
 | Stolen session | Short access tokens, refresh rotation, session list with revoke, optional mandatory MFA |
-| Malicious upload | Type allow-list, size limits, private buckets, signed URLs lasting minutes, files served from another domain |
+| Malicious upload | Type allow-list, size limits, private buckets, signed URLs lasting a minute, files served from another domain and saved rather than shown. Files are not scanned for viruses |
 | Leaked secrets | Kept only in platform secret stores; separate per environment; scan in the build |
 | Insider changing history | Audit log cannot be updated or deleted through any application role. A database administrator could still alter it, so exports of the log go to separate storage. |
 | Vulnerable dependency | Automated updates; build fails on known high-severity issues |
@@ -153,6 +153,8 @@ Location and respondent data follow the same rules plus those in the PRD (restri
 **Organizations.** The address names the organization (`/ar/o/<slug>`), so two tabs can show two organizations. Someone else's organization gives the same "not found" page as one that does not exist. Switching loads a fresh page, so nothing stays in the browser's memory. Pages ask `my_org_permissions` what to offer; the policies still decide.
 
 **Change log.** Database triggers write it, so a change made without our pages is recorded too. Owners and administrators read it. It keeps naming people who left; someone whose account was deleted appears as "deleted account".
+
+**Documents.** The database row decides who may reach a file; the storage rules only ask whether the person can see that row. The browser sends the file straight to storage, because our host accepts only small requests, using an address that works for that one file and cannot replace another. The document appears once the database has found the file in storage and read its size and type there. The type comes from the ending of the name and is not checked against the contents. Each opening asks the database again and then hands out an address that ends after a minute. During that minute the address works for anyone who has it.
 
 **Invitations.** The site makes a link and the inviter sends it, so inviting works before we have an email sender. The database keeps only a hash of the link, which is why it is shown once. It works for the invited address alone, and only after that address is confirmed. Opening it changes nothing, because mail scanners open links too; joining takes a press of the button. A new link for the same address replaces the open one. Only people who manage members see addresses; other members see names.
 
