@@ -75,7 +75,7 @@ Approved by the owner on 22 December 2026.
 
 | Step | Work | Proven by | State |
 |---|---|---|---|
-| 1 | Projects and their teams | PRJ-1, PRJ-2, project status of PRJ-7 | Built and tested on PGlite. Not yet applied to `climact-dev` |
+| 1 | Projects and their teams | PRJ-1, PRJ-2, project status of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Open there: creating a project, and a second person on a team |
 | 2 | Sites on a map or from GeoJSON | PRJ-3 | Not started |
 | 3 | Activities and tasks | PRJ-4, rest of PRJ-7 | Not started |
 | 4 | Documents | PRJ-6 | Not started |
