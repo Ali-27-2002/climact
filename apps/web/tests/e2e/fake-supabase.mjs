@@ -46,7 +46,7 @@ function toSql(method, path, query, body) {
   if (method === 'GET') return [`select ${row} from public.${name}${filter}${order}${limit}`, params];
   if (method === 'DELETE') return [`delete from public.${name}${filter} returning ${row}`, params];
   const set = Object.keys(body).map(word);
-  if (method === 'POST') return [`insert into public.${name} (${set}) select ${set} from jsonb_populate_record(null::public.${name}, $1::jsonb)`, params];
+  if (method === 'POST') return [`insert into public.${name} (${set}) select ${set} from jsonb_populate_record(null::public.${name}, $1::jsonb)${columns.length ? ` returning ${row}` : ''}`, params];
   if (method !== 'PATCH') word(`${method} ${name}`);
   return [`update public.${name} set (${set}) = (select ${set.map((c) => `n.${c}`)} from jsonb_populate_record(null::public.${name}, $1::jsonb) n)${filter} returning ${row}`, params];
 }
@@ -211,7 +211,7 @@ createServer(async (req, res) => {
     try {
       return reply(200, await rest(req, url, body, session));
     } catch (e) {
-      if (!['42501', '23514', '22023', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
+      if (!['42501', '23505', '23514', '22023', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
       return reply(e.code === '42501' ? 403 : e.code === 'PGRST116' ? 406 : 400, { code: e.code, message: e.message, details: e.details ?? null, hint: null });
     }
   }

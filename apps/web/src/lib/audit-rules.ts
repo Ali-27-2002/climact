@@ -12,11 +12,13 @@ export type AuditEntry = {
 
 export const auditFields = [
   'name', 'name_ar', 'kind', 'country_code', 'website', 'description', 'default_locale', 'timezone', 'require_mfa', 'ai_enabled', 'status', 'role',
+  'code', 'start_date', 'end_date', 'funder', 'budget_amount', 'budget_currency',
 ] as const;
 export type AuditField = (typeof auditFields)[number];
 export type AuditEvent =
   | 'orgCreated' | 'orgChanged' | 'joined' | 'memberAdded' | 'memberChanged' | 'left' | 'memberRemoved'
-  | 'invited' | 'inviteAccepted' | 'inviteRevoked' | 'other';
+  | 'invited' | 'inviteAccepted' | 'inviteRevoked'
+  | 'projectCreated' | 'projectChanged' | 'teamAdded' | 'teamChanged' | 'teamRemoved' | 'other';
 
 function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }: AuditEntry): AuditEvent {
   const self = actor_id === record_id;
@@ -31,6 +33,8 @@ function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }
     if (action === 'update' && !old_data?.accepted_at && new_data?.accepted_at) return 'inviteAccepted';
     if (action === 'update' && !old_data?.revoked_at && new_data?.revoked_at) return 'inviteRevoked';
   }
+  if (table_name === 'projects' && action !== 'delete') return action === 'insert' ? 'projectCreated' : 'projectChanged';
+  if (table_name === 'project_members') return action === 'insert' ? 'teamAdded' : action === 'delete' ? 'teamRemoved' : 'teamChanged';
   return 'other';
 }
 
@@ -38,10 +42,14 @@ function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }
 export function describe(entry: AuditEntry) {
   const { old_data, new_data } = entry;
   const row = new_data ?? old_data ?? {};
+  // A team entry is recorded under "project:person".
+  const [teamProject, teamPerson] = entry.table_name === 'project_members' ? entry.record_id.split(':') : [];
   return {
     event: eventOf(entry),
     /** The member it is about. */
-    person: entry.table_name === 'organization_members' ? entry.record_id : undefined,
+    person: entry.table_name === 'organization_members' ? entry.record_id : teamPerson,
+    /** The project it is about. */
+    project: entry.table_name === 'projects' ? entry.record_id : teamProject,
     /** The invited address. */
     email: entry.table_name === 'organization_invitations' ? String(row.email) : undefined,
     role: entry.action !== 'update' && row.role ? String(row.role) : undefined,

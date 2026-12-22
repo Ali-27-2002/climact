@@ -1,20 +1,15 @@
 'use server';
 
 import { createHash, randomBytes } from 'node:crypto';
-import { hasLocale } from 'next-intl';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { routing } from '@/i18n/routing';
 import { env } from './env';
+import { localeOf } from './form-locale';
 import { logFailure } from './log-failure';
 import { inviteSchema, memberChange, memberProblem, type MemberState } from './member-rules';
 import { loadOrganization } from './organizations';
 import { requireUser } from './supabase';
 
-const localeOf = (form: FormData) => {
-  const locale = form.get('locale');
-  return hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-};
 const refresh = () => revalidatePath('/[locale]/o/[slug]', 'layout');
 
 function failed(step: string, code: string): MemberState {

@@ -1,18 +1,12 @@
 'use server';
 
-import { hasLocale } from 'next-intl';
 import { redirect } from 'next/navigation';
 import type { z } from 'zod';
-import { routing } from '@/i18n/routing';
 import { type Field, forms, type FormState, problemOf, revealsAccount, safeNext } from './auth-rules';
 import { env } from './env';
+import { localeOf } from './form-locale';
 import { logFailure } from './log-failure';
 import { supabaseServer } from './supabase';
-
-const localeOf = (form: FormData) => {
-  const locale = form.get('locale');
-  return hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-};
 
 const emailLink = (next: string) => `${env().SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`;
 const nextOf = (form: FormData) => safeNext(form.get('next'), `/${localeOf(form)}/account`);

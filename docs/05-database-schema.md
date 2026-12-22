@@ -2,14 +2,15 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
-> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 208 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, file storage policies, and load.
+> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 268 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, file storage policies, and load.
 
-The schema is real SQL, one file per area. When a module is approved, its file becomes a migration in `supabase/migrations/`; the others stay drafts and may still change.
+The schema is real SQL, one file per area. When its turn comes, a file, or the part of it being built, becomes a migration in `supabase/migrations/`; the rest stays a draft and may still change.
 
 | File | Module | Tables |
 |---|---|---|
 | [core.sql](../supabase/migrations/20261222000000_core.sql) | 1 | profiles, organizations, members, invitations, audit log, permission sets |
-| [02_projects.sql](schema/02_projects.sql) | 2 | projects, project members, sites, activities, tasks, documents, job queue |
+| [projects.sql](../supabase/migrations/20261222160000_projects.sql) | 2 | projects, project members |
+| [02_projects.sql](schema/02_projects.sql) | 2 | sites, activities, tasks, documents, job queue |
 | [03_field_data.sql](schema/03_field_data.sql) | 3, 4 | forms, form versions, submissions, revisions, media |
 | [04_meal.sql](schema/04_meal.sql) | 5 | results, indicators, targets, measurements, evidence |
 | [05_climate.sql](schema/05_climate.sql) | 7 | sources, datasets, methodologies, indicators, areas, ingestion runs, observations, subscriptions |

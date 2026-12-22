@@ -91,7 +91,7 @@
     },
     "account": {
       "title": "Your account",
-      "next": "Projects and field data are in development.",
+      "next": "Project sites, tasks and field data are in development.",
       "signOut": "Sign out",
       "changePassword": "Change password"
     }
@@ -232,9 +232,97 @@
       "unavailable": "This could not be completed right now. Please try again shortly."
     }
   },
+  "projects": {
+    "title": "Projects",
+    "one": "Project",
+    "back": "All projects",
+    "optional": "optional",
+    "notSet": "Not set",
+    "saved": "Changes saved.",
+    "none": "There are no projects yet.",
+    "noneForYou": "You are not on any project yet. An organization admin or a project manager can add you.",
+    "codeHelp": "A short code you know the project by, such as WATER-01. Each code is used once in the organization.",
+    "create": {
+      "title": "New project",
+      "text": "You can change all of this later. After creating the project you add the people who work on it.",
+      "submit": "Create project"
+    },
+    "edit": {
+      "title": "Edit project",
+      "submit": "Save changes"
+    },
+    "fields": {
+      "code": "Project code",
+      "name": "Project name",
+      "name_ar": "Name in Arabic",
+      "status": "Status",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "funder": "Funder",
+      "budget_amount": "Budget",
+      "budget_currency": "Budget currency",
+      "description": "Description"
+    },
+    "invalid": {
+      "code": "Enter a code of 1 to 40 characters.",
+      "name": "Enter a name of 2 to 300 characters.",
+      "name_ar": "Enter a name of 2 to 300 characters, or leave the field empty.",
+      "status": "Choose a status from the list.",
+      "start_date": "Choose a valid date.",
+      "end_date": "Choose a valid date that is not before the start date.",
+      "funder": "The name is too long. The limit is 300 characters.",
+      "budget_amount": "Enter the amount in digits, such as 25000 or 25,000.50",
+      "budget_currency": "Choose a currency from the list.",
+      "description": "The description is too long. The limit is 4000 characters."
+    },
+    "problems": {
+      "denied": "You do not have permission for this change. Nothing was saved.",
+      "unavailable": "The request could not be completed right now. Please try again shortly.",
+      "codeTaken": "Another project in the organization has this code. Choose a different one."
+    },
+    "statuses": {
+      "draft": "Draft",
+      "pending_approval": "Pending approval",
+      "active": "Active",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "archived": "Archived"
+    },
+    "roles": {
+      "manager": "Project manager",
+      "meal_officer": "MEAL officer",
+      "collector": "Data collector",
+      "viewer": "Viewer"
+    },
+    "rolesText": {
+      "manager": "Edits the project and manages its team and plan.",
+      "meal_officer": "Prepares forms and indicators and reviews data. Cannot change the project or its team.",
+      "collector": "Sees the project and enters field data.",
+      "viewer": "Only sees the project, for example a funder’s representative."
+    },
+    "team": {
+      "title": "Project team",
+      "text": "The project is visible to its team, and always to the organization’s owners and admins.",
+      "none": "Nobody has been added to the team yet.",
+      "noName": "No name",
+      "you": "you",
+      "rolesTitle": "What can each role do?",
+      "addTitle": "Add someone to the team",
+      "person": "Person",
+      "role": "Role in the project",
+      "add": "Add to team",
+      "nobodyLeft": "Every member of the organization is on this team. To add someone else, invite them to the organization first.",
+      "roleOf": "Project role of {name}",
+      "saveRole": "Save role",
+      "remove": "Remove",
+      "removeText": "This person will no longer see the project, unless they are an owner or admin of the organization. They stay a member of the organization.",
+      "removeConfirm": "Yes, remove from the team"
+    }
+  },
   "audit": {
     "title": "Change log",
-    "text": "Every change to the organization’s settings, members and invitations is recorded here automatically. Nobody can edit or delete the log from the site. Times are Baghdad time.",
+    "text": "Every change to the organization’s settings, members, invitations and projects is recorded here automatically. Nobody can edit or delete the log from the site. Times are Baghdad time.",
     "none": "There are no older changes.",
     "by": "By",
     "system": "System",
@@ -257,6 +345,11 @@
       "invited": "Person invited",
       "inviteAccepted": "Invitation accepted",
       "inviteRevoked": "Invitation revoked",
+      "projectCreated": "Project created",
+      "projectChanged": "Project changed",
+      "teamAdded": "Person added to a project",
+      "teamChanged": "Project role changed",
+      "teamRemoved": "Person removed from a project",
       "other": "Other change"
     },
     "statuses": {
@@ -275,7 +368,14 @@
       "require_mfa": "Two-step sign-in required",
       "ai_enabled": "Artificial intelligence",
       "status": "Status",
-      "role": "Role"
-    }
+      "role": "Role",
+      "code": "Project code",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "funder": "Funder",
+      "budget_amount": "Budget",
+      "budget_currency": "Currency"
+    },
+    "deletedProject": "Deleted project"
   }
 }

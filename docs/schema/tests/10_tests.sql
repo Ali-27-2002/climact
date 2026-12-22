@@ -95,6 +95,41 @@ insert into public.project_members (organization_id, project_id, user_id, role) 
   (test.org('a'), test.proj('p1'), test.id('collectorA'), 'collector'),
   (test.org('a'), test.proj('p1'), test.id('viewerA'), 'viewer');
 
+-- projects and teams
+select test.eq('manager may edit the project', 'managerA', $q$ select count(*) from public.my_project_permissions(test.proj('p1')) p where p in ('project.update', 'project.member.manage') $q$, '2');
+select test.eq('collector may read and submit only', 'collectorA', $q$ select string_agg(p, ',' order by p) from public.my_project_permissions(test.proj('p1')) p $q$, 'project.read,submission.create');
+select test.eq('no permissions in a project without a role', 'managerA', $q$ select count(*) from public.my_project_permissions(test.proj('p2')) $q$, '0');
+select test.eq('nor in a project of another organization', 'ownerB', $q$ select count(*) from public.my_project_permissions(test.proj('p1')) $q$, '0');
+select test.denied('anonymous cannot ask for project permissions', null, $q$ select count(*) from public.my_project_permissions(test.proj('p1')) $q$);
+select test.eq('manager edits only the own project', 'managerA', $q$ with u as (update public.projects set funder = 'Donor' returning 1) select count(*) from u $q$, '1');
+select test.eq(who || ' cannot edit the project', who, $q$ with u as (update public.projects set status = 'cancelled' returning 1) select count(*) from u $q$, '0')
+  from unnest(array['mealA', 'collectorA', 'viewerA', 'memberA']) who;
+select test.eq('another organization cannot edit it either', 'ownerB', $q$ with u as (update public.projects set status = 'cancelled' where organization_id = test.org('a') returning 1) select count(*) from u $q$, '0');
+select test.denied('nobody switches off the independent review', 'ownerA', $q$ update public.projects set require_independent_review = false $q$);
+select test.denied('not even while creating a project', 'ownerA', $q$ insert into public.projects (organization_id, code, name, created_by, require_independent_review) values (test.org('a'), 'P3', 'Project three', auth.uid(), false) $q$);
+select test.denied('a project cannot be deleted', 'ownerA', $q$ delete from public.projects $q$);
+select test.denied('a project cannot move to another organization', 'ownerA', $q$ update public.projects set organization_id = test.org('b') $q$);
+select test.denied('nobody creates a project in another organization', 'ownerA', $q$ insert into public.projects (organization_id, code, name, created_by) values (test.org('b'), 'P9', 'Intruder', auth.uid()) $q$);
+select test.denied('or in the name of someone else', 'ownerA', $q$ insert into public.projects (organization_id, code, name, created_by) values (test.org('a'), 'P9', 'Forged', test.id('adminA')) $q$);
+select test.denied('a code is used once in an organization', 'ownerA', $q$ insert into public.projects (organization_id, code, name, created_by) values (test.org('a'), 'P1', 'Again', auth.uid()) $q$, '23505');
+select test.denied('a project cannot end before it starts', 'ownerA', $q$ update public.projects set start_date = '2026-05-01', end_date = '2026-04-30' $q$, '23514');
+select test.denied('an amount needs a currency', 'ownerA', $q$ update public.projects set budget_amount = 5 $q$, '23514');
+select test.denied(who || ' cannot add people', who, $q$ insert into public.project_members (organization_id, project_id, user_id, role) values (test.org('a'), test.proj('p1'), test.id('memberA'), 'viewer') $q$)
+  from unnest(array['mealA', 'collectorA', 'viewerA', 'memberA', 'ownerB']) who;
+select test.denied('manager cannot add people to another project', 'managerA', $q$ insert into public.project_members (organization_id, project_id, user_id, role) values (test.org('a'), test.proj('p2'), auth.uid(), 'manager') $q$);
+select test.denied('someone outside the organization cannot be added', 'managerA', $q$ insert into public.project_members (organization_id, project_id, user_id, role) values (test.org('a'), test.proj('p1'), test.id('ownerB'), 'viewer') $q$, '23503');
+select test.eq('collector cannot promote self', 'collectorA', $q$ with u as (update public.project_members set role = 'manager' returning 1) select count(*) from u $q$, '0');
+select test.eq('before being added, a member sees no project', 'memberA', 'select count(*) from public.projects', '0');
+select test.eq('manager adds a member', 'managerA', $q$ with i as (insert into public.project_members (organization_id, project_id, user_id, role) values (test.org('a'), test.proj('p1'), test.id('memberA'), 'viewer') returning 1) select count(*) from i $q$, '1');
+select test.eq('who then sees that project alone', 'memberA', 'select string_agg(code, chr(44)) from public.projects', 'P1');
+update public.organization_members set status = 'suspended' where user_id = test.id('memberA');
+select test.eq('but not while suspended', 'memberA', 'select count(*) from public.projects', '0');
+update public.organization_members set status = 'active' where user_id = test.id('memberA');
+delete from public.organization_members where user_id = test.id('memberA');
+select test.check('leaving the organization ends the project role', not exists (select 1 from public.project_members where user_id = test.id('memberA')));
+insert into public.organization_members (organization_id, user_id, role) values (test.org('a'), test.id('memberA'), 'member');
+update public.projects set status = 'active' where id = test.proj('p1');
+select test.eq('a status change is in the log', 'ownerA', $q$ select count(*) from public.audit_log where table_name = 'projects' and old_data ->> 'status' = 'draft' and new_data ->> 'status' = 'active' $q$, '1');
 -- one of everything in project one
 insert into public.sites (organization_id, project_id, code, name, geom, location_sensitivity) values
   (test.org('a'), test.proj('p1'), 'S1', 'Open site', extensions.st_geomfromtext('POINT(44.4 33.3)', 4326), 'normal'),

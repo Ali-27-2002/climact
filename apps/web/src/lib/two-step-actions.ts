@@ -1,17 +1,11 @@
 'use server';
 
-import { hasLocale } from 'next-intl';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { routing } from '@/i18n/routing';
 import { problemOf, readCode, safeNext, type TwoStepState } from './auth-rules';
+import { localeOf } from './form-locale';
 import { logFailure } from './log-failure';
 import { currentUser, requireUser } from './supabase';
-
-const localeOf = (form: FormData) => {
-  const locale = form.get('locale');
-  return hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-};
 
 function failed(step: string, error: { code?: string; status?: number }, state: TwoStepState = {}): TwoStepState {
   const problem = problemOf(error);

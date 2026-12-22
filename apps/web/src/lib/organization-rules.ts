@@ -14,7 +14,7 @@ export type OrganizationFormState = {
   values?: Partial<Record<OrganizationField, string>>;
 };
 
-const emptyAsNull = <T extends z.ZodType>(schema: T) =>
+export const emptyAsNull = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? null : value), schema.nullable());
 
 // The limits repeat the database's own checks, to explain a problem before it gets there.

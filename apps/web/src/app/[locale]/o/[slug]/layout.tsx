@@ -15,6 +15,11 @@ export default async function OrganizationLayout({ children, params }: LayoutPro
         <Link href={`/o/${slug}`} className="py-2 font-semibold">
           <bdi>{displayName(organization, locale)}</bdi>
         </Link>
+        {can('org.access') && (
+          <Link href={`/o/${slug}/projects`} className="py-2 text-river underline underline-offset-4">
+            {(await getTranslations('projects'))('title')}
+          </Link>
+        )}
         {can('member.read') && (
           <Link href={`/o/${slug}/members`} className="py-2 text-river underline underline-offset-4">
             {(await getTranslations('members'))('title')}

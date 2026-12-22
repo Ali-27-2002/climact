@@ -5,8 +5,9 @@ import { Link } from '@/i18n/routing';
 import { type AuditEntry, type AuditField, describe } from '@/lib/audit-rules';
 import { countryName } from '@/lib/country-names';
 import type { Role } from '@/lib/member-rules';
-import type { kinds } from '@/lib/organization-rules';
+import { displayName, type kinds } from '@/lib/organization-rules';
 import { loadOrganization } from '@/lib/organizations';
+import type { ProjectRole, ProjectStatus } from '@/lib/project-rules';
 import { requireUser } from '@/lib/supabase';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -42,7 +43,13 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
   if (people.error) throw new Error(`people of the audit log could not be read: ${people.error.code}`);
   const known = new Map((people.data as Person[]).map((person) => [person.user_id, person]));
 
+  const projects = await supabase.from('projects').select('id,code,name,name_ar').eq('organization_id', organization.id);
+  if (projects.error) throw new Error(`projects of the audit log could not be read: ${projects.error.code}`);
+  const projectNames = new Map(projects.data.map((p) => [p.id as string, `${p.code} · ${displayName(p as never, locale)}`]));
+
   const t = await getTranslations('audit');
+  const projectRoles = await getTranslations('projects.roles');
+  const projectStatuses = await getTranslations('projects.statuses');
   const roles = await getTranslations('members.roles');
   const kindNames = await getTranslations('organizations.kinds');
   const format = await getFormatter();
@@ -56,10 +63,12 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
       </>
     );
   };
-  const show = (field: AuditField, value: unknown) => {
+  const show = (field: AuditField, value: unknown, inProject: boolean) => {
     if (value === null || value === undefined || value === '') return t('empty');
     if (typeof value === 'boolean') return t(value ? 'yes' : 'no');
     const text = String(value);
+    if (field === 'role' && inProject) return projectRoles(text as ProjectRole);
+    if (field === 'status' && inProject) return projectStatuses(text as ProjectStatus);
     if (field === 'role') return roles(text as Role);
     if (field === 'status') return t(`statuses.${text as 'active' | 'suspended'}`);
     if (field === 'kind') return kindNames(text as (typeof kinds)[number]);
@@ -73,10 +82,15 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
       <p className="mt-3 leading-relaxed text-muted">{t('text')}</p>
       {entries.length === 0 && <p className="mt-8">{t('none')}</p>}
       <ol className="mt-8 grid gap-4">
-        {entries.map(({ id, event, person, email, role, changes, actor_id, created_at }) => (
+        {entries.map(({ id, event, person, project, email, role, changes, actor_id, created_at }) => (
           <li key={id} className="rounded-lg border border-line bg-surface p-5 leading-relaxed">
             <p className="font-semibold">{t(`events.${event}`)}</p>
-            {person && person !== actor_id && <p>{personName(person)}</p>}
+            {project && (
+              <p className="wrap-anywhere">
+                <bdi>{projectNames.get(project) ?? t('deletedProject')}</bdi>
+              </p>
+            )}
+            {person && (project || person !== actor_id) && <p>{personName(person)}</p>}
             {email && (
               <p className="break-all">
                 <bdi>{email}</bdi>
@@ -84,7 +98,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
             )}
             {role && (
               <p>
-                {t('fields.role')}: {show('role', role)}
+                {t('fields.role')}: {show('role', role, !!project)}
               </p>
             )}
             {changes.length > 0 && (
@@ -94,8 +108,8 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
                     <dt className="inline text-muted">{t(`fields.${field}`)}: </dt>
                     <dd className="inline wrap-anywhere">
                       {t.rich('change', {
-                        from: () => <bdi>{show(field, from)}</bdi>,
-                        to: () => <bdi className="font-semibold">{show(field, to)}</bdi>,
+                        from: () => <bdi>{show(field, from, !!project)}</bdi>,
+                        to: () => <bdi className="font-semibold">{show(field, to, !!project)}</bdi>,
                       })}
                     </dd>
                   </div>

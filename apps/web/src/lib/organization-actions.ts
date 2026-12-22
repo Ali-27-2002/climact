@@ -1,19 +1,13 @@
 'use server';
 
 import { randomBytes } from 'node:crypto';
-import { hasLocale } from 'next-intl';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ZodError } from 'zod';
-import { routing } from '@/i18n/routing';
+import { localeOf } from './form-locale';
 import { logFailure } from './log-failure';
 import { createSchema, type OrganizationField, type OrganizationFormState, settingsSchema, slugFor } from './organization-rules';
 import { requireUser } from './supabase';
-
-const localeOf = (form: FormData) => {
-  const locale = form.get('locale');
-  return hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-};
 
 const typed = (form: FormData) =>
   Object.fromEntries([...form].filter(([, value]) => typeof value === 'string')) as OrganizationFormState['values'];
