@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import { type AuditEntry, type AuditField, describe } from '@/lib/audit-rules';
-import { countryName } from '@/lib/country-names';
+import { countryName, zoneName } from '@/lib/country-names';
 import type { Role } from '@/lib/member-rules';
 import { displayName, type kinds } from '@/lib/organization-rules';
 import { loadOrganization } from '@/lib/organizations';
@@ -85,13 +85,14 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
     if (field === 'location_sensitivity') return t(value === 'restricted' ? 'yes' : 'no');
     if (field === 'kind') return kindNames(text as (typeof kinds)[number]);
     if (field === 'country_code') return countryName(text, locale);
+    if (field === 'timezone') return zoneName(text, locale);
     return text;
   };
 
   return (
     <div className="max-w-2xl py-10">
       <h1 className="text-3xl font-semibold">{t('title')}</h1>
-      <p className="mt-3 leading-relaxed text-muted">{t('text')}</p>
+      <p className="mt-3 leading-relaxed text-muted">{t('text', { zone: zoneName(organization.timezone, locale) })}</p>
       {entries.length === 0 && <p className="mt-8">{t('none')}</p>}
       <ol className="mt-8 grid gap-4">
         {entries.map(({ id, event, table_name, person, project, item, email, role, changes, actor_id, created_at }) => (
@@ -137,7 +138,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
               {t('by')} {actor_id ? personName(actor_id) : t('system')}
             </p>
             <time dateTime={created_at} className="text-muted">
-              {format.dateTime(new Date(created_at), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}
+              {format.dateTime(new Date(created_at), { dateStyle: 'medium', timeStyle: 'short', timeZone: organization.timezone })}
             </time>
           </li>
         ))}

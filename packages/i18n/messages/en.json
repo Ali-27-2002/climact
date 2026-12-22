@@ -117,7 +117,8 @@
       "kind": "Type of organization",
       "country_code": "Country of work",
       "website": "Website (optional)",
-      "description": "About (optional)"
+      "description": "About (optional)",
+      "timezone": "Time zone"
     },
     "invalid": {
       "name": "Enter a name of 2 to 200 characters.",
@@ -125,7 +126,8 @@
       "kind": "Choose a type of organization.",
       "country_code": "Choose a country from the list.",
       "website": "Enter the full address, such as https://example.org",
-      "description": "This text is too long. The limit is 2000 characters."
+      "description": "This text is too long. The limit is 2000 characters.",
+      "timezone": "Choose a time zone from the list."
     },
     "problems": {
       "denied": "You do not have permission for this change. Nothing was saved.",
@@ -318,7 +320,8 @@
       "remove": "Remove",
       "removeText": "This person will no longer see the project, unless they are an owner or admin of the organization. They stay a member of the organization. Their tasks stay in the project with nobody assigned.",
       "removeConfirm": "Yes, remove from the team"
-    }
+    },
+    "filtered": "Projects with the status “{status}”: {count}."
   },
   "sites": {
     "title": "Project sites",
@@ -483,7 +486,8 @@
       "low": "Low",
       "normal": "Normal",
       "high": "High"
-    }
+    },
+    "overdue": "Overdue"
   },
   "documents": {
     "title": "Project documents",
@@ -513,9 +517,39 @@
       "interrupted": "The connection was lost before the upload finished. Check your internet and try again."
     }
   },
+  "work": {
+    "overview": "Overview",
+    "title": "Open work",
+    "text": "Unfinished tasks and activities in the projects you can see, except completed, cancelled or archived projects. Work is overdue from the day after its due date, in the time zone of {zone}.",
+    "numbers": {
+      "projects": "Active projects",
+      "overdue": "Overdue work",
+      "open": "All open work",
+      "mine": "Assigned to you"
+    },
+    "views": {
+      "overdue": "Overdue",
+      "open": "All open",
+      "mine": "Assigned to you"
+    },
+    "none": {
+      "overdue": "Nothing is overdue.",
+      "open": "There is no open work.",
+      "mine": "Nothing is assigned to you."
+    },
+    "count": "Total: {count}.",
+    "most": "Only the first {most} are shown.",
+    "kinds": {
+      "tasks": "Task",
+      "activities": "Activity"
+    },
+    "due": "Due {date}",
+    "wasDue": "Overdue, was due {date}",
+    "noDate": "No due date"
+  },
   "audit": {
     "title": "Change log",
-    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities, tasks and documents is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times are Baghdad time.",
+    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities, tasks and documents is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times follow the time zone of {zone}.",
     "none": "There are no older changes.",
     "by": "By",
     "system": "System",

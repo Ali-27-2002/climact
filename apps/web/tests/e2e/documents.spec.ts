@@ -59,6 +59,7 @@ for (const locale of ['ar', 'en'] as const) {
     await report.getByRole('button', { name: t.removeConfirm }).click();
     await expect(report).toHaveCount(0);
     await expect(page.getByText(t.none)).toBeVisible();
+    await expect(page.getByRole('status')).toHaveCount(0); // no longer says that it was added
 
     await page.goto(`/${locale}/o/${slug}/log`);
     const e = messages[locale].audit.events;

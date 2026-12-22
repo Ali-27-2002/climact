@@ -9,6 +9,7 @@ type Props = {
   fields: OrganizationField[];
   submit: string;
   countries: { code: string; name: string }[];
+  zones?: { code: string; name: string }[];
   slug?: string;
   initial?: Partial<Record<OrganizationField, string | null>>;
 };
@@ -16,7 +17,7 @@ type Props = {
 const optional: OrganizationField[] = ['name_ar', 'website', 'description'];
 const box = 'w-full rounded-md border border-muted bg-surface px-3 py-3 text-start aria-[invalid=true]:border-alarm';
 
-export function OrganizationForm({ action, fields, submit, countries, slug, initial = {} }: Props) {
+export function OrganizationForm({ action, fields, submit, countries, zones = [], slug, initial = {} }: Props) {
   const t = useTranslations('organizations');
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, { status: 'idle' });
@@ -44,12 +45,12 @@ export function OrganizationForm({ action, fields, submit, countries, slug, init
           ))}
         </select>
       );
-    if (name === 'country_code')
+    if (name === 'country_code' || name === 'timezone')
       return (
         <select key={value} {...shared}>
-          {countries.map(({ code, name: country }) => (
+          {(name === 'timezone' ? zones : countries).map(({ code, name: label }) => (
             <option key={code} value={code}>
-              {country}
+              {label}
             </option>
           ))}
         </select>

@@ -42,7 +42,7 @@ export default async function MembersPage({ params }: PageProps<'/[locale]/o/[sl
 
   const t = await getTranslations('members');
   const format = await getFormatter();
-  const day = (date: string) => format.dateTime(new Date(date), { dateStyle: 'medium', timeZone: 'Asia/Baghdad' });
+  const day = (date: string) => format.dateTime(new Date(date), { dateStyle: 'medium', timeZone: organization.timezone });
   const now = new Date();
 
   return (

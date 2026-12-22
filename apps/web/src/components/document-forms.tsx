@@ -20,12 +20,13 @@ const send = (url: string, type: string, file: File, onProgress: (percent: numbe
     request.send(file);
   });
 
-export function UploadForm({ slug, project }: { slug: string; project: string }) {
+/** "present" are the documents on the page: the message about a new one goes when that one is deleted. */
+export function UploadForm({ slug, project, present }: { slug: string; project: string; present: string[] }) {
   const t = useTranslations('documents');
   const locale = useLocale();
   const [percent, setPercent] = useState<number>();
   const [problem, setProblem] = useState<DocumentProblem>();
-  const [added, setAdded] = useState<string>();
+  const [added, setAdded] = useState<{ id: string; name: string }>();
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,13 +41,15 @@ export function UploadForm({ slug, project }: { slug: string; project: string })
     fields.set('size', String(file.size));
     setPercent(0);
     let result: DocumentProblem | undefined;
+    let id = '';
     try {
       const ready = await prepareDocument(fields);
       if ('problem' in ready) result = ready.problem;
       else {
         result = await send(ready.url, ready.type, file, setPercent);
         if (!result) {
-          fields.set('document', ready.id);
+          id = ready.id;
+          fields.set('document', id);
           result = (await finishDocument(fields)).problem;
         }
       }
@@ -56,7 +59,7 @@ export function UploadForm({ slug, project }: { slug: string; project: string })
     setPercent(undefined);
     setProblem(result);
     if (result) return;
-    setAdded(file.name);
+    setAdded({ id, name: file.name });
     form.reset();
   }
 
@@ -94,9 +97,9 @@ export function UploadForm({ slug, project }: { slug: string; project: string })
           {t(`problems.${problem}`)}
         </p>
       )}
-      {added && (
+      {added && present.includes(added.id) && (
         <p role="status" className="border-s-4 border-reed ps-4 leading-relaxed wrap-anywhere">
-          {t.rich('added', { name: () => <bdi>{added}</bdi> })}
+          {t.rich('added', { name: () => <bdi>{added.name}</bdi> })}
         </p>
       )}
       {percent !== undefined && (

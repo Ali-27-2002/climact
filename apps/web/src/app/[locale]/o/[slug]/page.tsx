@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getFormatter, getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/routing';
 import { countryName } from '@/lib/country-names';
 import { displayName, type kinds } from '@/lib/organization-rules';
 import { loadOrganization } from '@/lib/organizations';
+import { requireUser } from '@/lib/supabase';
+import { openWork, workViews } from '@/lib/work';
 
 type Props = PageProps<'/[locale]/o/[slug]'>;
 
@@ -15,7 +18,24 @@ export default async function OrganizationPage({ params }: Props) {
   const { locale, slug } = await params;
   const { organization, can } = await loadOrganization(locale, slug);
   if (!can('org.access')) return null;
+  const { supabase, user } = await requireUser(locale);
+  const projects = () => supabase.from('projects').select('id', { count: 'exact', head: true }).eq('organization_id', organization.id);
+  const [all, active, ...work] = await Promise.all([
+    projects(),
+    projects().eq('status', 'active'),
+    ...workViews.map((view) => openWork(supabase, organization.id, view, user.id)),
+  ]);
+  const failed = [all, active, ...work].find(({ error, count }) => error || count === null);
+  // A number that could not be read is an error, never a zero.
+  if (failed) throw new Error(`overview could not be read: ${failed.status}`);
+  const numbers = [
+    { name: 'projects' as const, count: active.count!, href: { pathname: `/o/${slug}/projects`, query: { status: 'active' } } },
+    ...workViews.map((view, i) => ({ name: view, count: work[i]!.count!, href: { pathname: `/o/${slug}/work`, query: { show: view } } })),
+  ];
   const t = await getTranslations('organizations');
+  const w = await getTranslations('work');
+  const p = await getTranslations('projects');
+  const format = await getFormatter();
 
   return (
     <section className="max-w-2xl py-10">
@@ -38,6 +58,22 @@ export default async function OrganizationPage({ params }: Props) {
         >
           <bdi>{organization.website}</bdi>
         </a>
+      )}
+
+      <h2 className="mt-12 border-t border-line pt-8 text-xl font-semibold">{w('overview')}</h2>
+      {all.count ? (
+        <ul className="mt-5 grid grid-cols-2 gap-4">
+          {numbers.map(({ name, count, href }) => (
+            <li key={name}>
+              <Link href={href} className="grid h-full content-start gap-1 rounded-lg border border-line bg-surface p-5">
+                <span className={`text-3xl font-semibold ${name === 'overdue' && count ? 'text-alarm' : ''}`}>{format.number(count)}</span>
+                <span className="text-river underline underline-offset-4">{w(`numbers.${name}`)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 leading-relaxed text-muted">{p(can('project.create') ? 'none' : 'noneForYou')}</p>
       )}
     </section>
   );

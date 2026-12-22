@@ -6,6 +6,7 @@ type Listed = { id: string; name: string; name_ar: string | null; slug: string }
 type Organization = Listed & {
   kind: string;
   country_code: string;
+  timezone: string;
   website: string | null;
   description: string | null;
   status: string;
@@ -25,7 +26,7 @@ export const loadOrganization = cache(async (locale: string, slug: string) => {
   const { supabase, factor } = await requireUser(locale);
   const { data, error } = await supabase
     .from('organizations')
-    .select('id,name,name_ar,slug,kind,country_code,website,description,status,require_mfa')
+    .select('id,name,name_ar,slug,kind,country_code,timezone,website,description,status,require_mfa')
     .eq('slug', slug)
     .maybeSingle<Organization>();
   if (error) throw new Error(`organization could not be read: ${error.code}`);

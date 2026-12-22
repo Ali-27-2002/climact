@@ -2,7 +2,7 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
-> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 368 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, and load. The file storage policies were checked there with the owner and a made-up outsider only.
+> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 379 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, and load. The file storage policies were checked there with the owner and a made-up outsider only.
 
 The schema is real SQL, one file per area. When its turn comes, a file, or the part of it being built, becomes a migration in `supabase/migrations/`; the rest stays a draft and may still change.
 
@@ -13,6 +13,7 @@ The schema is real SQL, one file per area. When its turn comes, a file, or the p
 | [sites.sql](../supabase/migrations/20261222170000_sites.sql) | 2 | sites |
 | [plan.sql](../supabase/migrations/20261222180000_plan.sql) | 2 | activities, tasks |
 | [documents.sql](../supabase/migrations/20261222190000_documents.sql) | 2 | documents, and the private place for their files |
+| [open_work.sql](../supabase/migrations/20261222200000_open_work.sql) | 2 | no table: the view of unfinished work, and a check on time zones |
 | [02_projects.sql](schema/02_projects.sql) | with the first background work | job queue |
 | [03_field_data.sql](schema/03_field_data.sql) | 3, 4 | forms, form versions, submissions, revisions, media |
 | [04_meal.sql](schema/04_meal.sql) | 5 | results, indicators, targets, measurements, evidence |

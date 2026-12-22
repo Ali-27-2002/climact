@@ -14,7 +14,7 @@ const link = 'inline-block py-2 text-river underline underline-offset-4';
 
 export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/plan'>) {
   const { locale, slug, project: id } = await params;
-  const { project, can, user, activities, tasks, team, sites } = await loadPlan(locale, slug, id);
+  const { project, can, user, activities, tasks, team, sites, overdue } = await loadPlan(locale, slug, id);
   const t = await getTranslations('plan');
   const format = await getFormatter();
   const here = `/o/${slug}/projects/${id}`;
@@ -59,6 +59,7 @@ export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]
           <p className="text-lg font-semibold wrap-anywhere">
             <bdi>{displayName(activity, locale)}</bdi>
           </p>
+          {overdue.has(activity.id) && <p className="mt-1 font-semibold text-alarm">{t('overdue')}</p>}
           {facts([
             [t('fields.status'), t(`activityStatuses.${activity.status}`)],
             [t('fields.completion'), <bdi key="completion">{format.number(activity.completion / 100, { style: 'percent' })}</bdi>],
@@ -81,6 +82,7 @@ export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]
             <p className="text-lg font-semibold wrap-anywhere">
               <bdi>{task.title}</bdi>
             </p>
+            {overdue.has(task.id) && <p className="mt-1 font-semibold text-alarm">{t('overdue')}</p>}
             {task.description && (
               <p dir="auto" className="mt-1 leading-relaxed wrap-anywhere whitespace-pre-line">
                 {task.description}

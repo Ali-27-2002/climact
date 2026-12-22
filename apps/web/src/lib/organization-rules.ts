@@ -6,7 +6,15 @@ export const countries = [
   'IQ', 'AE', 'BH', 'DJ', 'DZ', 'EG', 'IR', 'JO', 'KW', 'LB', 'LY', 'MA', 'MR', 'OM', 'PS', 'QA', 'SA', 'SD', 'SO', 'SY', 'TN', 'TR', 'YE',
 ] as const;
 
-export type OrganizationField = 'name' | 'name_ar' | 'kind' | 'country_code' | 'website' | 'description';
+// The zone of each of these countries' capitals, or of its main city where the zone is named after another.
+export const zones = {
+  IQ: 'Asia/Baghdad', AE: 'Asia/Dubai', BH: 'Asia/Bahrain', DJ: 'Africa/Djibouti', DZ: 'Africa/Algiers', EG: 'Africa/Cairo',
+  IR: 'Asia/Tehran', JO: 'Asia/Amman', KW: 'Asia/Kuwait', LB: 'Asia/Beirut', LY: 'Africa/Tripoli', MA: 'Africa/Casablanca',
+  MR: 'Africa/Nouakchott', OM: 'Asia/Muscat', PS: 'Asia/Hebron', QA: 'Asia/Qatar', SA: 'Asia/Riyadh', SD: 'Africa/Khartoum',
+  SO: 'Africa/Mogadishu', SY: 'Asia/Damascus', TN: 'Africa/Tunis', TR: 'Europe/Istanbul', YE: 'Asia/Aden',
+} as const satisfies Record<(typeof countries)[number], string>;
+
+export type OrganizationField = 'name' | 'name_ar' | 'kind' | 'country_code' | 'timezone' | 'website' | 'description';
 export type OrganizationFormState = {
   status: 'idle' | 'saved' | 'error';
   problem?: 'denied' | 'unavailable';
@@ -26,6 +34,7 @@ const basics = {
 export const createSchema = z.object(basics);
 export const settingsSchema = z.object({
   ...basics,
+  timezone: z.enum(Object.values(zones)),
   name_ar: emptyAsNull(z.string().trim().min(2).max(200)),
   website: emptyAsNull(z.string().trim().max(500).pipe(z.url({ protocol: /^https?$/ }))),
   description: emptyAsNull(z.string().trim().max(2000)),

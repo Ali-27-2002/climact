@@ -191,6 +191,34 @@ select test.denied('a cancelled task stays cancelled for the assignee', 'collect
 update public.tasks set status = 'open';
 select test.check('status changes are in the log', (select count(*) = 1 from public.audit_log where table_name = 'tasks' and actor_id = test.id('collectorA') and old_data ->> 'status' = 'open' and new_data ->> 'status' = 'in_progress'));
 
+-- ---------------------------------------------------------------- open work and what is overdue
+insert into public.tasks (organization_id, project_id, title, due_date, status, assignee_id) values
+  (test.org('a'), test.proj('p1'), 'Edge', (now() at time zone 'Pacific/Pago_Pago')::date, 'open', test.id('collectorA')),
+  (test.org('a'), test.proj('p1'), 'Undated', null, 'open', null),
+  (test.org('a'), test.proj('p1'), 'Finished', '2020-01-01', 'done', null),
+  (test.org('a'), test.proj('p2'), 'Elsewhere', '2020-01-01', 'open', null);
+insert into public.activities (organization_id, project_id, name, end_date, status, completion) values
+  (test.org('a'), test.proj('p1'), 'Late activity', '2020-01-01', 'planned', 0),
+  (test.org('a'), test.proj('p1'), 'Finished activity', '2020-01-01', 'completed', 100);
+create function test.late() returns text language sql as $$
+  select $q$ select string_agg(name, ', ' order by name) from public.open_work where overdue and name in ('Edge', 'Undated', 'Finished', 'Elsewhere', 'Late activity', 'Finished activity') $q$ $$;
+-- Between these two zones the date always differs.
+update public.organizations set timezone = 'Pacific/Pago_Pago' where slug = 'org-a';
+select test.eq('due today is not overdue', 'ownerA', test.late(), 'Elsewhere, Late activity');
+update public.organizations set timezone = 'Pacific/Kiritimati' where slug = 'org-a';
+select test.eq('where it is already tomorrow, it is', 'ownerA', test.late(), 'Edge, Elsewhere, Late activity');
+select test.eq('people see the work of their own projects: ' || u, u, test.late(), 'Edge, Late activity') from unnest(array['managerA', 'viewerA']) u;
+select test.eq('and no other: ' || u, u, 'select count(*) from public.open_work', '0') from unnest(array['memberA', 'ownerB']) u;
+select test.denied('nor anyone signed out', null, 'select count(*) from public.open_work');
+update public.projects set status = 'completed' where id = test.proj('p2');
+select test.eq('an ended project has no overdue work', 'ownerA', test.late(), 'Edge, Late activity');
+update public.projects set status = 'draft' where id = test.proj('p2');
+select test.denied('an unknown time zone cannot be saved: ' || z, 'ownerA', format('update public.organizations set timezone = %L', z), s)
+  from (values ('Mars/Base', '22023'), ('UTC+99', '23514'), ('', '23514')) v (z, s);
+update public.organizations set timezone = 'Asia/Baghdad' where slug = 'org-a';
+delete from public.tasks where title in ('Edge', 'Undated', 'Finished', 'Elsewhere');
+delete from public.activities where name in ('Late activity', 'Finished activity');
+
 -- ---------------------------------------------------------------- documents
 create function test.document(p_name text, p_restricted boolean default false, p_project text default 'p1') returns text language sql as $$
   select format('insert into public.documents (organization_id, project_id, name, restricted, uploaded_by) values (test.org(''a''), test.proj(%L), %L, %L, auth.uid()) returning id', p_project, p_name, p_restricted) $$;

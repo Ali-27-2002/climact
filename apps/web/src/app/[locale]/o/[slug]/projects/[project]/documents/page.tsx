@@ -14,7 +14,7 @@ type Document = { id: string; name: string; restricted: boolean; size_bytes: num
 
 export default async function DocumentsPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/documents'>) {
   const { locale, slug, project: id } = await params;
-  const { project, can } = await loadProject(locale, slug, id);
+  const { organization, project, can } = await loadProject(locale, slug, id);
   const { supabase } = await requireUser(locale);
   const [documents, profiles] = await Promise.all([
     supabase
@@ -43,7 +43,7 @@ export default async function DocumentsPage({ params }: PageProps<'/[locale]/o/[
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
       <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
-      {can('document.write') && <UploadForm slug={slug} project={project.id} />}
+      {can('document.write') && <UploadForm slug={slug} project={project.id} present={arrived.map((document) => document.id)} />}
       {!arrived.length && <p className="mt-8 leading-relaxed text-muted">{t('none')}</p>}
       <ul className="mt-8 grid gap-4">
         {arrived.map((document) => (
@@ -57,7 +57,7 @@ export default async function DocumentsPage({ params }: PageProps<'/[locale]/o/[
             </a>
             <p className="mt-2 text-muted">
               <bdi>{size(document.size_bytes!)}</bdi> ·{' '}
-              {format.dateTime(new Date(document.uploaded_at!), { dateStyle: 'long', timeZone: 'Asia/Baghdad' })}
+              {format.dateTime(new Date(document.uploaded_at!), { dateStyle: 'long', timeZone: organization.timezone })}
               {names.get(document.uploaded_by ?? '') && (
                 <>
                   {' '}

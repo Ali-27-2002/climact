@@ -58,8 +58,14 @@ const as = ({ user, aal } = {}, run) =>
     await tx.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
     return run(tx);
   });
-async function rest(req, url, body, session) {
-  const [query, params] = toSql(req.method, url.pathname, url.searchParams, body);
+async function rest(req, url, body, session, res) {
+  const [query, params] = toSql(req.method === 'HEAD' ? 'GET' : req.method, url.pathname, url.searchParams, body);
+  if (req.headers.prefer?.includes('count=exact')) {
+    const every = `select count(*) from (${query.replace(/ limit \d+$/, '')}) q`;
+    const [{ count }] = await as(session, async (tx) => (await tx.query(every, params)).rows);
+    res.setHeader('content-range', `*/${count}`);
+    if (req.method === 'HEAD') return;
+  }
   const rows = await as(session, async (tx) => (await tx.query(query, params)).rows.map((r) => r.row));
   const rpc = url.pathname.match(/rpc\/(\w+)/)?.[1];
   if (rpc) return (await db.query('select proretset from pg_proc where oid = $1::regproc', [`public.${rpc}`])).rows[0].proretset ? rows : rows[0];
@@ -272,7 +278,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname.startsWith('/rest/v1/')) {
     try {
-      return reply(200, await rest(req, url, body, session));
+      return reply(200, await rest(req, url, body, session, res));
     } catch (e) {
       if (!['42501', '23505', '23514', '22023', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
       return reply(e.code === '42501' ? 403 : e.code === 'PGRST116' ? 406 : 400, { code: e.code, message: e.message, details: e.details ?? null, hint: null });
