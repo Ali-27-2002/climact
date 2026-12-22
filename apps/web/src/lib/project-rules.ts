@@ -21,16 +21,20 @@ export type ProjectFormState = {
 };
 export type TeamState = { problem?: 'denied' | 'unavailable' };
 
+/** Arabic digits, decimal and thousands signs as Latin ones. */
+export const latinDigits = (text: string) =>
+  text
+    .trim()
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',');
+
 /**
  * An amount as people type it: Arabic or Latin digits, with or without thousands separators.
  * "1,5" could mean one and a half or fifteen, so it is refused rather than guessed.
  */
 export function plainAmount(text: string) {
-  const latin = text
-    .trim()
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-    .replace(/٫/g, '.')
-    .replace(/٬/g, ',');
+  const latin = latinDigits(text);
   return /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(latin) ? latin.replace(/,/g, '') : latin;
 }
 

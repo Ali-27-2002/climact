@@ -76,7 +76,7 @@ Approved by the owner on 22 December 2026.
 | Step | Work | Proven by | State |
 |---|---|---|---|
 | 1 | Projects and their teams | PRJ-1, PRJ-2, project status of PRJ-7 | Built and tested on PGlite. Applied to `climact-dev` on 22 December 2026. Open there: creating a project, and a second person on a team |
-| 2 | Sites on a map or from GeoJSON | PRJ-3 | Not started |
+| 2 | Sites on a map or from GeoJSON | PRJ-3 | Built and tested on PGlite. Not yet applied to `climact-dev` |
 | 3 | Activities and tasks | PRJ-4, rest of PRJ-7 | Not started |
 | 4 | Documents | PRJ-6 | Not started |
 | 5 | Overview page and overdue work | PRJ-8, PRJ-5 | Not started |
@@ -88,4 +88,12 @@ Approved by the owner on 22 December 2026.
 - Whoever creates a project is not put on its team automatically. They manage it as owner or admin.
 - A project manager who is only a guest of the organization can change roles and remove people, but cannot add anyone, because guests may not see the member list.
 - The rule that nobody approves data they entered is on for every project and cannot be switched off. Module 3 decides who may relax it.
+**Decided in step 2:**
+
+- A site is one point or one area; a file with several shapes is refused with that reason. Importing many sites at once can follow if a pilot needs it.
+- Managers and MEAL officers edit sites. Collectors see all of them. Viewers do not see restricted ones at all.
+- Sites are archived, not deleted.
+- The change log says that a site was moved, by whom and when, but never the coordinates.
+- The base map comes from OpenFreeMap; see [architecture](03-architecture.md), section 9.
+
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

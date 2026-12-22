@@ -71,6 +71,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
     if (field === 'status' && inProject) return projectStatuses(text as ProjectStatus);
     if (field === 'role') return roles(text as Role);
     if (field === 'status') return t(`statuses.${text as 'active' | 'suspended'}`);
+    if (field === 'location_sensitivity') return t(value === 'restricted' ? 'yes' : 'no');
     if (field === 'kind') return kindNames(text as (typeof kinds)[number]);
     if (field === 'country_code') return countryName(text, locale);
     return text;
@@ -82,12 +83,17 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
       <p className="mt-3 leading-relaxed text-muted">{t('text')}</p>
       {entries.length === 0 && <p className="mt-8">{t('none')}</p>}
       <ol className="mt-8 grid gap-4">
-        {entries.map(({ id, event, person, project, email, role, changes, actor_id, created_at }) => (
+        {entries.map(({ id, event, person, project, site, email, role, changes, actor_id, created_at }) => (
           <li key={id} className="rounded-lg border border-line bg-surface p-5 leading-relaxed">
             <p className="font-semibold">{t(`events.${event}`)}</p>
             {project && (
               <p className="wrap-anywhere">
                 <bdi>{projectNames.get(project) ?? t('deletedProject')}</bdi>
+              </p>
+            )}
+            {site && (
+              <p className="wrap-anywhere">
+                <bdi>{site}</bdi>
               </p>
             )}
             {person && (project || person !== actor_id) && <p>{personName(person)}</p>}

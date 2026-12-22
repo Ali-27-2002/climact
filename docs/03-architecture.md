@@ -160,13 +160,21 @@ Location and respondent data follow the same rules plus those in the PRD (restri
 
 - Layout uses logical directions (start/end) only; a unit test rejects left/right.
 - Fonts are bundled and cover Arabic, Kurdish and Latin.
-- MapLibre on the web needs its right-to-left text plugin, otherwise Arabic labels appear disconnected.
+- MapLibre joins and orders Arabic letters itself since version 6; the former plugin is not needed.
 - Charts keep time running left to right; labels and legends are mirrored. To be confirmed with pilot users.
 - PDF is printed by Chromium in the worker, since JavaScript PDF libraries are unreliable with Arabic shaping. Word files set right-to-left at paragraph and table level.
 
 ## 9. Maps
 
-Base map: an OpenStreetMap extract as a single PMTiles file on our own storage, with the required credit. No per-view fee, works in offline packs, and we control how it looks. Boundaries come from the climate reference tables and always show source and version.
+Base map: the public OpenFreeMap service, chosen by the owner on 22 December 2026. It is free for commercial use, needs no key, and shows street detail with Arabic names. The credit line is shown on the map.
+
+What this choice means:
+
+- **Privacy.** The service sees which part of the map a reader has open, and its error logs may hold an address for up to 7 days. It never receives a site's name, code or marker. For restricted sites this still says that someone looks at that place.
+- **No guarantee.** It may stop at any time. Then the page shows a plain map, and sites can still be added by coordinates or file; a browser test covers this.
+- **Way back.** The address is in one place, `src/lib/base-map.ts`. The alternative is a file on our own storage: measured on 22 December 2026, Iraq takes 29 MB with towns and main roads (zoom 11) and 131 MB with small streets (zoom 13). To be decided again before the first pilot, and needed anyway for offline maps on the phone.
+
+Boundaries come from the climate reference tables and always show source and version.
 
 ## 10. Operations
 

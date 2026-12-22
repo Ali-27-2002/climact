@@ -1,27 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { createOrganization, type Locale, messages, register, sql } from './helpers';
+import { createOrganization, createProject, joinOrganization, messages, projectUrl, register } from './helpers';
 
 const field = (page: Page, name: string) => page.locator(`#${name}`);
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
-const projectUrl = /\/projects\/[0-9a-f-]{36}$/;
-
-async function createProject(page: Page, slug: string, code: string, name: string, locale: Locale = 'ar') {
-  await page.goto(`/${locale}/o/${slug}/projects/new`);
-  await field(page, 'code').fill(code);
-  await field(page, 'name').fill(name);
-  await page.getByRole('button', { name: messages[locale].projects.create.submit }).click();
-  await expect(page).toHaveURL(projectUrl);
-  await expect(title(page)).toHaveText(name);
-  return new URL(page.url()).pathname;
-}
-const join = (page: Page, slug: string, email: string, role = 'member') =>
-  sql(
-    page,
-    `insert into public.organization_members (organization_id, user_id, role)
-     select o.id, u.id, $3::public.org_role from public.organizations o, auth.users u where o.slug = $1 and u.email = $2`,
-    [slug, email, role],
-  );
 
 for (const locale of ['ar', 'en'] as const) {
   const t = messages[locale].projects;
@@ -108,7 +90,7 @@ test('only people on the project open it, and each role does no more than it may
 
   const member = await (await browser.newContext()).newPage();
   const { email } = await register(member);
-  await join(page, slug, email);
+  await joinOrganization(page, slug, email);
   await member.goto(`/ar/o/${slug}/projects`);
   await expect(member.getByText(t.noneForYou)).toBeVisible();
   await expect(member.getByRole('link', { name: t.create.title })).toHaveCount(0);
@@ -195,7 +177,7 @@ test('a code is used once, a guest manager works without the member list, and le
 
   const guest = await (await browser.newContext()).newPage();
   const { email } = await register(guest);
-  await join(page, slug, email, 'guest');
+  await joinOrganization(page, slug, email, 'guest');
   await page.goto(path);
   await page.locator('#team-person').selectOption({ label: `سارة أحمد · ${email}` });
   await page.locator('#team-role').selectOption('manager');

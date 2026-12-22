@@ -51,3 +51,21 @@ export async function createOrganization(page: Page, name: string, locale: Local
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   return new URL(page.url()).pathname.split('/')[3]!;
 }
+export const projectUrl = /\/projects\/[0-9a-f-]{36}$/;
+/** Returns the path of the new project. */
+export async function createProject(page: Page, slug: string, code: string, name: string, locale: Locale = 'ar') {
+  await page.goto(`/${locale}/o/${slug}/projects/new`);
+  await page.locator('#code').fill(code);
+  await page.locator('#name').fill(name);
+  await page.getByRole('button', { name: messages[locale].projects.create.submit }).click();
+  await expect(page).toHaveURL(projectUrl);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+  return new URL(page.url()).pathname;
+}
+export const joinOrganization = (page: Page, slug: string, email: string, role = 'member') =>
+  sql(
+    page,
+    `insert into public.organization_members (organization_id, user_id, role)
+     select o.id, u.id, $3::public.org_role from public.organizations o, auth.users u where o.slug = $1 and u.email = $2`,
+    [slug, email, role],
+  );

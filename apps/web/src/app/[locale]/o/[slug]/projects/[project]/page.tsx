@@ -42,6 +42,7 @@ export default async function ProjectPage({ params }: Props) {
   if (error) throw new Error(`project team could not be read: ${error.code}`);
 
   const t = await getTranslations('projects');
+  const s = await getTranslations('sites');
   const format = await getFormatter();
   const names = new Map(profiles.data!.map((p) => [p.id as string, p.full_name as string]));
   const addresses = new Map((emails.data as { user_id: string; email: string }[]).map((e) => [e.user_id, e.email]));
@@ -98,6 +99,14 @@ export default async function ProjectPage({ params }: Props) {
           {t('edit.title')}
         </Link>
       )}
+
+      <section className="mt-12 border-t border-line pt-8">
+        <h2 className="text-xl font-semibold">{s('title')}</h2>
+        <p className="mt-3 leading-relaxed text-muted">{s('text')}</p>
+        <Link href={`/o/${slug}/projects/${project.id}/sites`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
+          {s('open')}
+        </Link>
+      </section>
 
       <section className="mt-12 border-t border-line pt-8">
         <h2 className="text-xl font-semibold">{t('team.title')}</h2>

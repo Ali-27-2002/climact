@@ -134,6 +134,35 @@ select test.eq('a status change is in the log', 'ownerA', $q$ select count(*) fr
 insert into public.sites (organization_id, project_id, code, name, geom, location_sensitivity) values
   (test.org('a'), test.proj('p1'), 'S1', 'Open site', extensions.st_geomfromtext('POINT(44.4 33.3)', 4326), 'normal'),
   (test.org('a'), test.proj('p1'), 'S2', 'Hidden site', extensions.st_geomfromtext('POINT(47.8 30.5)', 4326), 'restricted');
+-- sites
+create function test.site(p_code text, p_geojson text, p_level text default 'normal') returns text language sql as $f$
+  select format($q$ with i as (insert into public.sites (organization_id, project_id, code, name, geom, location_sensitivity, created_by)
+    values (test.org('a'), test.proj('p1'), %L, 'Site', %L, %L, auth.uid()) returning id) select count(*) from i $q$, p_code, p_geojson, p_level) $f$;
+select test.eq('MEAL officer adds a restricted site from GeoJSON', 'mealA', test.site('S3', '{"type":"Point","coordinates":[44.1,33.1]}', 'restricted'), '1');
+select test.eq('manager adds an area', 'managerA', test.site('S4', '{"type":"Polygon","coordinates":[[[44,33],[45,33],[45,34],[44,33]]]}'), '1');
+select test.check('GeoJSON is stored as WGS 84', (select count(*) = 4 from public.sites where extensions.st_srid(geom) = 4326));
+select test.eq('coordinates come back as GeoJSON', 'mealA', $q$ select to_jsonb(s) -> 'geom' ->> 'coordinates' from public.sites s where code = 'S3' $q$, '[44.1, 33.1]');
+select test.eq('collector sees restricted sites', 'collectorA', 'select count(*) from public.sites', '4');
+select test.eq('viewer does not', 'viewerA', $q$ select string_agg(code, ',' order by code) from public.sites $q$, 'S1,S4');
+select test.denied(who || ' cannot add a site', who, test.site('S9', '{"type":"Point","coordinates":[44,33]}')) from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) who;
+select test.eq(who || ' cannot change a site', who, $q$ with u as (update public.sites set location_sensitivity = 'normal' returning 1) select count(*) from u $q$, '0') from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) who;
+select test.denied('a site cannot be deleted', 'ownerA', $q$ delete from public.sites $q$);
+select test.denied('a site code is used once in a project', 'managerA', test.site('S1', '{"type":"Point","coordinates":[44,33]}'), '23505');
+select test.check('refused: ' || c, test.run_as('managerA', test.site('S9', g)) like 'ERROR 23514%' || c || '%', test.run_as('managerA', test.site('S9', g)))
+  from (values
+    ('sites_geom_type', '{"type":"LineString","coordinates":[[44,33],[45,34]]}'),
+    ('sites_geom_type', '{"type":"Polygon","coordinates":[]}'),
+    ('sites_geom_valid', '{"type":"Polygon","coordinates":[[[44,33],[45,34],[45,33],[44,34],[44,33]]]}'),
+    ('sites_geom_range', '{"type":"Point","coordinates":[33,144]}')) v(c, g);
+select test.denied('refused: too many corners', 'managerA', $q$ insert into public.sites (organization_id, project_id, code, name, geom, created_by) values (test.org('a'), test.proj('p1'), 'S9', 'Big', extensions.st_buffer(extensions.st_setsrid(extensions.st_makepoint(44, 33), 4326), 1, 1500), auth.uid()) $q$, '23514');
+select test.check('heights are refused', test.run_as('managerA', test.site('S9', '{"type":"Point","coordinates":[44,33,100]}')) like 'ERROR%');
+update public.sites set name = 'Renamed' where code = 'S4';
+select test.check('renaming is not moving', (select location_changed_at = created_at from public.sites where code = 'S4'));
+select pg_sleep(0.01);
+update public.sites set geom = extensions.st_setsrid(extensions.st_makepoint(44.2, 33.2), 4326) where code = 'S4';
+select test.check('moving is noted', (select location_changed_at > created_at from public.sites where code = 'S4'));
+select test.check('the log holds no coordinates', (select count(*) >= 6 and bool_and(coalesce(old_data ->> 'geom', '[redacted]') = '[redacted]' and coalesce(new_data ->> 'geom', '[redacted]') = '[redacted]') from public.audit_log where table_name = 'sites'));
+delete from public.sites where code in ('S3', 'S4');
 insert into public.activities (organization_id, project_id, name) values (test.org('a'), test.proj('p1'), 'Planting');
 insert into public.tasks (organization_id, project_id, title, assignee_id)
   values (test.org('a'), test.proj('p1'), 'Visit S1', test.id('collectorA'));
@@ -335,10 +364,10 @@ select test.sweep();
 select test.eq('B sees no foreign profiles', 'ownerB', 'select count(*) from public.profiles', '1');
 select test.eq('guest sees teammates only', 'viewerA', 'select count(*) from public.profiles', '4');
 select test.raises('cross-tenant reference impossible even for the server',
-  $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('p1'), 'X', 'X', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$, '23503');
+  $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('p1'), 'X', 'XX', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$, '23503');
 select test.raises('cross-project reference impossible even for the server',
   $q$ insert into public.tasks (organization_id, project_id, site_id, title) select test.org('a'), test.proj('p2'), id, 'X' from public.sites limit 1 $q$, '23503');
-select test.denied('A manager cannot write into B', 'managerA', $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('pb'), 'X', 'X', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$);
+select test.denied('A manager cannot write into B', 'managerA', $q$ insert into public.sites (organization_id, project_id, code, name, geom) values (test.org('b'), test.proj('pb'), 'X', 'XX', extensions.st_geomfromtext('POINT(1 1)', 4326)) $q$);
 select test.denied('a row cannot be moved to another tenant', 'ownerA', $q$ update public.sites set organization_id = test.org('b') $q$);
 
 -- ---------------------------------------------------------------- suspension, MFA, jobs, deletion
@@ -357,7 +386,7 @@ select count(*) from private.claim_job(array['demo']);
 select test.check('job lost on its last attempt is marked dead', (select status = 'dead' from private.jobs));
 
 update public.sites set geom = extensions.st_geomfromtext('POINT(44.5 33.3)', 4326) where code = 'S1';
-update public.sites set name_ar = 'x' where code = 'S1';
+update public.sites set name_ar = 'موقع' where code = 'S1';
 select test.check('moving a site versions its area, renaming does not', (select count(*) = 2 from climate.areas where name = 'Open site'));
 delete from public.project_members where user_id = test.id('collectorA');
 select test.eq('removal from project takes effect at once', 'collectorA', 'select count(*) from public.submissions', '0');

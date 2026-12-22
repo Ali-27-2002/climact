@@ -91,7 +91,7 @@
     },
     "account": {
       "title": "Your account",
-      "next": "Project sites, tasks and field data are in development.",
+      "next": "Project tasks, documents and field data are in development.",
       "signOut": "Sign out",
       "changePassword": "Change password"
     }
@@ -320,9 +320,88 @@
       "removeConfirm": "Yes, remove from the team"
     }
   },
+  "sites": {
+    "title": "Project sites",
+    "text": "The places where the project works: a village, a well, a field or a district.",
+    "open": "Show sites on a map",
+    "none": "There are no sites yet.",
+    "optional": "optional",
+    "saved": "Changes saved.",
+    "archived": "Archived sites ({count})",
+    "create": {
+      "title": "New site",
+      "submit": "Add site"
+    },
+    "edit": {
+      "title": "Edit site",
+      "link": "Edit",
+      "submit": "Save changes"
+    },
+    "fields": {
+      "code": "Site code",
+      "name": "Site name",
+      "name_ar": "Name in Arabic"
+    },
+    "invalid": {
+      "code": "Enter a code of 1 to 40 characters, such as S-01.",
+      "name": "Enter a name of 2 to 300 characters.",
+      "name_ar": "Enter a name of 2 to 300 characters, or leave the field empty."
+    },
+    "problems": {
+      "denied": "You do not have permission for this change. Nothing was saved.",
+      "unavailable": "The request could not be completed right now. Please try again shortly.",
+      "codeTaken": "Another site in the project has this code. Choose a different one."
+    },
+    "place": "Place",
+    "modes": {
+      "point": "Point",
+      "area": "Area",
+      "file": "GeoJSON file"
+    },
+    "help": {
+      "point": "Press on the map, or type the coordinates in decimal degrees.",
+      "area": "Press on the map at each corner in order. The area closes by itself. You can also type the corners instead.",
+      "file": "Choose a file with one point or one area. Mapping programs such as QGIS export it."
+    },
+    "latitude": "Latitude (such as 33.3152)",
+    "longitude": "Longitude (such as 44.3661)",
+    "addCorner": "Add this corner",
+    "undo": "Remove last corner",
+    "clear": "Clear all corners",
+    "corners": "Corners: {count}",
+    "file": "File",
+    "kinds": {
+      "Point": "Point",
+      "Polygon": "Area",
+      "MultiPolygon": "Area in several parts"
+    },
+    "shapes": {
+      "missing": "Set the place: a point, or an area with at least three corners.",
+      "notGeoJson": "This is not a valid GeoJSON file.",
+      "several": "The file holds more than one shape. Save each site in a file of its own.",
+      "kind": "The shape is a line or another kind. A site is a point or an area.",
+      "system": "The file uses another coordinate system. Export it as WGS 84 (EPSG:4326).",
+      "numbers": "Some coordinates are missing or are not numbers.",
+      "range": "The coordinates are outside the earth’s limits. Longitude and latitude may be swapped, or the file uses another coordinate system.",
+      "ring": "The outline is not closed, or has fewer than three corners.",
+      "crosses": "The outline crosses itself. Set the corners in order around the place.",
+      "tooLarge": "The shape is too large. The limit is 5000 corners. Simplify it and try again."
+    },
+    "restricted": "Restricted site",
+    "restrictedHelp": "Hidden from people with the role “Viewer”, such as a funder’s representative. Choose this if publishing the place could endanger anyone.",
+    "archive": "Archive site",
+    "archiveText": "When work here has ended, archiving takes the site off the map and keeps its data. You can restore it at any time.",
+    "restore": "Restore site",
+    "restoreText": "This site is archived and not shown on the map.",
+    "map": {
+      "label": "Map of sites",
+      "plain": "The base map is not available right now. You can still type coordinates or choose a file.",
+      "failed": "This browser cannot show the map. You can still type coordinates or choose a file."
+    }
+  },
   "audit": {
     "title": "Change log",
-    "text": "Every change to the organization’s settings, members, invitations and projects is recorded here automatically. Nobody can edit or delete the log from the site. Times are Baghdad time.",
+    "text": "Every change to the organization’s settings, members, invitations, projects and their sites is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times are Baghdad time.",
     "none": "There are no older changes.",
     "by": "By",
     "system": "System",
@@ -350,6 +429,11 @@
       "teamAdded": "Person added to a project",
       "teamChanged": "Project role changed",
       "teamRemoved": "Person removed from a project",
+      "siteCreated": "Site added",
+      "siteChanged": "Site details changed",
+      "siteMoved": "Site moved on the map",
+      "siteArchived": "Site archived",
+      "siteRestored": "Site restored from the archive",
       "other": "Other change"
     },
     "statuses": {
@@ -369,12 +453,13 @@
       "ai_enabled": "Artificial intelligence",
       "status": "Status",
       "role": "Role",
-      "code": "Project code",
+      "code": "Code",
       "start_date": "Start date",
       "end_date": "End date",
       "funder": "Funder",
       "budget_amount": "Budget",
-      "budget_currency": "Currency"
+      "budget_currency": "Currency",
+      "location_sensitivity": "Restricted site"
     },
     "deletedProject": "Deleted project"
   }

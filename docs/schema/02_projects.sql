@@ -1,27 +1,5 @@
--- CLIMACT schema design · 02 Projects: sites, work plan, tasks, documents, background jobs
--- Status: DESIGN DRAFT (rest of Module 2). Projects and their teams are already a migration.
-
-create table public.sites (
-  id                   uuid primary key default gen_random_uuid(),
-  organization_id      uuid not null,
-  project_id           uuid not null,
-  code                 text not null,
-  name                 text not null,
-  name_ar              text,
-  geom                 extensions.geometry(Geometry, 4326) not null,
-  location_sensitivity text not null default 'normal' check (location_sensitivity in ('normal', 'restricted')),
-  archived_at          timestamptz,
-  created_by           uuid references auth.users (id) on delete set null,
-  created_at           timestamptz not null default now(),
-  updated_at           timestamptz not null default now(),
-  unique (project_id, id),
-  unique (project_id, code),
-  foreign key (organization_id, project_id) references public.projects (organization_id, id) on delete cascade,
-  check (extensions.st_geometrytype(geom) in ('ST_Point', 'ST_Polygon', 'ST_MultiPolygon')),
-  check (extensions.st_isvalid(geom))
-);
-create index on public.sites using gist (geom);
-create index on public.sites (organization_id);
+-- CLIMACT schema design · 02 Projects: work plan, tasks, documents, background jobs
+-- Status: DESIGN DRAFT (rest of Module 2). Projects, their teams and sites are already migrations.
 
 create table public.activities (
   id              uuid primary key default gen_random_uuid(),
@@ -143,28 +121,12 @@ grant execute on function private.claim_job(text[], interval), private.finish_jo
 
 -- ---------------------------------------------------------------- triggers
 
-create trigger touch before update on public.sites      for each row execute function private.touch_updated_at();
 create trigger touch before update on public.activities for each row execute function private.touch_updated_at();
 create trigger touch before update on public.tasks      for each row execute function private.touch_updated_at();
-create trigger audit after insert or update or delete on public.sites
-  for each row execute function private.audit_row('geom');
-
 -- ---------------------------------------------------------------- row level security
 
-alter table public.sites           enable row level security;
 alter table public.activities      enable row level security;
 alter table public.tasks           enable row level security;
-
--- Restricted locations are hidden from viewers (donors, partners).
-create policy select_site on public.sites for select to authenticated
-  using (project_id in (select private.project_ids_with('project.read'))
-         and (location_sensitivity = 'normal'
-              or project_id in (select private.project_ids_with('submission.create'))));
-create policy insert_site on public.sites for insert to authenticated
-  with check (project_id in (select private.project_ids_with('site.write')));
-create policy update_site on public.sites for update to authenticated
-  using (project_id in (select private.project_ids_with('site.write')))
-  with check (project_id in (select private.project_ids_with('site.write')));
 
 create policy select_activity on public.activities for select to authenticated
   using (project_id in (select private.project_ids_with('project.read')));
@@ -199,8 +161,7 @@ language sql security invoker set search_path = '' as $$ select private.set_task
 -- ---------------------------------------------------------------- grants
 -- organization_id / project_id / id are never updatable: a row cannot move between tenants.
 
-grant select, insert on public.sites, public.documents to authenticated;
-grant update (code, name, name_ar, geom, location_sensitivity, archived_at) on public.sites to authenticated;
+grant select, insert on public.documents to authenticated;
 grant select, insert, delete on public.activities, public.tasks to authenticated;
 grant update (name, name_ar, start_date, end_date, status, responsible_id, completion) on public.activities to authenticated;
 grant update (activity_id, site_id, title, description, assignee_id, due_date, priority, status) on public.tasks to authenticated;

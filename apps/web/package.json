@@ -17,6 +17,7 @@
     "@fontsource/ibm-plex-sans-arabic": "5.3.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
+    "maplibre-gl": "6.23.1",
     "next": "16.5.3",
     "next-intl": "4.17.4",
     "react": "19.3.1",
