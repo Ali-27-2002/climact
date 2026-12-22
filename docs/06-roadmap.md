@@ -127,7 +127,7 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 
 | Step | Work | Proven by | State |
 |---|---|---|---|
-| 1 | Building, trying and publishing forms | FLD-1, FLD-2, marking of FLD-4 | Built and tested on PGlite. Not yet applied to `climact-dev` |
+| 1 | Building, trying and publishing forms | FLD-1, FLD-2, marking of FLD-4 | Live on staging, tried there on 22 December 2026 with a trial form (archived). Tried only by the owner: **open** are a second person editing the same draft and a collector opening a published form |
 | 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | |
 | 3 | Review: approve, return, reject | FLD-3 | |
 | 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | |
