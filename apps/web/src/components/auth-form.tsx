@@ -17,9 +17,11 @@ type Props = {
   /** Choosing a password (shows the rule) or typing an existing one. */
   newPassword?: boolean;
   sent?: string;
+  /** Page to open afterwards. */
+  next?: string;
 };
 
-export function AuthForm({ action, fields, submit, newPassword = false, sent }: Props) {
+export function AuthForm({ action, fields, submit, newPassword = false, sent, next }: Props) {
   const t = useTranslations('auth');
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, { status: 'idle' });
@@ -35,6 +37,7 @@ export function AuthForm({ action, fields, submit, newPassword = false, sent }: 
   return (
     <form action={formAction} noValidate className="mt-8 grid gap-5">
       <input type="hidden" name="locale" value={locale} />
+      {next && <input type="hidden" name="next" value={next} />}
       {state.problem && (
         <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
           {t(`problems.${state.problem}`)}

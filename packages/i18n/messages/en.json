@@ -91,7 +91,7 @@
     },
     "account": {
       "title": "Your account",
-      "next": "Inviting members is in development.",
+      "next": "Projects and field data are in development.",
       "signOut": "Sign out",
       "changePassword": "Change password"
     }
@@ -174,6 +174,62 @@
         "needTwoStep": "Set up two-step sign-in on your own account first, so that you do not lock yourself out.",
         "unavailable": "This could not be completed right now. Please try again shortly."
       }
+    }
+  },
+  "members": {
+    "title": "Members",
+    "noName": "No name",
+    "you": "you",
+    "suspended": "Suspended",
+    "email": "The person’s email",
+    "role": "Role",
+    "roleOf": "Role of {name}",
+    "saveRole": "Save role",
+    "suspend": "Suspend",
+    "activate": "Reactivate",
+    "remove": "Remove",
+    "removeText": "They lose access at once. Data they entered is kept.",
+    "removeConfirm": "Yes, remove them",
+    "leave": "Leave organization",
+    "leaveText": "You lose access at once, and can only return with a new invitation.",
+    "leaveConfirm": "Yes, leave",
+    "rolesTitle": "What can each role do?",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Administrator",
+      "member": "Member",
+      "guest": "Guest"
+    },
+    "rolesText": {
+      "owner": "Everything, including appointing and removing owners.",
+      "admin": "Manages settings, people and projects, but cannot change owners.",
+      "member": "Sees colleagues, and works in the projects they are added to.",
+      "guest": "Sees only the projects they are added to, and not the list of members."
+    },
+    "inviteTitle": "Invite someone",
+    "inviteText": "The site creates a link that you send to the person. It works once, for 7 days, and only with this email.",
+    "createLink": "Create invitation link",
+    "linkReady": "The link for <email></email> is ready. Copy it now, it will not be shown again.",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "open": "Invitations not yet accepted",
+    "validUntil": "Valid until {date}",
+    "expired": "Expired on {date}",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke the invitation of {email}",
+    "invitation": "Invitation to an organization",
+    "signInFirst": "You are invited to join an organization on CLIMACT. Sign in or create an account with the email address that was invited.",
+    "newAccount": "Create an account",
+    "haveAccount": "I have an account",
+    "signedInAs": "You are signed in as <email></email>.",
+    "invitedTo": "You are invited to <organization></organization> as <role></role>.",
+    "join": "Join",
+    "problems": {
+      "email": "Enter a valid address, such as name@example.com",
+      "denied": "You do not have permission for this change. Nothing was saved.",
+      "lastOwner": "An organization needs at least one owner. Appoint another owner first.",
+      "invitation": "This invitation does not work: it may have been used, revoked or expired, or was sent to a different address. Ask the organization for a new one.",
+      "unavailable": "This could not be completed right now. Please try again shortly."
     }
   }
 }

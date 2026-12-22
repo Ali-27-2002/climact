@@ -50,8 +50,8 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 | 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Applied to `climact-dev`; a two-organization check passed there. The full sweep runs on PGlite only |
 | 4 | Web shell: Arabic and English, right-to-left, light and dark | `npm run test:e2e` | Done; menus grow with each module |
 | 5 | Sign-up, sign-in, reset, authenticator app | ORG-1 | Sign-up, sign-in, reset: built, tested against a stand-in. A real sign-up, email confirmation and sign-in worked on `climact-dev` on 22 December 2026. Two-step sign-in: built, tested against the stand-in. Open on the real project: an email link that opens the site itself, a password reset, an authenticator app on a real phone |
-| 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | Built and tested on PGlite, including the rule that demands two-step sign-in. Open: creating an organization on the real project |
-| 7 | Invitations and members | ORG-3, ORG-4 | |
+| 6 | Organizations, switching, settings | ORG-2, ORG-5, ORG-7 | Built and tested on PGlite, including the rule that demands two-step sign-in. An organization was created on `climact-dev` on 22 December 2026 |
+| 7 | Invitations and members | ORG-3, ORG-4 | Built and tested on PGlite with an invitation link that the inviter sends. Open: sending it by email from the site, and a second person joining on the real project |
 | 8 | Audit log page | ORG-6 | |
 | 9 | Error tracking, structured logs, staging | A deliberate error shows up with its request id | |
 
@@ -64,7 +64,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 | Item | When | Note |
 |---|---|---|
 | `supabase login` on this computer | When convenient | Until then, migrations are pasted into the SQL editor and recorded in `supabase_migrations` |
-| Domain name and sender address for email | Before inviting anyone else (step 7) | Until then, Supabase's built-in email reaches only members of the Supabase organization, a few messages an hour |
+| Domain name and sender address for email | Before anyone outside the Supabase organization signs up | Until then, Supabase's built-in email reaches only members of the Supabase organization, a few messages an hour |
 | Vercel account | Step 9 | |
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

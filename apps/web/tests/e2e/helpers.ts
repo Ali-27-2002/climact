@@ -42,3 +42,12 @@ export async function sql(page: Page, query: string, params: string[]) {
   const reply = await page.request.post('http://localhost:3199/_sql', { data: { query, params } });
   expect(reply.ok(), await reply.text()).toBe(true);
 }
+export async function createOrganization(page: Page, name: string, locale: Locale = 'ar') {
+  const t = messages[locale].organizations;
+  await page.goto(`/${locale}/organizations/new`);
+  await page.getByLabel(t.fields.name, { exact: true }).fill(name);
+  await page.getByRole('button', { name: t.create.submit }).click();
+  await expect(page).toHaveURL(new RegExp(`/${locale}/o/[a-z0-9-]+$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+  return new URL(page.url()).pathname.split('/')[3]!;
+}

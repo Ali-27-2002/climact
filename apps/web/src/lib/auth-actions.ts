@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { redirect } from 'next/navigation';
 import type { z } from 'zod';
 import { routing } from '@/i18n/routing';
-import { type Field, forms, type FormState, problemOf, revealsAccount } from './auth-rules';
+import { type Field, forms, type FormState, problemOf, revealsAccount, safeNext } from './auth-rules';
 import { env } from './env';
 import { supabaseServer } from './supabase';
 
@@ -13,8 +13,8 @@ const localeOf = (form: FormData) => {
   return hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
 };
 
-const emailLink = (locale: string, page: string) =>
-  `${env().SITE_URL}/auth/callback?next=${encodeURIComponent(`/${locale}/${page}`)}`;
+const emailLink = (next: string) => `${env().SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`;
+const nextOf = (form: FormData) => safeNext(form.get('next'), `/${localeOf(form)}/account`);
 
 function read<T extends z.ZodType>(schema: T, form: FormData): { data: z.infer<T> } | { state: FormState } {
   const input = Object.fromEntries(form);
@@ -42,7 +42,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return failed('sign_in', error, form);
-  redirect(`/${localeOf(form)}/account`);
+  redirect(nextOf(form));
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
@@ -53,7 +53,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signUp({
     ...credentials,
-    options: { data: { full_name: fullName, locale }, emailRedirectTo: emailLink(locale, 'account') },
+    options: { data: { full_name: fullName, locale }, emailRedirectTo: emailLink(nextOf(form)) },
   });
   if (error && !revealsAccount(error)) return failed('sign_up', error, form);
   return { status: 'sent' };
@@ -64,7 +64,7 @@ export async function requestReset(_: FormState, form: FormData): Promise<FormSt
   if ('state' in input) return input.state;
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.resetPasswordForEmail(input.data.email, {
-    redirectTo: emailLink(localeOf(form), 'reset-password'),
+    redirectTo: emailLink(`/${localeOf(form)}/reset-password`),
   });
   if (error && !revealsAccount(error)) return failed('request_reset', error, form);
   return { status: 'sent' };

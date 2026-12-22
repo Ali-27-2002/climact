@@ -1,19 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { type Locale, messages, register, sql } from './helpers';
+import { createOrganization as create, messages, register, sql } from './helpers';
 
 const main = (page: Page) => page.locator('main');
-const slugOf = (page: Page) => new URL(page.url()).pathname.split('/')[3]!;
-
-async function create(page: Page, name: string, locale: Locale = 'ar') {
-  const t = messages[locale].organizations;
-  await page.goto(`/${locale}/organizations/new`);
-  await page.getByLabel(t.fields.name, { exact: true }).fill(name);
-  await page.getByRole('button', { name: t.create.submit }).click();
-  await expect(page).toHaveURL(new RegExp(`/${locale}/o/[a-z0-9-]+$`));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-  return slugOf(page);
-}
 
 for (const locale of ['ar', 'en'] as const) {
   const t = messages[locale].organizations;

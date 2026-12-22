@@ -33,7 +33,9 @@ it('explains a failure without guessing', () => {
 
 it('follows only links to its own pages', () => {
   expect(safeNext('/en/reset-password')).toBe('/en/reset-password');
-  for (const bad of [null, '//evil.test', 'https://evil.test/ar/account', '/ar/account/../..', '/fr/account', '/ar/account\n'])
+  expect(safeNext(`/ar/invite/${'a-_1'.repeat(10)}abc`)).toContain('/invite/');
+  expect(safeNext(null, '/en/account')).toBe('/en/account');
+  for (const bad of [null, '/ar/invite/../../x', '//evil.test', 'https://evil.test/ar/account', '/ar/account/../..', '/fr/account', '/ar/account\n'])
     expect(safeNext(bad)).toBe('/ar/account');
 });
 

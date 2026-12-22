@@ -40,9 +40,9 @@ export function problemOf({ code, status }: AuthError): Problem {
 export const revealsAccount = ({ code }: AuthError) =>
   ['user_already_exists', 'email_exists', 'user_not_found', 'over_email_send_rate_limit'].includes(code ?? '');
 
-/** Only pages of this site may follow a link from an email. */
-export const safeNext = (next: string | null) =>
-  next && /^\/(ar|en)\/(account|reset-password)$/.test(next) ? next : '/ar/account';
+/** Where to go after signing in or following an email link. Only these pages of this site. */
+export const safeNext = (next: unknown, fallback = '/ar/account') =>
+  typeof next === 'string' && /^\/(ar|en)\/(account|reset-password|invite\/[\w-]{43})$/.test(next) ? next : fallback;
 
 /** Six digits, also as typed on an Arabic or Persian keyboard, or null. */
 export function readCode(typed: unknown) {

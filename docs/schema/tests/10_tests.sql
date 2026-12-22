@@ -245,7 +245,14 @@ insert into public.organization_invitations (organization_id, email, role, token
   values (test.org('a'), 'newbie@example.org', 'guest', encode(sha256('secret-token'), 'hex'));
 select test.denied('token hash is unreadable', 'ownerA', 'select token_hash from public.organization_invitations');
 select test.denied('invitation is bound to the invited address', 'ownerB', $q$ select public.accept_invitation('secret-token') $q$, '22023');
+select test.eq('invited person sees what it is for', 'newbie', $q$ select name || ' ' || role from public.invitation_preview('secret-token') $q$, 'Org A guest');
+select test.eq('nobody else does, not even the owner', 'ownerA', $q$ select count(*) from public.invitation_preview('secret-token') $q$, '0');
+select test.denied('anonymous cannot ask about invitations', null, $q$ select count(*) from public.invitation_preview('secret-token') $q$);
+select test.eq('managers see member addresses', 'adminA', $q$ select (count(*) >= 7)::text from public.org_member_emails(test.org('a')) $q$, 'true');
+select test.eq('members do not', 'memberA', $q$ select count(*) from public.org_member_emails(test.org('a')) $q$, '0');
+select test.eq('nor does another organization', 'ownerB', $q$ select count(*) from public.org_member_emails(test.org('a')) $q$, '0');
 select test.eq('invited person joins', 'newbie', $q$ select (public.accept_invitation('secret-token') = test.org('a'))::text $q$, 'true');
+select test.eq('a used invitation shows nothing', 'newbie', $q$ select count(*) from public.invitation_preview('secret-token') $q$, '0');
 select test.denied('token works once', 'newbie', $q$ select public.accept_invitation('secret-token') $q$, '22023');
 select test.eq('guest without a project sees no project', 'newbie', 'select count(*) from public.projects', '0');
 select test.eq('member without a role sees no project', 'memberA', 'select count(*) from public.projects', '0');

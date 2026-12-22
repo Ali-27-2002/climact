@@ -38,13 +38,13 @@ export async function currentUser() {
 }
 
 /** For pages behind sign-in. */
-export async function requireUser(locale: string, page: 'account' | 'reset-password' = 'account') {
+export async function requireUser(locale: string, page = 'account') {
   const current = await currentUser();
   if (!current) redirect(`/${locale}/sign-in`);
-  if (!current.secondStepDone) redirect(`/${locale}/two-step?next=/${locale}/${page}`);
+  if (!current.secondStepDone) redirect(`/${locale}/two-step?next=${encodeURIComponent(`/${locale}/${page}`)}`);
   return current;
 }
 
-export async function redirectIfSignedIn(locale: string) {
-  if (await currentUser()) redirect(`/${locale}/account`);
+export async function redirectIfSignedIn(next: string) {
+  if (await currentUser()) redirect(next);
 }

@@ -27,21 +27,24 @@ function toSql(method, path, query, body) {
     const args = Object.keys(body);
     return [`select to_jsonb(r) as row from public.${name}(${args.map((a, i) => `${word(a)} => $${i + 1}`)}) r`, Object.values(body)];
   }
-  const params = method === 'PATCH' ? [JSON.stringify(body)] : [];
+  const params = ['PATCH', 'POST'].includes(method) ? [JSON.stringify(body)] : [];
   const where = [];
   let order = '';
   for (const [key, value] of query) {
     if (key === 'select' || key === 'columns') continue;
     if (key === 'order') order = ` order by ${word(value.replace(/\.asc$/, ''))}`;
     else if (value.startsWith('eq.')) where.push(`${word(key)}::text = $${params.push(value.slice(3))}`);
+    else if (value === 'is.null') where.push(`${word(key)} is null`);
     else word(`${key}=${value}`);
   }
   const filter = where.length ? ` where ${where.join(' and ')}` : '';
-  const columns = query.get('select').split(',').map(word);
+  const columns = (query.get('select')?.split(',') ?? []).map(word);
   const row = `jsonb_build_object(${columns.map((c) => `'${c}', ${c}`)}) as row`;
   if (method === 'GET') return [`select ${row} from public.${name}${filter}${order}`, params];
-  if (method !== 'PATCH') word(`${method} ${name}`);
+  if (method === 'DELETE') return [`delete from public.${name}${filter} returning ${row}`, params];
   const set = Object.keys(body).map(word);
+  if (method === 'POST') return [`insert into public.${name} (${set}) select ${set} from jsonb_populate_record(null::public.${name}, $1::jsonb)`, params];
+  if (method !== 'PATCH') word(`${method} ${name}`);
   return [`update public.${name} set (${set}) = (select ${set.map((c) => `n.${c}`)} from jsonb_populate_record(null::public.${name}, $1::jsonb) n)${filter} returning ${row}`, params];
 }
 async function rest(req, url, body, { user, aal } = {}) {
@@ -198,7 +201,7 @@ createServer(async (req, res) => {
     try {
       return reply(200, await rest(req, url, body, session));
     } catch (e) {
-      if (!['42501', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
+      if (!['42501', '23514', '22023', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
       return reply(e.code === '42501' ? 403 : e.code === 'PGRST116' ? 406 : 400, { code: e.code, message: e.message, details: e.details ?? null, hint: null });
     }
   }

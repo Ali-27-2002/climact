@@ -12,5 +12,7 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, env().SITE_URL));
   }
-  return NextResponse.redirect(new URL(`${next.slice(0, 3)}/sign-in?link=invalid`, env().SITE_URL));
+  // The address may be confirmed all the same: signing in then leads on to the invitation.
+  const onward = next.includes('/invite/') ? `&next=${encodeURIComponent(next)}` : '';
+  return NextResponse.redirect(new URL(`${next.slice(0, 3)}/sign-in?link=invalid${onward}`, env().SITE_URL));
 }

@@ -14,8 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Second step of signing in. */
 export default async function TwoStepPage({ params, searchParams }: PageProps<'/[locale]/two-step'>) {
   const { locale } = await params;
-  const wanted = (await searchParams).next;
-  const next = safeNext(typeof wanted === 'string' ? wanted : `/${locale}/account`);
+  const next = safeNext((await searchParams).next, `/${locale}/account`);
   const current = await currentUser();
   if (!current) redirect(`/${locale}/sign-in`);
   if (current.secondStepDone) redirect(next);

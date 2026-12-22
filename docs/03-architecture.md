@@ -152,6 +152,8 @@ Location and respondent data follow the same rules plus those in the PRD (restri
 
 **Organizations.** The address names the organization (`/ar/o/<slug>`), so two tabs can show two organizations. Someone else's organization gives the same "not found" page as one that does not exist. Switching loads a fresh page, so nothing stays in the browser's memory. Pages ask `my_org_permissions` what to offer; the policies still decide.
 
+**Invitations.** The site makes a link and the inviter sends it, so inviting works before we have an email sender. The database keeps only a hash of the link, which is why it is shown once. It works for the invited address alone, and only after that address is confirmed. Opening it changes nothing, because mail scanners open links too; joining takes a press of the button. A new link for the same address replaces the open one. Only people who manage members see addresses; other members see names.
+
 ## 8. Arabic
 
 - Layout uses logical directions (start/end) only; a unit test rejects left/right.
