@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { routing } from '@/i18n/routing';
 import { type Field, forms, type FormState, problemOf, revealsAccount, safeNext } from './auth-rules';
 import { env } from './env';
+import { logFailure } from './log-failure';
 import { supabaseServer } from './supabase';
 
 const localeOf = (form: FormData) => {
@@ -32,7 +33,7 @@ const kept = (form: FormData) => ({
 
 function failed(step: string, error: { code?: string; status?: number }, form: FormData): FormState {
   const problem = problemOf(error);
-  if (problem === 'unavailable') console.error(JSON.stringify({ event: 'auth_failed', step, code: error.code, status: error.status }));
+  if (problem === 'unavailable') void logFailure('auth_failed', step, error);
   return { status: 'error', problem, values: kept(form) };
 }
 

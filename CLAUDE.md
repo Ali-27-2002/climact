@@ -19,6 +19,7 @@ Read before working on a feature: `docs/02-prd.md` (requirements and acceptance 
 - Schema changes only through a new file in `supabase/migrations/`. Files in `docs/schema/` are drafts of later modules and may still be edited.
 - The Supabase secret key is server-only, and each use is listed with its reason. Never take an organization id from the client on trust.
 - Keys and passwords never go into the repository or a chat.
+- Log through `src/lib/log.ts`. Error messages carry codes, never names, addresses or answers.
 - All text in `packages/i18n/messages`, in both languages. Layout uses start/end classes, never left/right.
 - A feature is done when its tests have run and passed. Say what was not tested.
 - Update the docs in the same change.

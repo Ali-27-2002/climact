@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { env } from './env';
+import { logFailure } from './log-failure';
 import { inviteSchema, memberChange, memberProblem, type MemberState } from './member-rules';
 import { loadOrganization } from './organizations';
 import { requireUser } from './supabase';
@@ -18,7 +19,7 @@ const refresh = () => revalidatePath('/[locale]/o/[slug]', 'layout');
 
 function failed(step: string, code: string): MemberState {
   const problem = memberProblem(code);
-  if (problem === 'unavailable') console.error(JSON.stringify({ event: 'members_failed', step, code }));
+  if (problem === 'unavailable') void logFailure('members_failed', step, { code });
   return { problem };
 }
 

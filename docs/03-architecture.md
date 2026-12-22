@@ -178,6 +178,10 @@ Base map: an OpenStreetMap extract as a single PMTiles file on our own storage, 
 | Backup | Point-in-time recovery ($100 a month for 7 days), plus a weekly encrypted copy with another provider, including files |
 | Known base cost | Supabase Pro from $25 a month plus recovery. Vercel, worker, email and monitoring are to be quoted at Module 1. [Pricing](https://supabase.com/pricing) |
 
+**Finding an error.** `proxy.ts` gives every page request an id and returns it as `x-request-id`. An unexpected error writes one JSON line with that id, the code the person sees on the error page, the route and the organization's address name. The code is the same for every occurrence of one fault, the id is different each time. Errors in the browser are sent to `/api/browser-error`, and forms that could not be completed are logged with their step. Email addresses, tokens and invitation links are cut out of our lines. Next.js also prints the original error, so messages we write ourselves carry codes, never values.
+
+The lines go to the host's log. Hosts keep logs for a limited time and send no alerts by themselves; a tracking service that does both is a later addition to `src/lib/log.ts`, once other people use the site.
+
 ## 11. Testing
 
 | Level | Covers | Tool |

@@ -117,6 +117,11 @@ createServer(async (req, res) => {
     const { affectedRows } = await db.query(body.query, body.params);
     return reply(affectedRows ? 200 : 400, { affectedRows });
   }
+  if (route === 'POST /_outage') {
+    users.get(body.email).outage = body.part;
+    return reply(200, {});
+  }
+  if (route === 'GET /auth/v1/health') return reply(200, {});
   if (route === 'GET /_mail') return reply(200, { link: mail.get(url.searchParams.get('email')) ?? null });
   if (route === 'POST /auth/v1/signup') {
     const known = users.get(body.email);
@@ -157,6 +162,8 @@ createServer(async (req, res) => {
   }
 
   const session = current(req);
+  if (session?.user.outage === 'auth' && url.pathname.startsWith('/auth/')) return fail(503, 'unavailable');
+  if (session?.user.outage === 'data' && url.pathname.startsWith('/rest/')) return reply(500, { code: 'XX000', message: 'deliberate', details: null, hint: null });
   if (route === 'GET /auth/v1/user') return session ? reply(200, view(session.user)) : fail(403, 'session_not_found');
   if (route === 'PUT /auth/v1/user') {
     if (!session) return fail(403, 'session_not_found');

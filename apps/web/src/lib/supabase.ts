@@ -1,4 +1,5 @@
 import { createServerClient, type CookieMethodsServer } from '@supabase/ssr';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { env } from './env';
@@ -30,7 +31,9 @@ export async function supabaseServer() {
 /** Asks the auth server, so a revoked session ends at once. "factor" is the person's authenticator app, if set up. */
 export async function currentUser() {
   const supabase = await supabaseServer();
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
+  // Unreachable is not the same as signed out.
+  if (isAuthRetryableFetchError(error)) throw new Error(`sign-in service did not answer: ${error.status}`);
   if (!data.user) return null;
   const factor = data.user.factors?.find(({ status }) => status === 'verified');
   const secondStepDone = !factor || (await supabase.auth.getClaims()).data?.claims.aal === 'aal2';

@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ZodError } from 'zod';
 import { routing } from '@/i18n/routing';
+import { logFailure } from './log-failure';
 import { createSchema, type OrganizationField, type OrganizationFormState, settingsSchema, slugFor } from './organization-rules';
 import { requireUser } from './supabase';
 
@@ -25,7 +26,7 @@ const invalid = (error: ZodError, form: FormData): OrganizationFormState => ({
 
 function failed(step: string, code: string, form: FormData): OrganizationFormState {
   if (code === '42501') return { status: 'error', problem: 'denied', values: typed(form) };
-  console.error(JSON.stringify({ event: 'organization_failed', step, code }));
+  void logFailure('organization_failed', step, { code });
   return { status: 'error', problem: 'unavailable', values: typed(form) };
 }
 

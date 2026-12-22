@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { problemOf, readCode, safeNext, type TwoStepState } from './auth-rules';
+import { logFailure } from './log-failure';
 import { currentUser, requireUser } from './supabase';
 
 const localeOf = (form: FormData) => {
@@ -14,7 +15,7 @@ const localeOf = (form: FormData) => {
 
 function failed(step: string, error: { code?: string; status?: number }, state: TwoStepState = {}): TwoStepState {
   const problem = problemOf(error);
-  if (problem === 'unavailable') console.error(JSON.stringify({ event: 'two_step_failed', step, code: error.code, status: error.status }));
+  if (problem === 'unavailable') void logFailure('two_step_failed', step, error);
   return { ...state, problem };
 }
 
@@ -81,7 +82,7 @@ export async function setTwoStepRule(_: RuleState, form: FormData): Promise<Rule
     .eq('slug', String(form.get('slug')))
     .select('id');
   if (error && error.code !== '42501') {
-    console.error(JSON.stringify({ event: 'organization_failed', step: 'two_step_rule', code: error.code }));
+    void logFailure('organization_failed', 'two_step_rule', error);
     return { problem: 'unavailable' };
   }
   if (error || !data.length) return { problem: 'denied' };
