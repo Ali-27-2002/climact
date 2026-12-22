@@ -231,5 +231,51 @@
       "invitation": "This invitation does not work: it may have been used, revoked or expired, or was sent to a different address. Ask the organization for a new one.",
       "unavailable": "This could not be completed right now. Please try again shortly."
     }
+  },
+  "audit": {
+    "title": "Change log",
+    "text": "Every change to the organization’s settings, members and invitations is recorded here automatically. Nobody can edit or delete the log from the site. Times are Baghdad time.",
+    "none": "There are no older changes.",
+    "by": "By",
+    "system": "System",
+    "deletedAccount": "Deleted account",
+    "empty": "empty",
+    "yes": "yes",
+    "no": "no",
+    "change": "from <from></from> to <to></to>",
+    "pages": "Log pages",
+    "older": "Older changes",
+    "newest": "Latest changes",
+    "events": {
+      "orgCreated": "Organization created",
+      "orgChanged": "Settings changed",
+      "joined": "Joined the organization",
+      "memberAdded": "Member added",
+      "memberChanged": "Membership changed",
+      "left": "Left the organization",
+      "memberRemoved": "Member removed",
+      "invited": "Person invited",
+      "inviteAccepted": "Invitation accepted",
+      "inviteRevoked": "Invitation revoked",
+      "other": "Other change"
+    },
+    "statuses": {
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "fields": {
+      "name": "Name",
+      "name_ar": "Name in Arabic",
+      "kind": "Type",
+      "country_code": "Country of work",
+      "website": "Website",
+      "description": "About",
+      "default_locale": "Language",
+      "timezone": "Time zone",
+      "require_mfa": "Two-step sign-in required",
+      "ai_enabled": "Artificial intelligence",
+      "status": "Status",
+      "role": "Role"
+    }
   }
 }

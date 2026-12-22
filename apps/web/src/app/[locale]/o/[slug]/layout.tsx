@@ -20,6 +20,11 @@ export default async function OrganizationLayout({ children, params }: LayoutPro
             {(await getTranslations('members'))('title')}
           </Link>
         )}
+        {can('audit.read') && (
+          <Link href={`/o/${slug}/log`} className="py-2 text-river underline underline-offset-4">
+            {(await getTranslations('audit'))('title')}
+          </Link>
+        )}
         {can('org.update') && (
           <Link href={`/o/${slug}/settings`} className="py-2 text-river underline underline-offset-4">
             {t('settings.title')}

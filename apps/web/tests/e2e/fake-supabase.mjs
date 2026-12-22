@@ -30,9 +30,12 @@ function toSql(method, path, query, body) {
   const params = ['PATCH', 'POST'].includes(method) ? [JSON.stringify(body)] : [];
   const where = [];
   let order = '';
+  let limit = '';
   for (const [key, value] of query) {
     if (key === 'select' || key === 'columns') continue;
-    if (key === 'order') order = ` order by ${word(value.replace(/\.asc$/, ''))}`;
+    if (key === 'order') order = ` order by ${word(value.replace(/\.(asc|desc)$/, ''))}${value.endsWith('.desc') ? ' desc' : ''}`;
+    else if (key === 'limit') limit = ` limit ${Number(value)}`;
+    else if (value.startsWith('lt.')) where.push(`${word(key)} < $${params.push(value.slice(3))}`);
     else if (value.startsWith('eq.')) where.push(`${word(key)}::text = $${params.push(value.slice(3))}`);
     else if (value === 'is.null') where.push(`${word(key)} is null`);
     else word(`${key}=${value}`);
@@ -40,7 +43,7 @@ function toSql(method, path, query, body) {
   const filter = where.length ? ` where ${where.join(' and ')}` : '';
   const columns = (query.get('select')?.split(',') ?? []).map(word);
   const row = `jsonb_build_object(${columns.map((c) => `'${c}', ${c}`)}) as row`;
-  if (method === 'GET') return [`select ${row} from public.${name}${filter}${order}`, params];
+  if (method === 'GET') return [`select ${row} from public.${name}${filter}${order}${limit}`, params];
   if (method === 'DELETE') return [`delete from public.${name}${filter} returning ${row}`, params];
   const set = Object.keys(body).map(word);
   if (method === 'POST') return [`insert into public.${name} (${set}) select ${set} from jsonb_populate_record(null::public.${name}, $1::jsonb)`, params];

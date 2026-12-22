@@ -264,6 +264,11 @@ select test.denied('admin cannot promote to owner', 'adminA', $q$ update public.
 select test.eq('member cannot promote self', 'memberA', $q$ with u as (update public.organization_members set role = 'admin' where user_id = auth.uid() returning 1) select count(*) from u $q$, '0');
 select test.denied('last owner cannot leave', 'ownerA', $q$ delete from public.organization_members where user_id = auth.uid() $q$, '23514');
 select test.denied('user cannot unsuspend an organization', 'ownerA', $q$ update public.organizations set status = 'active' $q$);
+select test.eq('the log names its people', 'adminA', $q$ select count(*) from public.audit_people(test.org('a'), array[test.id('newbie'), test.id('ownerA')]) $q$, '2');
+select test.eq('but nobody from outside the organization', 'adminA', $q$ select count(*) from public.audit_people(test.org('a'), array[test.id('ownerB')]) $q$, '0');
+select test.eq('members cannot ask', 'memberA', $q$ select count(*) from public.audit_people(test.org('a'), array[test.id('ownerA')]) $q$, '0');
+select test.eq('nor can another organization', 'ownerB', $q$ select count(*) from public.audit_people(test.org('a'), array[test.id('ownerA')]) $q$, '0');
+select test.eq('members cannot read the log', 'memberA', 'select count(*) from public.audit_log', '0');
 select test.denied('audit log cannot be edited', 'ownerA', $q$ delete from public.audit_log $q$);
 select test.raises('audit log is immutable even for the server', $q$ delete from public.audit_log $q$, '42501');
 select test.check('audit log records actors', (select count(*) > 0 from public.audit_log where actor_kind = 'user' and actor_id = test.id('ownerA')));
