@@ -16,8 +16,8 @@ The schema is real SQL, one file per area. When its turn comes, a file, or the p
 | [open_work.sql](../supabase/migrations/20261222200000_open_work.sql) | 2 | no table: the view of unfinished work, and a check on time zones |
 | [forms.sql](../supabase/migrations/20261222210000_forms.sql) | 3 | forms, form versions |
 | [submissions.sql](../supabase/migrations/20261223090000_submissions.sql) | 3 | submissions, their photos, and the private place for the files |
+| [review.sql](../supabase/migrations/20261223120000_review.sql) | 3 | review of submissions, corrections with the earlier answers, who may review their own |
 | [02_projects.sql](schema/02_projects.sql) | with the first background work | job queue |
-| [03_field_data.sql](schema/03_field_data.sql) | 3 | review of submissions, and their earlier revisions |
 | [04_meal.sql](schema/04_meal.sql) | 5 | results, indicators, targets, measurements, evidence |
 | [05_climate.sql](schema/05_climate.sql) | 7 | sources, datasets, methodologies, indicators, areas, ingestion runs, observations, subscriptions |
 | [06_reports_ai.sql](schema/06_reports_ai.sql) | 6, 8 | reports, versions, exports, AI conversations, messages, usage, budgets |

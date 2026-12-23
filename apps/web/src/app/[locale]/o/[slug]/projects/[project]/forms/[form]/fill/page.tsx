@@ -5,7 +5,7 @@ import { FillForm } from '@/components/fill-form';
 import { Link } from '@/i18n/routing';
 import { loadForm, newestPublished } from '@/lib/forms';
 import { displayName } from '@/lib/organization-rules';
-import { requireUser } from '@/lib/supabase';
+import { loadSiteChoices } from '@/lib/submissions';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('submissions'))('fill') };
@@ -16,15 +16,7 @@ export default async function FillPage({ params }: PageProps<'/[locale]/o/[slug]
   const { locale, slug, project: id, form: formId } = await params;
   const { project, can, form, shown, definition } = await loadForm(locale, slug, id, formId, newestPublished);
   if (!can('submission.create') || form.archived_at) notFound();
-  const { supabase } = await requireUser(locale);
-  const sites = await supabase
-    .from('sites')
-    .select('id,code,name,name_ar')
-    .eq('project_id', project.id)
-    .is('archived_at', null)
-    .order('code')
-    .returns<{ id: string; code: string; name: string; name_ar: string | null }[]>();
-  if (sites.error) throw new Error(`sites could not be read: ${sites.error.code}`);
+  const sites = await loadSiteChoices(locale, project.id);
   const t = await getTranslations('forms');
   return (
     <div className="max-w-2xl py-10">
@@ -39,7 +31,7 @@ export default async function FillPage({ params }: PageProps<'/[locale]/o/[slug]
         project={project.id}
         version={shown!.id}
         definition={definition}
-        sites={sites.data.map((site) => ({ id: site.id, name: `${site.code} · ${displayName(site, locale)}` }))}
+        sites={sites}
       />
     </div>
   );

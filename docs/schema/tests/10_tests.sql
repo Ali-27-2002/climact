@@ -290,10 +290,10 @@ create function test.fv() returns uuid language sql stable security definer as $
 grant execute on function test.fv() to authenticated, anon;
 
 -- Sends answers as the app does: acidity, and one photo named in advance.
-create function test.submit(p_id text, p_ph text, p_site text default null, p_version text default 'test.fv()') returns text language sql as $$
-  select format('select public.save_submission(test.id(%L), %s, %s, ''2026-12-23 08:00+03'', %L)', p_id, p_version,
+create function test.submit(p_id text, p_ph text, p_site text default null, p_version text default 'test.fv()', p_corrects int default null, p_photo text default 'photo1') returns text language sql as $$
+  select format('select public.save_submission(test.id(%L), %s, %s, ''2026-12-23 08:00+03'', %L, %L)', p_id, p_version,
     case when p_site is null then 'null' else format('(select id from public.sites where code = %L limit 1)', p_site) end,
-    jsonb_build_object('q1', p_ph, 'q2', jsonb_build_array(test.id('photo1')))) $$;
+    jsonb_build_object('q1', p_ph, 'q2', jsonb_build_array(test.id(p_photo))), p_corrects) $$;
 
 -- ---------------------------------------------------------------- field data flow
 select test.denied('unpublished form rejects submissions', 'collectorA', test.submit('sub1', '7.1'));
@@ -358,15 +358,45 @@ select test.check('its size comes from the stored file', (select size_bytes = 10
 select test.eq('the photo is open to ' || u, u, test.see_photo(), '1 1') from unnest(array['collectorA', 'managerA', 'mealA', 'ownerA']) u;
 select test.eq('and closed to ' || u, u, test.see_photo(), '0 0') from unnest(array['viewerA', 'memberA', 'ownerB']) u;
 select test.eq('photos are not changed or removed', 'collectorA', $q$ with u as (update storage.objects set metadata = '{}' where bucket_id = 'photos' returning 1), d as (delete from storage.objects where bucket_id = 'photos' returning 1) select (select count(*) from u) || ' ' || (select count(*) from d) $q$, '0 0');
-select test.denied('no self review', 'managerA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$);
-select test.denied('collector cannot review', 'collectorA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$, 'P0002');
-select test.denied('returning needs a note', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'returned') $q$, '22023');
-select test.eq('return for correction', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'returned', 'check pH')::text $q$, '');
-select test.eq('correction accepted', 'collectorA', test.submit('sub1', '7.2'), 'revised');
-select test.check('old answers kept as a revision', (select answers ->> 'q1' = '7.1' from public.submission_revisions));
-select test.denied('stale review is refused', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'approved') $q$, '55000');
-select test.eq('approve current revision', 'mealA', $q$ select public.review_submission(test.id('sub1'), 2, 'approved')::text $q$, '');
-select test.eq('approved data is frozen', 'collectorA', test.submit('sub1', '5'), 'conflict');
+create function test.review(p_id text, p_revision int, p_status text, p_decision text, p_note text default null) returns text language sql as $$
+  select format('select public.review_submission(test.id(%L), %s, %L, %L, %L)::text', p_id, p_revision, p_status, p_decision, p_note) $$;
+select test.denied('no self review', 'managerA', test.review('sub2', 1, 'submitted', 'approved'));
+select test.denied(u || ' cannot review', u, test.review('sub1', 1, 'submitted', 'approved'), 'P0002') from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied('anonymous cannot review', null, test.review('sub1', 1, 'submitted', 'approved'));
+select test.denied(d || ' needs a note', 'mealA', test.review('sub1', 1, 'submitted', d, '  '), '22023') from unnest(array['returned', 'rejected']) d;
+select test.denied('no other decision', 'mealA', test.review('sub1', 1, 'submitted', d, 'x'), '22023') from unnest(array['submitted', 'verified', null]) d;
+select test.denied('no correction before it is returned', 'collectorA', test.submit('subx', '7', null, 'test.fv()', 1));
+select test.eq('nor of answers still waiting', 'collectorA', test.submit('sub1', '7.2', null, 'test.fv()', 1), 'conflict');
+select test.eq('return for correction', 'mealA', test.review('sub1', 1, 'submitted', 'returned', ' check pH '), '');
+select test.check('who decided, when and why is noted', (select reviewed_by = test.id('mealA') and reviewed_at is not null and review_note = 'check pH' from public.submissions where id = test.id('sub1')));
+select test.eq('the first sending, arriving late, is no correction', 'collectorA', test.submit('sub1', '7.1'), 'duplicate');
+select test.eq('nor are other answers that do not say so', 'collectorA', test.submit('sub1', '7.2'), 'conflict');
+select test.denied('someone else does not correct them', 'managerA', test.submit('sub1', '7.2', null, 'test.fv()', 1));
+select test.eq('correction accepted', 'collectorA', test.submit('sub1', '7.2', null, 'test.fv()', 1, 'photo2'), 'revised');
+select test.eq('sending it again changes nothing', 'collectorA', test.submit('sub1', '7.2', null, 'test.fv()', 1, 'photo2'), 'duplicate');
+select test.eq('nor does a second correction', 'collectorA', test.submit('sub1', '7.3', null, 'test.fv()', 1), 'conflict');
+select test.check('old answers kept as a revision, with the reason',
+  (select count(*) = 1 and bool_and(revision = 1 and answers ->> 'q1' = '7.1' and review_note = 'check pH' and reviewed_by = test.id('mealA')) from public.submission_revisions)
+  and (select revision = 2 and status = 'submitted' and reviewed_by is null and review_note is null from public.submissions where id = test.id('sub1')));
+select test.eq('earlier answers are open to ' || u, u, 'select count(*) from public.submission_revisions', '1') from unnest(array['collectorA', 'managerA', 'mealA', 'ownerA']) u;
+select test.eq('and closed to ' || u, u, 'select count(*) from public.submission_revisions', '0') from unnest(array['viewerA', 'memberA', 'ownerB']) u;
+select test.denied('nobody writes them directly', 'managerA', 'delete from public.submission_revisions');
+select test.denied('stale review is refused', 'mealA', test.review('sub1', 1, 'submitted', 'approved'), '55000');
+select test.eq('approve current revision', 'mealA', test.review('sub1', 2, 'submitted', 'approved'), '');
+select test.eq('approved data is frozen', 'collectorA', test.submit('sub1', '5', null, 'test.fv()', 2), 'conflict');
+select test.denied('no photo is added to it either', 'collectorA', test.photo('photo2'));
+select test.denied('a decision someone else just made is not overruled unseen', 'managerA', test.review('sub1', 2, 'submitted', 'rejected', 'late'), '55000');
+select test.denied('changing a decision needs a reason', 'managerA', test.review('sub1', 2, 'approved', 'rejected'), '22023');
+select test.eq('then it can be changed', 'managerA', test.review('sub1', 2, 'approved', 'returned', 'photo is blurred'), '');
+select test.eq('and a new photo is taken', 'collectorA', test.photo('photo2'), '1');
+select test.eq('standing by the answers is a correction too', 'collectorA', test.submit('sub1', '7.2', null, 'test.fv()', 2, 'photo2'), 'revised');
+select test.denied(u || ' cannot allow self review', u, $q$ select public.set_independent_review(test.proj('p1'), false) $q$, 'P0002') from unnest(array['managerA', 'mealA', 'memberA', 'ownerB']) u;
+select test.eq('the owner can', 'ownerA', $q$ select public.set_independent_review(test.proj('p1'), false)::text $q$, '');
+select test.eq('then a sender approves the own answers', 'managerA', test.review('sub2', 1, 'submitted', 'approved'), '');
+select test.eq('and the owner forbids it again', 'ownerA', $q$ select public.set_independent_review(test.proj('p1'), true)::text $q$, '');
+select test.denied('which counts for changes as well', 'managerA', test.review('sub2', 1, 'approved', 'returned', 'x'));
+select test.eq('someone else returns them', 'mealA', test.review('sub2', 1, 'approved', 'returned', 'x'), '');
+select test.check('the log tells the decisions, not the notes', (select count(*) = 7 and bool_and(new_data ->> 'review_note' = '[redacted]') from public.audit_log where table_name = 'submissions'));
 select test.denied('direct table write is impossible', 'managerA', $q$ update public.submissions set status = 'approved' $q$);
 select test.denied('published form cannot change', 'managerA', $q$ update public.form_versions set definition = '{"a":1}' $q$);
 select test.eq('collector sees only own submissions', 'collectorA', 'select count(*) from public.submissions', '1');
@@ -433,7 +463,7 @@ select test.run_as('mealA', $q$ insert into public.measurement_evidence (organiz
 select test.denied('unapproved evidence blocks verification', 'managerA', $q$ select public.verify_measurement(test.m()) $q$, '23514');
 select test.denied('evidence cannot be of two kinds', 'mealA', $q$ insert into public.measurement_evidence (organization_id, project_id, measurement_id, submission_id, observation_id)
   select organization_id, project_id, test.m(), test.id('sub2'), (select min(id) from climate.observations) from public.measurements $q$, '23514');
-select test.run_as('mealA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$);
+select test.run_as('mealA', $q$ select public.review_submission(test.id('sub2'), 1, 'returned', 'approved', 'checked') $q$);
 select test.denied('author cannot verify own figure', 'mealA', $q$ select public.verify_measurement(test.m()) $q$);
 select test.eq('second person verifies', 'managerA', $q$ select public.verify_measurement(test.m())::text $q$, '');
 select test.denied('verified figure cannot be edited', 'managerA', $q$ update public.measurements set value = 9999 $q$);

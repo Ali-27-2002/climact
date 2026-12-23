@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
+import type { Question } from '@climact/forms';
 import { expect, type Page } from '@playwright/test';
 import ar from '@climact/i18n/ar.json' with { type: 'json' };
 import en from '@climact/i18n/en.json' with { type: 'json' };
@@ -84,3 +85,35 @@ export async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
 }
+export const q = (key: string, type: Question['type'], text: string, part: Partial<Question> = {}): Question => ({
+  key, type, label: { ar: text, en: '' }, required: false, personal: false, min: '', max: '', options: [], showIf: null, ...part,
+});
+/** Publishes a form directly; building one has its own test. Returns the form's path. */
+export async function publish(page: Page, project: string, asked: Question[], version = 1, form: string = randomUUID()) {
+  const id = project.split('/').at(-1)!;
+  if (version === 1)
+    await sql(page, "insert into public.forms (id, organization_id, project_id, name) select $1::uuid, organization_id, id, 'Water quality' from public.projects where id = $2::uuid", [form, id]);
+  await sql(
+    page,
+    `insert into public.form_versions (organization_id, project_id, form_id, version, definition, name, published_at)
+     select organization_id, id, $1::uuid, $3::int, $4::jsonb, 'Water quality', now() from public.projects where id = $2::uuid`,
+    [form, id, String(version), JSON.stringify({ next: 20, questions: asked })],
+  );
+  return `${project}/forms/${form}`;
+}
+/** A real picture, wider than what is sent, made by the browser. */
+export const picture = async (page: Page, colour: string) =>
+  Buffer.from(
+    (await page.evaluate((fill) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 });
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = fill;
+      context.fillRect(0, 0, 3000, 1500);
+      return canvas.toDataURL('image/png').split(',')[1]!;
+    }, colour)),
+    'base64',
+  );
+export const addPictures = async (page: Page, colours: string[]) =>
+  page.getByLabel('Pictures', { exact: true }).setInputFiles(
+    await Promise.all(colours.map(async (colour) => ({ name: `${colour}.png`, mimeType: 'image/png', buffer: await picture(page, colour) }))),
+  );

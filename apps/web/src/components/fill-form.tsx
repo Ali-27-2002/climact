@@ -1,6 +1,6 @@
 'use client';
 
-import { answerProblems, cleanAnswers, type Definition, visibleQuestions } from '@climact/forms';
+import { answerProblems, type Answers, cleanAnswers, type Definition, visibleQuestions } from '@climact/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -31,7 +31,16 @@ async function sendPhoto(about: Where & { locale: string; submission: string; qu
   }
 }
 
-type FillProps = Where & { version: string; definition: Definition; sites: { id: string; name: string }[] };
+/** Answers that were returned, to begin the correction with. */
+type Correction = {
+  submission: string;
+  revision: number;
+  site: string;
+  collectedAt: string;
+  answers: Answers;
+  photos: Record<string, string | null>;
+};
+type FillProps = Where & { version: string; definition: Definition; sites: { id: string; name: string }[]; correction?: Correction };
 
 /** A fresh form after each one that was sent. */
 export function FillForm(props: FillProps) {
@@ -39,17 +48,17 @@ export function FillForm(props: FillProps) {
   return <OneForm key={round} {...props} onAgain={() => setRound(round + 1)} />;
 }
 
-function OneForm({ slug, project, sites, onAgain, ...asked }: FillProps & { onAgain: () => void }) {
+function OneForm({ slug, project, sites, correction, onAgain, ...asked }: FillProps & { onAgain: () => void }) {
   // Stays with the version that was opened, even if a newer one is published meanwhile.
   const [{ version, definition }] = useState(asked);
   const t = useTranslations('submissions');
   const locale = useLocale();
-  const entered = useAnswers();
+  const entered = useAnswers(correction?.answers, correction?.photos);
   const { answers } = entered;
   // Made once, so that sending again after a lost connection stores nothing twice.
-  const [submission] = useState(() => crypto.randomUUID());
-  const collectedAt = useRef('');
-  const [site, setSite] = useState('');
+  const [submission] = useState(() => correction?.submission ?? crypto.randomUUID());
+  const collectedAt = useRef(correction?.collectedAt ?? '');
+  const [site, setSite] = useState(correction?.site ?? '');
   const [tried, setTried] = useState(false);
   const [step, setStep] = useState<'filling' | 'sending' | 'photos' | 'photosLeft' | 'done'>('filling');
   const [problem, setProblem] = useState<SubmissionProblem>();
@@ -59,7 +68,7 @@ function OneForm({ slug, project, sites, onAgain, ...asked }: FillProps & { onAg
   const result = useRef<HTMLDivElement>(null);
   const problems = tried ? answerProblems(definition, answers) : {};
   const wrong = Object.keys(problems).length;
-  const atRisk = step === 'done' ? false : step !== 'filling' || Object.keys(answers).length > 0;
+  const atRisk = step === 'done' ? false : step !== 'filling' || entered.changed;
 
   useEffect(() => {
     if (!atRisk) return;
@@ -74,7 +83,8 @@ function OneForm({ slug, project, sites, onAgain, ...asked }: FillProps & { onAg
   async function sendPhotos() {
     const photos = visibleQuestions(definition, answers)
       .filter(({ type }) => type === 'photo')
-      .flatMap(({ key }) => ((answers[key] as string[] | undefined) ?? []).map((photo) => ({ question: key, photo })));
+      .flatMap(({ key }) => ((answers[key] as string[] | undefined) ?? []).map((photo) => ({ question: key, photo })))
+      .filter(({ photo }) => entered.photos[photo]); // the others were sent with the first answers
     setStep('photos');
     setPhotoProblem(undefined);
     let last: PhotoProblem | undefined;
@@ -102,6 +112,7 @@ function OneForm({ slug, project, sites, onAgain, ...asked }: FillProps & { onAg
         await sendSubmission(
           fields({
             locale, submission, version, site,
+            corrects: String(correction?.revision ?? ''),
             collected_at: collectedAt.current,
             answers: JSON.stringify(cleanAnswers(definition, answers)),
           }),
@@ -135,9 +146,11 @@ function OneForm({ slug, project, sites, onAgain, ...asked }: FillProps & { onAg
         )}
         {step === 'done' && (
           <>
-            <button type="button" onClick={onAgain} className={main}>
-              {t('fillAgain')}
-            </button>
+            {!correction && (
+              <button type="button" onClick={onAgain} className={main}>
+                {t('fillAgain')}
+              </button>
+            )}
             <Link href={detail} className="py-2 text-river underline underline-offset-4">
               {t('open')}
             </Link>
@@ -172,7 +185,7 @@ function OneForm({ slug, project, sites, onAgain, ...asked }: FillProps & { onAg
       {problem && (
         <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
           {t(`problems.${problem}`)}
-          {problem === 'sentBefore' && (
+          {(problem === 'sentBefore' || problem === 'closed') && (
             <>
               {' '}
               <Link href={detail} className="text-river underline underline-offset-4">

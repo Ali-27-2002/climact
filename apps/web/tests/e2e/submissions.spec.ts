@@ -1,12 +1,9 @@
-import { randomUUID } from 'node:crypto';
-import type { Question } from '@climact/forms';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { createOrganization, createProject, expectAccessible, joinOrganization, joinProject, messages, register, sql } from './helpers';
+import {
+  addPictures, createOrganization, createProject, expectAccessible, joinOrganization, joinProject, messages, picture, publish, q, register, sql,
+} from './helpers';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
-const q = (key: string, type: Question['type'], text: string, part: Partial<Question> = {}): Question => ({
-  key, type, label: { ar: text, en: '' }, required: false, personal: false, min: '', max: '', options: [], showIf: null, ...part,
-});
 const questions = [
   q('q1', 'single', 'Source', { required: true, options: ['River', 'Well'].map((ar, n) => ({ key: `o${n + 2}`, label: { ar, en: '' } })) }),
   q('q4', 'number', 'Acidity', { required: true, min: '0', max: '14' }),
@@ -14,35 +11,6 @@ const questions = [
   q('q6', 'location', 'Place', { required: true }),
   q('q7', 'photo', 'Pictures', { required: true }),
 ];
-/** Publishes a form directly; building one has its own test. Returns the form's path. */
-async function publish(page: Page, project: string, version = 1, form: string = randomUUID(), asked = questions) {
-  const id = project.split('/').at(-1)!;
-  if (version === 1)
-    await sql(page, "insert into public.forms (id, organization_id, project_id, name) select $1::uuid, organization_id, id, 'Water quality' from public.projects where id = $2::uuid", [form, id]);
-  await sql(
-    page,
-    `insert into public.form_versions (organization_id, project_id, form_id, version, definition, name, published_at)
-     select organization_id, id, $1::uuid, $3::int, $4::jsonb, 'Water quality', now() from public.projects where id = $2::uuid`,
-    [form, id, String(version), JSON.stringify({ next: 20, questions: asked })],
-  );
-  return `${project}/forms/${form}`;
-}
-/** A real picture, wider than what is sent, made by the browser. */
-const picture = async (page: Page, colour: string) =>
-  Buffer.from(
-    (await page.evaluate((fill) => {
-      const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 });
-      const context = canvas.getContext('2d')!;
-      context.fillStyle = fill;
-      context.fillRect(0, 0, 3000, 1500);
-      return canvas.toDataURL('image/png').split(',')[1]!;
-    }, colour)),
-    'base64',
-  );
-const addPictures = async (page: Page, colours: string[]) =>
-  page.getByLabel('Pictures', { exact: true }).setInputFiles(
-    await Promise.all(colours.map(async (colour) => ({ name: `${colour}.png`, mimeType: 'image/png', buffer: await picture(page, colour) }))),
-  );
 const stand = async (context: BrowserContext) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 33.3123456, longitude: 44.3654321, accuracy: 7.4 });
@@ -74,7 +42,7 @@ for (const locale of ['ar', 'en'] as const) {
        select organization_id, id, 'S1', 'North marsh', extensions.st_geomfromtext('POINT(47 31)', 4326) from public.projects where id = $1::uuid`,
       [project.split('/').at(-1)!],
     );
-    await publish(page, project);
+    await publish(page, project, questions);
     await page.goto(`${project}/forms`);
     await page.getByRole('link', { name: t.fill }).click();
     await expect(title(page)).toHaveText('Water quality');
@@ -137,7 +105,7 @@ test('a lost connection loses nothing and stores nothing twice', async ({ page, 
   await register(page);
   const slug = await createOrganization(page, 'منظمة الاتصال');
   const project = await createProject(page, slug, 'C-1', 'مشروع الاتصال');
-  const form = await publish(page, project);
+  const form = await publish(page, project, questions);
   await page.goto(`${form}/fill`);
   const fill = async (acidity: string) => {
     await page.getByLabel('River').check();
@@ -202,7 +170,7 @@ test('collectors read their own answers, staff read all, others none', async ({ 
   const slug = await createOrganization(page, 'منظمة الأجوبة');
   const project = await createProject(page, slug, 'A-1', 'مشروع الأجوبة');
   const asked = questions.slice(0, 2);
-  const form = await publish(page, project, 1, undefined, asked);
+  const form = await publish(page, project, asked);
   const person = async (role?: string) => {
     const own = await (await browser.newContext()).newPage();
     const { email } = await register(own);
@@ -227,7 +195,7 @@ test('collectors read their own answers, staff read all, others none', async ({ 
   await collector.getByRole('link', { name: t.fill }).click();
   // A newer version is published while the form is being filled in: the answers keep the questions that were asked.
   await expect(collector.getByLabel('Acidity')).toBeVisible();
-  await publish(page, project, 2, form.split('/').at(-1), [asked[0]!, { ...asked[1]!, label: { ar: 'pH value', en: '' } }]);
+  await publish(page, project, [asked[0]!, { ...asked[1]!, label: { ar: 'pH value', en: '' } }], 2, form.split('/').at(-1));
   await answer(collector, '6.5');
   await collector.getByRole('link', { name: t.open }).click();
   await expect(collector.getByText('Acidity')).toBeVisible();

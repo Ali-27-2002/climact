@@ -129,7 +129,7 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 |---|---|---|---|
 | 1 | Building, trying and publishing forms | FLD-1, FLD-2, marking of FLD-4 | Live on staging, tried there on 22 December 2026 with a trial form (archived). Tried only by the owner: **open** are a second person editing the same draft and a collector opening a published form |
 | 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | Live on staging, tried there on 23 December 2026 with one trial answer, typed coordinates and one photo; the place and camera name hidden in the photo were gone after sending. Tried only by the owner: **open** are camera, location and a slow connection on a real phone, and a collector sending answers |
-| 3 | Review: approve, return, reject | FLD-3 | |
+| 3 | Review: approve, return, reject | FLD-3 | Built and tested on PGlite. Not yet applied to `climact-dev`. **Open:** two real people, one sending and one reviewing |
 | 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | |
 | 5 | Import XLSForm | FLD-6 | |
 
@@ -153,8 +153,19 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 - A place is measured by the device, with its accuracy, or typed. Which of the two is stored and shown; a corrected figure counts as typed.
 - Figures are stored in Latin digits, as precisely as they were typed. Answers to questions that were hidden in the end are not stored.
 - The web page needs a connection and keeps nothing on the computer, which others may use too: closing it loses unsent answers, after a warning. Working without signal is Module 4.
-- Collectors read their own answers; managers, MEAL officers, owners and admins read all; viewers none. Nobody changes or deletes answers. Corrections come with the review in step 3.
+- Collectors read their own answers; managers, MEAL officers, owners and admins read all; viewers none. Nobody deletes answers; they change only through a correction (step 3).
 - The log does not list each submission, since it names its sender and times itself.
 - The server refuses answers that do not fit the questions. What another program stored past that check is marked when it is read.
+
+**Decided in step 3:**
+
+- Managers, MEAL officers, owners and admins review. They approve, return with a note, or reject with a note. The sender reads the note.
+- A decision applies to the answers and the status that were on the reviewer's screen. If either changed meanwhile, it is refused and explained.
+- A decision can be changed later, by giving a reason. Without this, one wrong click would lose field data or leave wrong data approved.
+- Only the sender corrects, only answers that were returned, and with the same questions as before. The earlier answers stay readable with the reason, and what changed is marked. Sending them unchanged is allowed: the sender stands by them.
+- After approval or rejection no photo can be added, so what was approved stays what was seen. The reviewer is told about photos that have not arrived.
+- Nobody reviews their own answers. Owners and admins can allow it for one project (very small teams); its manager cannot. The log records the change.
+- The log tells every decision and correction, without the answers and the notes. A note that a later decision replaces is not kept.
+- The forms page tells how many answers wait for review, or for correction by the reader. Messages by email or phone are Module 9.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

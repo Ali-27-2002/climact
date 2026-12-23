@@ -4,6 +4,7 @@ import { ArchiveForm } from '@/components/form-controls';
 import { Link } from '@/i18n/routing';
 import { loadForms } from '@/lib/forms';
 import { displayName } from '@/lib/organization-rules';
+import { loadWaiting } from '@/lib/submissions';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('forms'))('title') };
@@ -12,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/forms'>) {
   const { locale, slug, project: id } = await params;
   const { organization, project, can, forms } = await loadForms(locale, slug, id);
+  const waiting = await loadWaiting(locale, project.id, can);
   const t = await getTranslations('forms');
   const s = await getTranslations('submissions');
   const format = await getFormatter();
@@ -82,6 +84,16 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
           {s('show')}
         </Link>
       </p>
+      {([['correct', 'returned'], ['review', 'submitted']] as const).map(
+        ([kind, status]) =>
+          waiting[kind] > 0 && (
+            <p key={kind} className="mt-3 border-s-4 border-reed ps-4">
+              <Link href={`${here}/submissions?status=${status}`} className="inline-block py-2 text-river underline underline-offset-4">
+                {s(`waiting.${kind}`, { count: waiting[kind] })}
+              </Link>
+            </p>
+          ),
+      )}
       {active.length ? list(active) : <p className="mt-8 leading-relaxed text-muted">{t(write ? 'none' : 'nonePublished')}</p>}
       {archived.length > 0 && (
         <details className="mt-10 border-t border-line pt-6">

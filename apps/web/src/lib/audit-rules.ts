@@ -13,7 +13,7 @@ export type AuditEntry = {
 export const auditFields = [
   'name', 'name_ar', 'kind', 'country_code', 'website', 'description', 'default_locale', 'timezone', 'require_mfa', 'ai_enabled', 'status', 'role',
   'code', 'start_date', 'end_date', 'funder', 'budget_amount', 'budget_currency', 'location_sensitivity',
-  'title', 'completion', 'responsible_id', 'assignee_id', 'due_date', 'priority', 'restricted',
+  'title', 'completion', 'responsible_id', 'assignee_id', 'due_date', 'priority', 'restricted', 'require_independent_review',
 ] as const;
 export type AuditField = (typeof auditFields)[number];
 export type AuditEvent =
@@ -23,7 +23,8 @@ export type AuditEvent =
   | 'siteCreated' | 'siteChanged' | 'siteMoved' | 'siteArchived' | 'siteRestored'
   | 'activityCreated' | 'activityChanged' | 'taskCreated' | 'taskChanged'
   | 'documentAdded' | 'documentChanged' | 'documentRemoved'
-  | 'formCreated' | 'formChanged' | 'formArchived' | 'formRestored' | 'formPublished' | 'other';
+  | 'formCreated' | 'formChanged' | 'formArchived' | 'formRestored' | 'formPublished'
+  | 'answersApproved' | 'answersReturned' | 'answersRejected' | 'answersCorrected' | 'other';
 
 function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }: AuditEntry): AuditEvent {
   const self = actor_id === record_id;
@@ -55,6 +56,11 @@ function eventOf({ table_name, action, actor_id, record_id, old_data, new_data }
     return 'formChanged';
   }
   if (table_name === 'form_versions' && action === 'update') return 'formPublished';
+  if (table_name === 'submissions' && action === 'update') {
+    if (old_data?.revision !== new_data?.revision) return 'answersCorrected';
+    if (old_data?.status !== new_data?.status)
+      return new_data?.status === 'approved' ? 'answersApproved' : new_data?.status === 'returned' ? 'answersReturned' : 'answersRejected';
+  }
   return 'other';
 }
 
@@ -65,6 +71,7 @@ const itemName: Record<string, (row: Row) => string> = {
   tasks: (row) => String(row.title),
   documents: (row) => String(row.name),
   forms: (row) => String(row.name),
+  submissions: () => '', // the answers themselves stay out of the log
   form_versions: (row) => `${row.name} · ${row.version}`,
 };
 
@@ -76,11 +83,14 @@ export function describe(entry: AuditEntry) {
   const [teamProject, teamPerson] = entry.table_name === 'project_members' ? entry.record_id.split(':') : [];
   return {
     event: eventOf(entry),
-    /** The member it is about. */
-    person: entry.table_name === 'organization_members' ? entry.record_id : teamPerson,
+    /** The member it is about; for answers, who sent them. */
+    person:
+      entry.table_name === 'organization_members'
+        ? entry.record_id
+        : entry.table_name === 'submissions' && row.collected_by ? String(row.collected_by) : teamPerson,
     /** The project it is about. */
     project: entry.table_name === 'projects' ? entry.record_id : itemName[entry.table_name] ? String(row.project_id) : teamProject,
-    /** The site, activity or task it is about. */
+    /** The site, activity or task it is about. Empty for answers. */
     item: itemName[entry.table_name]?.(row),
     /** The invited address. */
     email: entry.table_name === 'organization_invitations' ? String(row.email) : undefined,

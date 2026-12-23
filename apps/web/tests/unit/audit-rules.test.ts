@@ -44,6 +44,11 @@ test.each([
   ['formArchived', { table_name: 'forms', old_data: { archived_at: null }, new_data: { archived_at: '1' } }],
   ['formRestored', { table_name: 'forms', old_data: { archived_at: '1' }, new_data: { archived_at: null } }],
   ['formPublished', { table_name: 'form_versions' }],
+  ['answersApproved', { table_name: 'submissions', old_data: { revision: 1, status: 'submitted' }, new_data: { revision: 1, status: 'approved' } }],
+  ['answersReturned', { table_name: 'submissions', old_data: { revision: 1, status: 'approved' }, new_data: { revision: 1, status: 'returned' } }],
+  ['answersRejected', { table_name: 'submissions', old_data: { revision: 1, status: 'submitted' }, new_data: { revision: 1, status: 'rejected' } }],
+  ['answersCorrected', { table_name: 'submissions', old_data: { revision: 1, status: 'returned' }, new_data: { revision: 2, status: 'submitted' } }],
+  ['other', { table_name: 'submissions', old_data: { revision: 1, status: 'approved', collected_by: 'a' }, new_data: { revision: 1, status: 'approved', collected_by: null } }],
   ['other', { table_name: 'something_new' }],
 ] as [string, Partial<AuditEntry>][])('%s', (event, e) => expect(tell(entry(e)).event).toBe(event));
 

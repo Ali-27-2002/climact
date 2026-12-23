@@ -321,7 +321,14 @@
       "removeText": "This person will no longer see the project, unless they are an owner or admin of the organization. They stay a member of the organization. Their tasks stay in the project with nobody assigned.",
       "removeConfirm": "Yes, remove from the team"
     },
-    "filtered": "Projects with the status “{status}”: {count}."
+    "filtered": "Projects with the status “{status}”: {count}.",
+    "independentReview": {
+      "title": "Who reviews answers?",
+      "on": "Every answer is reviewed by someone other than its sender.",
+      "off": "Reviewers may also review answers they sent themselves. This suits very small teams, but weakens trust in the data.",
+      "turnOff": "Allow reviewers to review their own answers",
+      "turnOn": "Require another reviewer"
+    }
   },
   "sites": {
     "title": "Project sites",
@@ -678,7 +685,8 @@
       "unreadable": "The browser could not read one of the photos. Try a JPEG or PNG.",
       "tooMany": "No more than {most} photos can be added. The extra ones were left out.",
       "remove": "Remove photo",
-      "alt": "Photo {number}: {question}"
+      "alt": "Photo {number}: {question}",
+      "neverArrived": "Photo {number} never arrived. Remove it, and add it again if you still have it."
     }
   },
   "submissions": {
@@ -699,7 +707,7 @@
     "noSite": "No site chosen",
     "send": "Send answers",
     "sending": "Sending…",
-    "sendText": "This page needs an internet connection. Keep it open until it says that the answers were sent, or they are lost. Answers cannot be changed after sending.",
+    "sendText": "This page needs an internet connection. Keep it open until it says that the answers were sent, or they are lost. Answers cannot be changed after sending, unless they are returned to you for correction.",
     "wrong": "Answers that need correcting: {count}.",
     "sent": "The answers were sent and saved.",
     "answersSent": "The answers are saved. Not all photos have arrived yet, so keep this page open.",
@@ -714,7 +722,8 @@
       "interrupted": "The connection was lost. The answers are still here. Send them again when it is back; they will not be saved twice.",
       "invalid": "Some answers do not fit the questions. Check them and try again.",
       "site": "The chosen site no longer exists. Choose another.",
-      "sentBefore": "An earlier attempt had arrived before you changed these answers. The latest changes were not saved."
+      "sentBefore": "An earlier attempt had arrived before you changed these answers. The latest changes were not saved.",
+      "closed": "This correction was not saved: either an earlier one had arrived, or the decision has changed."
     },
     "photoProblems": {
       "denied": "You can no longer send photos here.",
@@ -732,11 +741,53 @@
     "typedPlace": "The coordinates were typed.",
     "doubtful": "This answer does not meet the conditions of the question.",
     "photoMissing": "Photo {number} has not arrived.",
-    "late": "Choose photo {number} to send it again"
+    "late": "Choose photo {number} to send it again",
+    "all": "All",
+    "filter": "Answers by status",
+    "noneSuch": "No answers with this status.",
+    "statuses": {
+      "submitted": "Waiting for review",
+      "approved": "Approved",
+      "returned": "Returned for correction",
+      "rejected": "Rejected"
+    },
+    "waiting": {
+      "review": "Answers waiting for review: {count}",
+      "correct": "Answers returned to you for correction: {count}"
+    },
+    "correct": "Correct the answers",
+    "reason": "Why they were returned",
+    "corrected": "This answer changed in the last correction.",
+    "earlier": "Answers before correction",
+    "replaced": "Corrected on {date}",
+    "review": {
+      "title": "Review the answers",
+      "text": "Once approved or rejected, the sender can no longer change the answers or add photos.",
+      "again": "Change the decision",
+      "againText": "These answers were decided on. You can change the decision if you give a reason.",
+      "missing": "Photos that have not arrived yet: {count}. They cannot be sent after approval or rejection.",
+      "note": "Note",
+      "noteHelp": "Needed to return or reject. The sender reads it.",
+      "noteAlways": "Needed. The sender reads it.",
+      "decide": {
+        "approved": "Approve",
+        "returned": "Return for correction",
+        "rejected": "Reject"
+      },
+      "saved": "The decision was saved.",
+      "own": "You sent these answers, so someone else reviews them.",
+      "problems": {
+        "denied": "You may not review these answers. Nothing was saved.",
+        "unavailable": "The decision could not be saved now. Try again shortly.",
+        "changed": "The answers or the decision changed after you opened this page, and your decision was not saved. Reload the page to see them.",
+        "note": "Write the reason in the note first."
+      }
+    },
+    "outside": "Someone outside the project team"
   },
   "audit": {
     "title": "Change log",
-    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities, tasks, documents and forms is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times follow the time zone of {zone}.",
+    "text": "Every change to the organization’s settings, members, invitations, projects, sites, activities, tasks, documents and forms, and every decision on answers, is recorded here automatically. Coordinates are left out, to protect people at the site. Nobody can edit or delete the log here. Times follow the time zone of {zone}.",
     "none": "There are no older changes.",
     "by": "By",
     "system": "System",
@@ -781,6 +832,10 @@
       "formArchived": "Form archived",
       "formRestored": "Form restored from archive",
       "formPublished": "Form version published",
+      "answersApproved": "Answers approved",
+      "answersReturned": "Answers returned for correction",
+      "answersRejected": "Answers rejected",
+      "answersCorrected": "Answers corrected",
       "other": "Other change"
     },
     "statuses": {
@@ -813,7 +868,8 @@
       "assignee_id": "Assigned to",
       "due_date": "Due date",
       "priority": "Priority",
-      "restricted": "Restricted document"
+      "restricted": "Restricted document",
+      "require_independent_review": "Another reviewer required"
     },
     "deletedProject": "Deleted project"
   }

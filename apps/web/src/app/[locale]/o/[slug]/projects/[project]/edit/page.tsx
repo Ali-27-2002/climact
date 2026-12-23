@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { ProjectForm } from '@/components/project-form';
+import { IndependentReview } from '@/components/review-form';
 import { Link } from '@/i18n/routing';
 import { currencyOptions } from '@/lib/currency-names';
 import { displayName } from '@/lib/organization-rules';
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function EditProjectPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/edit'>) {
   const { locale, slug, project: id } = await params;
-  const { project, can } = await loadProject(locale, slug, id);
+  const { project, can, canInOrganization } = await loadProject(locale, slug, id);
   if (!can('project.update')) notFound();
   const t = await getTranslations('projects');
   return (
@@ -31,6 +32,7 @@ export default async function EditProjectPage({ params }: PageProps<'/[locale]/o
         project={id}
         initial={{ ...project, budget_currency: project.budget_currency ?? 'USD' }}
       />
+      {canInOrganization('org.update') && <IndependentReview slug={slug} project={id} on={project.require_independent_review} />}
     </section>
   );
 }

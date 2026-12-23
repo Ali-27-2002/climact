@@ -12,12 +12,18 @@ const box = 'w-full min-w-0 rounded-md border border-muted bg-surface px-3 py-3 
 
 const quiet = 'cursor-pointer rounded-md border border-river px-4 py-2 font-semibold text-river disabled:cursor-wait disabled:opacity-70';
 
-/** What has been entered so far. The photos themselves are kept beside the answers, which only name them. */
-export function useAnswers() {
-  const [answers, setAnswers] = useState<Answers>({});
+/**
+ * What has been entered so far. The photos themselves are kept beside the answers, which only name them.
+ * A correction begins with the answers sent before; `stored` tells where their photos are, or null for one that never arrived.
+ */
+export function useAnswers(before: Answers = {}, stored: Record<string, string | null> = {}) {
+  const [first] = useState(before);
+  const [answers, setAnswers] = useState<Answers>(first);
   const [photos, setPhotos] = useState<Record<string, Blob>>({});
   return {
     answers,
+    changed: answers !== first,
+    stored,
     onAnswer: (question: string, answer: Answer | ((before: Answer | undefined) => Answer)) =>
       setAnswers((all) => ({ ...all, [question]: typeof answer === 'function' ? answer(all[question]) : answer })),
     photos,
@@ -127,7 +133,18 @@ function PhotosField({ id, name, invalid, describedBy, ids, entered, onAnswer }:
         <ul className="grid grid-cols-2 gap-3">
           {ids.map((photo, index) => (
             <li key={photo} className="grid content-start gap-1">
-              <Picture file={entered.photos[photo]!} alt={t('alt', { number: index + 1, question: name })} />
+              {entered.photos[photo] ? (
+                <Picture file={entered.photos[photo]} alt={t('alt', { number: index + 1, question: name })} />
+              ) : entered.stored[photo] ? (
+                // eslint-disable-next-line @next/next/no-img-element -- opened for this reader alone, so no shared copy may be made
+                <img
+                  src={entered.stored[photo]}
+                  alt={t('alt', { number: index + 1, question: name })}
+                  className="w-full rounded-md border border-line"
+                />
+              ) : (
+                <p className="border-s-4 border-alarm ps-4 leading-relaxed">{t('neverArrived', { number: index + 1 })}</p>
+              )}
               <button
                 type="button"
                 onClick={() => onAnswer((before) => (Array.isArray(before) ? before.filter((other) => other !== photo) : []))}

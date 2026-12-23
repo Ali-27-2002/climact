@@ -9,6 +9,7 @@ import { displayName, type kinds } from '@/lib/organization-rules';
 import { loadOrganization } from '@/lib/organizations';
 import type { ActivityStatus, Priority, TaskStatus } from '@/lib/plan-rules';
 import type { ProjectRole, ProjectStatus } from '@/lib/project-rules';
+import type { SubmissionStatus } from '@/lib/submission-rules';
 import { requireUser } from '@/lib/supabase';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,6 +56,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
   const t = await getTranslations('audit');
   const projectRoles = await getTranslations('projects.roles');
   const projectStatuses = await getTranslations('projects.statuses');
+  const answers = await getTranslations('submissions.statuses');
   const plan = await getTranslations('plan');
   const roles = await getTranslations('members.roles');
   const kindNames = await getTranslations('organizations.kinds');
@@ -78,6 +80,7 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
     if (field === 'status' && table === 'projects') return projectStatuses(text as ProjectStatus);
     if (field === 'status' && table === 'activities') return plan(`activityStatuses.${text as ActivityStatus}`);
     if (field === 'status' && table === 'tasks') return plan(`taskStatuses.${text as TaskStatus}`);
+    if (field === 'status' && table === 'submissions') return answers(text as SubmissionStatus);
     if (field === 'priority') return plan(`priorities.${text as Priority}`);
     if (field === 'completion') return `${text}%`;
     if (field === 'role') return roles(text as Role);

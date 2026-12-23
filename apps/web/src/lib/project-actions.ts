@@ -57,6 +57,18 @@ export async function updateProject(_: ProjectFormState, form: FormData): Promis
   return { status: 'saved' };
 }
 
+/** Whether people may review what they entered themselves. For owners and admins of the organization. */
+export async function setIndependentReview(_: TeamState, form: FormData): Promise<TeamState> {
+  const locale = localeOf(form);
+  const { supabase } = await requireUser(locale);
+  const { project } = await loadProject(locale, text(form, 'slug'), text(form, 'project'));
+  const { error } = await supabase.rpc('set_independent_review', { p_project: project.id, p_required: form.get('rule') === 'on' });
+  if (error?.code === 'P0002') return { problem: 'denied' };
+  if (error) return teamFailed('independent_review', error.code);
+  refresh();
+  return {};
+}
+
 function teamFailed(step: string, code: string): TeamState {
   if (code === '42501') return { problem: 'denied' };
   void logFailure('team_failed', step, { code });

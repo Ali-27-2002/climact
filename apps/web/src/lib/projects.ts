@@ -17,6 +17,7 @@ export type Project = {
   funder: string | null;
   budget_amount: number | null;
   budget_currency: string | null;
+  require_independent_review: boolean;
 };
 
 /** One project and what this person may do in it. One they may not open looks like one that does not exist. */
@@ -27,7 +28,7 @@ export const loadProject = cache(async (locale: string, slug: string, id: string
   const [project, permissions] = await Promise.all([
     supabase
       .from('projects')
-      .select('id,code,name,name_ar,description,status,start_date,end_date,funder,budget_amount,budget_currency')
+      .select('id,code,name,name_ar,description,status,start_date,end_date,funder,budget_amount,budget_currency,require_independent_review')
       .eq('organization_id', organization.id)
       .eq('id', id)
       .maybeSingle<Project>(),
