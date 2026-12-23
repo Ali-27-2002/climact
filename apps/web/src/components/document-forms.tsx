@@ -4,21 +4,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useActionState, useState } from 'react';
 import { changeDocument, finishDocument, prepareDocument } from '@/lib/document-actions';
 import { type DocumentProblem, fileProblem, fileTypes } from '@/lib/document-rules';
+import { sendFile } from '@/lib/send-file';
 
 const quiet = 'cursor-pointer py-2 text-river underline underline-offset-4 disabled:cursor-wait disabled:opacity-70';
 const danger = 'cursor-pointer py-2 text-alarm underline underline-offset-4 disabled:cursor-wait disabled:opacity-70';
-
-/** Sends the file straight to storage. fetch cannot tell how far it has got. */
-const send = (url: string, type: string, file: File, onProgress: (percent: number) => void) =>
-  new Promise<DocumentProblem | undefined>((resolve) => {
-    const request = new XMLHttpRequest();
-    request.open('PUT', url);
-    request.setRequestHeader('content-type', type);
-    request.upload.onprogress = ({ loaded, total }) => onProgress(Math.floor((loaded / total) * 100));
-    request.onload = () => resolve(request.status < 300 ? undefined : request.status === 413 ? 'tooLarge' : 'unavailable');
-    request.onerror = () => resolve('interrupted');
-    request.send(file);
-  });
 
 /** "present" are the documents on the page: the message about a new one goes when that one is deleted. */
 export function UploadForm({ slug, project, present }: { slug: string; project: string; present: string[] }) {
@@ -46,7 +35,7 @@ export function UploadForm({ slug, project, present }: { slug: string; project: 
       const ready = await prepareDocument(fields);
       if ('problem' in ready) result = ready.problem;
       else {
-        result = await send(ready.url, ready.type, file, setPercent);
+        result = await sendFile(ready.url, ready.type, file, setPercent);
         if (!result) {
           id = ready.id;
           fields.set('document', id);

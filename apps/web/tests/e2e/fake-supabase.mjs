@@ -75,24 +75,25 @@ async function rest(req, url, body, session, res) {
 }
 
 // File storage: the rules in storage.objects decide, as in the real service; the contents stay in memory.
-const files = new Map(); // path -> contents
-const tickets = new Map(); // signed address -> { path, kind, until }
+const files = new Map(); // bucket/path -> { contents, type }
+const tickets = new Map(); // signed address -> { file, kind, until }
 async function storage(req, url, raw, session) {
   const refuse = (status, message) => ({ status, data: { statusCode: String(status), error: message, message } });
-  const [, action, path] = url.pathname.match(/^\/storage\/v1\/object\/(upload\/sign|sign)\/documents\/(.+)$/) ?? [];
+  const [, action, bucket, path] = url.pathname.match(/^\/storage\/v1\/object\/(upload\/sign|sign)\/(documents|photos)\/(.+)$/) ?? [];
+  const file = `${bucket}/${path}`;
   const ticket = tickets.get(url.searchParams.get('token'));
-  const valid = (kind) => ticket?.kind === kind && ticket.path === path && ticket.until > Date.now();
+  const valid = (kind) => ticket?.kind === kind && ticket.file === file && ticket.until > Date.now();
   const sign = (kind, seconds) => {
     const token = randomUUID();
-    tickets.set(token, { path, kind, until: Date.now() + seconds * 1000 });
-    return `/object/${kind}/documents/${path}?token=${token}`;
+    tickets.set(token, { file, kind, until: Date.now() + seconds * 1000 });
+    return `/object/${kind}/${file}?token=${token}`;
   };
-  const add = 'insert into storage.objects (bucket_id, name, metadata) values (\'documents\', $1, $2)';
+  const add = 'insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)';
   if (req.method === 'POST' && action === 'upload/sign') {
     const undo = new Error('undo');
     try {
       await as(session, async (tx) => {
-        await tx.query(add, [path, null]);
+        await tx.query(add, [bucket, path, null]);
         throw undo;
       });
     } catch (e) {
@@ -102,23 +103,23 @@ async function storage(req, url, raw, session) {
   }
   if (req.method === 'PUT' && action === 'upload/sign') {
     if (!valid(action)) return refuse(400, 'InvalidJWT');
-    if (files.has(path)) return refuse(409, 'Duplicate');
-    const { rows } = await db.query("select * from storage.buckets where id = 'documents'");
+    if (files.has(file)) return refuse(409, 'Duplicate');
+    const { rows } = await db.query('select * from storage.buckets where id = $1', [bucket]);
     if (raw.length > rows[0].file_size_limit) return refuse(413, 'Payload too large');
     const mimetype = req.headers['content-type'];
     if (!rows[0].allowed_mime_types.includes(mimetype)) return refuse(415, 'invalid_mime_type');
-    await db.query(add, [path, JSON.stringify({ size: raw.length, mimetype })]);
-    files.set(path, raw);
+    await db.query(add, [bucket, path, JSON.stringify({ size: raw.length, mimetype })]);
+    files.set(file, { contents: raw, type: mimetype });
     return { status: 200, data: { Key: path } };
   }
   if (req.method === 'POST' && action === 'sign') {
-    const { rows } = await as(session, (tx) => tx.query('select 1 from storage.objects where name = $1', [path]));
+    const { rows } = await as(session, (tx) => tx.query('select 1 from storage.objects where bucket_id = $1 and name = $2', [bucket, path]));
     return rows.length ? { status: 200, data: { signedURL: sign(action, JSON.parse(raw).expiresIn) } } : refuse(400, 'not_found');
   }
-  if (req.method === 'GET' && action === 'sign') return valid(action) ? { status: 200, file: files.get(path) } : refuse(400, 'InvalidJWT');
+  if (req.method === 'GET' && action === 'sign') return valid(action) ? { status: 200, file: files.get(file) } : refuse(400, 'InvalidJWT');
   if (req.method === 'DELETE' && url.pathname === '/storage/v1/object/documents') {
-    const { rows } = await as(session, (tx) => tx.query('delete from storage.objects where name = any($1) returning name', [JSON.parse(raw).prefixes]));
-    for (const { name } of rows) files.delete(name);
+    const { rows } = await as(session, (tx) => tx.query("delete from storage.objects where bucket_id = 'documents' and name = any($1) returning name", [JSON.parse(raw).prefixes]));
+    for (const { name } of rows) files.delete(`documents/${name}`);
     return { status: 200, data: rows };
   }
   return refuse(404, 'not supported here');
@@ -172,8 +173,9 @@ createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return res.writeHead(204, headers).end();
     const { status, data, file } = await storage(req, url, raw, current(req));
     if (!file) return res.writeHead(status, { ...headers, 'content-type': 'application/json' }).end(JSON.stringify(data));
-    const name = encodeURIComponent(url.searchParams.get('download'));
-    return res.writeHead(200, { ...headers, 'content-disposition': `attachment; filename*=UTF-8''${name}` }).end(file);
+    const name = url.searchParams.get('download');
+    const shown = name === null ? 'inline' : `attachment; filename*=UTF-8''${encodeURIComponent(name)}`;
+    return res.writeHead(200, { ...headers, 'content-type': file.type, 'content-disposition': shown }).end(file.contents);
   }
   const body = raw.length ? JSON.parse(raw) : {};
   const reply = (status, data) => {

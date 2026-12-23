@@ -638,10 +638,6 @@
     "check": "Check answers",
     "checkedFine": "The answers are accepted.",
     "checkedProblems": "Some answers need correcting.",
-    "later": {
-      "location": "The location is taken here when the form is filled in.",
-      "photo": "The photo is taken here when the form is filled in."
-    },
     "answer": {
       "required": "This question is required.",
       "number": "Enter a number, such as 7.5.",
@@ -649,7 +645,9 @@
       "option": "Choose from the options.",
       "limits": "The answer is outside the allowed range.",
       "min": "Lowest: {limit}.",
-      "max": "Highest: {limit}."
+      "max": "Highest: {limit}.",
+      "place": "Enter a latitude between -90 and 90 and a longitude between -180 and 180.",
+      "photo": "These photos cannot be used. Remove them and add them again."
     },
     "save": "Save draft",
     "saving": "Saving…",
@@ -664,7 +662,77 @@
       "unchanged": "The questions are the same as in the last published version, so no new version is needed.",
       "incomplete": "The draft was saved but not published. Complete the marked questions first.",
       "size": "The form is too large. Split it into two forms."
+    },
+    "place": {
+      "locate": "Use my location now",
+      "searching": "Finding the location…",
+      "refused": "The browser did not allow the location. Allow it in the browser settings, or type the coordinates.",
+      "failed": "The location could not be found. Try under open sky, or type the coordinates.",
+      "measured": "Measured by the device, to about {metres} m.",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "photos": {
+      "help": "Up to {most} photos. Each is made smaller before it is sent, and what the camera wrote into it, such as where it was taken, is removed.",
+      "reading": "Preparing the photos…",
+      "unreadable": "The browser could not read one of the photos. Try a JPEG or PNG.",
+      "tooMany": "No more than {most} photos can be added. The extra ones were left out.",
+      "remove": "Remove photo",
+      "alt": "Photo {number}: {question}"
     }
+  },
+  "submissions": {
+    "title": "Answers",
+    "one": "Answers to a form",
+    "show": "Show the answers sent",
+    "forms": "Forms",
+    "textAll": "Answers of the whole team, latest first.",
+    "textOwn": "The answers you sent, latest first.",
+    "none": "No answers yet.",
+    "nobody": "Deleted account",
+    "pages": "Pages of answers",
+    "newest": "Latest answers",
+    "older": "Older answers",
+    "fill": "Fill in",
+    "optional": "optional",
+    "site": "Site",
+    "noSite": "No site chosen",
+    "send": "Send answers",
+    "sending": "Sending…",
+    "sendText": "This page needs an internet connection. Keep it open until it says that the answers were sent, or they are lost. Answers cannot be changed after sending.",
+    "wrong": "Answers that need correcting: {count}.",
+    "sent": "The answers were sent and saved.",
+    "answersSent": "The answers are saved. Not all photos have arrived yet, so keep this page open.",
+    "sendingPhotos": "Sending photos: {done} of {all} arrived.",
+    "photosLeft": "Photos that have not arrived: {count}.",
+    "photosAgain": "Send the remaining photos",
+    "fillAgain": "Fill in another",
+    "open": "Show the answers",
+    "problems": {
+      "denied": "This form is no longer open to you. The answers were not saved and are still here.",
+      "unavailable": "The answers could not be saved now. They are still here; try again shortly.",
+      "interrupted": "The connection was lost. The answers are still here. Send them again when it is back; they will not be saved twice.",
+      "invalid": "Some answers do not fit the questions. Check them and try again.",
+      "site": "The chosen site no longer exists. Choose another.",
+      "sentBefore": "An earlier attempt had arrived before you changed these answers. The latest changes were not saved."
+    },
+    "photoProblems": {
+      "denied": "You can no longer send photos here.",
+      "unavailable": "The photos could not be sent now. Try again shortly.",
+      "interrupted": "The connection was lost. Try again when it is back.",
+      "tooLarge": "The photo is too large.",
+      "unreadable": "The browser could not read the photo. Try a JPEG or PNG."
+    },
+    "collector": "Sent by",
+    "collectedAt": "Filled in, by the device clock",
+    "receivedAt": "Arrived",
+    "version": "Version of the form",
+    "answers": "Questions and answers",
+    "noAnswer": "No answer",
+    "typedPlace": "The coordinates were typed.",
+    "doubtful": "This answer does not meet the conditions of the question.",
+    "photoMissing": "Photo {number} has not arrived.",
+    "late": "Choose photo {number} to send it again"
   },
   "audit": {
     "title": "Change log",

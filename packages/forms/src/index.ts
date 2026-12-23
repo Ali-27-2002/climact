@@ -51,13 +51,15 @@ export const operatorsFor = (type: QuestionType): Operator[] =>
 
 /** A number as people type it, in Arabic or Latin digits. Undefined if it is none. */
 export function numberOf(text: string) {
-  const latin = text
+  const plain = latin(text);
+  return /^[-+]?\d{1,12}(\.\d{1,9})?$/.test(plain) ? Number(plain) : undefined;
+}
+const latin = (text: string) =>
+  text
     .trim()
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
     .replace(/٫/g, '.');
-  return /^[-+]?\d{1,12}(\.\d{1,9})?$/.test(latin) ? Number(latin) : undefined;
-}
 const isDate = (text: string) => z.iso.date().safeParse(text).success;
 
 export type FormProblem = { question: string | null; field: 'empty' | 'label' | 'options' | 'limits' | 'condition' };
@@ -85,8 +87,47 @@ function conditionMakesSense({ question: key, operator, value }: NonNullable<Que
   return source.type === 'number' ? numberOf(value) !== undefined : source.options.some((option) => option.key === value);
 }
 
-/** Text, number and date as typed; the key of the chosen option, or several. Places and photos follow with submissions. */
-export type Answers = Record<string, string | string[] | undefined>;
+export const longestAnswer = 2000;
+export const mostPhotos = 5;
+const placeSchema = z.object({
+  /** Degrees, as typed or as measured. */
+  latitude: z.string().max(40),
+  longitude: z.string().max(40),
+  /** Metres. Known only if the device measured the place; empty otherwise. */
+  accuracy: z.string().max(20),
+  source: z.enum(['device', 'typed']),
+});
+export type Place = z.infer<typeof placeSchema>;
+
+/** Text, number and date as typed; the key of the chosen option, or several; a place; the ids of photos. */
+export type Answer = string | string[] | Place;
+export type Answers = Record<string, Answer | undefined>;
+
+/** The shape of stored answers. Whether they fit the questions is for answerProblems to say. */
+export const answersSchema = z.record(
+  z.string().regex(/^q\d{1,6}$/),
+  z.union([z.string().max(longestAnswer), z.array(z.string().max(40)).max(mostOptions), placeSchema]),
+);
+export const isPlace = (answer: Answer | undefined): answer is Place => typeof answer === 'object' && !Array.isArray(answer);
+
+const isEmpty = (answer: Answer | undefined) =>
+  answer === undefined ||
+  (isPlace(answer) ? !answer.latitude.trim() && !answer.longitude.trim() : Array.isArray(answer) ? !answer.length : !answer.trim());
+
+/** What is stored: only answers to visible questions, without empty ones, and figures in Latin digits. */
+export function cleanAnswers(definition: Definition, answers: Answers): Record<string, Answer> {
+  const clean: Record<string, Answer> = {};
+  for (const { key, type } of visibleQuestions(definition, answers)) {
+    const answer = answers[key];
+    if (answer === undefined || isEmpty(answer)) continue;
+    clean[key] = isPlace(answer)
+      ? { ...answer, latitude: latin(answer.latitude), longitude: latin(answer.longitude) }
+      : typeof answer === 'string'
+        ? type === 'number' ? latin(answer) : answer.trim()
+        : answer;
+  }
+  return clean;
+}
 
 /** The questions that these answers lead to. What was answered in a hidden question does not count. */
 export function visibleQuestions({ questions }: Definition, answers: Answers): Question[] {
@@ -96,7 +137,7 @@ export function visibleQuestions({ questions }: Definition, answers: Answers): Q
 }
 function holds({ operator, value }: NonNullable<Question['showIf']>, source: Question | undefined, answers: Answers) {
   const answer = source && answers[source.key];
-  if (!answer?.length) return false;
+  if (answer === undefined || isPlace(answer) || !answer.length) return false;
   if (operator === 'is') return [answer].flat().includes(value);
   if (operator === 'is_not') return ![answer].flat().includes(value);
   const [given, bound] = [numberOf(String(answer)), numberOf(value)];
@@ -104,22 +145,26 @@ function holds({ operator, value }: NonNullable<Question['showIf']>, source: Que
   return operator === 'at_least' ? given >= bound : given <= bound;
 }
 
-export type AnswerProblem = 'required' | 'number' | 'date' | 'option' | 'limits';
+export type AnswerProblem = 'required' | 'number' | 'date' | 'option' | 'limits' | 'place' | 'photo';
 
 /** What is wrong with the answers, by question. Only visible questions are looked at. */
 export function answerProblems(definition: Definition, answers: Answers): Record<string, AnswerProblem> {
   const problems: Record<string, AnswerProblem> = {};
   for (const q of visibleQuestions(definition, answers)) {
-    if (q.type === 'location' || q.type === 'photo') continue;
     const problem = problemWith(q, answers[q.key]);
     if (problem) problems[q.key] = problem;
   }
   return problems;
 }
-function problemWith(q: Question, answer: string | string[] | undefined): AnswerProblem | undefined {
-  if (Array.isArray(answer) ? !answer.length : !answer?.trim()) return q.required ? 'required' : undefined;
+const inDegrees = (text: string, limit: number) => Math.abs(numberOf(text) ?? Infinity) <= limit;
+function problemWith(q: Question, answer: Answer | undefined): AnswerProblem | undefined {
+  if (answer === undefined || isEmpty(answer)) return q.required ? 'required' : undefined;
+  if (q.type === 'location') return isPlace(answer) && inDegrees(answer.latitude, 90) && inDegrees(answer.longitude, 180) ? undefined : 'place';
+  if (q.type === 'photo')
+    return Array.isArray(answer) && answer.length <= mostPhotos && answer.every((id) => z.uuid().safeParse(id).success) ? undefined : 'photo';
+  if (isPlace(answer)) return hasOptions(q.type) ? 'option' : 'required';
   if (hasOptions(q.type)) {
-    const known = [answer!].flat().every((key) => q.options.some((option) => option.key === key));
+    const known = [answer].flat().every((key) => q.options.some((option) => option.key === key));
     return known && Array.isArray(answer) === (q.type === 'multiple') ? undefined : 'option';
   }
   const text = String(answer).trim();

@@ -42,8 +42,10 @@ export async function loadForms(locale: string, slug: string, project: string) {
   };
 }
 
+export const newestPublished = 'newest';
+
 /** One form with its versions, newest first, and the questions of the version asked for, or of the newest. */
-export async function loadForm(locale: string, slug: string, project: string, id: string, version?: number) {
+export async function loadForm(locale: string, slug: string, project: string, id: string, version?: number | typeof newestPublished) {
   const { supabase, ...loaded } = await open(locale, slug, project);
   if (!z.uuid().safeParse(id).success) notFound();
   const [form, versions] = await Promise.all([
@@ -53,7 +55,9 @@ export async function loadForm(locale: string, slug: string, project: string, id
   const error = form.error ?? versions.error;
   if (error) throw new Error(`form could not be read: ${error.code}`);
   if (!form.data) notFound();
-  const shown = version ? versions.data!.find((v) => v.version === version && v.published_at) : versions.data![0];
+  const shown = version
+    ? versions.data!.find((v) => v.published_at && (version === newestPublished || v.version === version))
+    : versions.data![0];
   if (version && !shown) notFound();
   let definition: Definition = emptyDefinition;
   if (shown) {

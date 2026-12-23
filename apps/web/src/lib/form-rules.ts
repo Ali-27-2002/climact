@@ -21,7 +21,8 @@ export type FormDraftState = {
   fields?: FormNameField[];
 };
 
-const json = z.string().transform((text, context) => {
+/** A form field that holds JSON. */
+export const json = z.string().transform((text, context) => {
   try {
     return JSON.parse(text) as unknown;
   } catch {

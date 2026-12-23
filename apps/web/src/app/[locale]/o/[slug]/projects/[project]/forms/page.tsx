@@ -13,6 +13,7 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
   const { locale, slug, project: id } = await params;
   const { organization, project, can, forms } = await loadForms(locale, slug, id);
   const t = await getTranslations('forms');
+  const s = await getTranslations('submissions');
   const format = await getFormatter();
   const here = `/o/${slug}/projects/${id}`;
   const write = can('form.write');
@@ -39,6 +40,12 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
             </p>
             {published && draft && <p className="mt-1">{t('hasDraft')}</p>}
             <div className="mt-1 flex flex-wrap gap-x-6">
+              {published && !form.archived_at && can('submission.create') && (
+                <Link href={`${here}/forms/${form.id}/fill`} className="py-2 font-semibold text-river underline underline-offset-4">
+                  {s('fill')}
+                  <span className="sr-only"> {name}</span>
+                </Link>
+              )}
               {write && !form.archived_at && (
                 <Link href={`${here}/forms/${form.id}`} className="py-2 text-river underline underline-offset-4">
                   {t('edit')}
@@ -70,6 +77,11 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
           {t('new')}
         </Link>
       )}
+      <p className="mt-4">
+        <Link href={`${here}/submissions`} className="inline-block py-2 text-river underline underline-offset-4">
+          {s('show')}
+        </Link>
+      </p>
       {active.length ? list(active) : <p className="mt-8 leading-relaxed text-muted">{t(write ? 'none' : 'nonePublished')}</p>}
       {archived.length > 0 && (
         <details className="mt-10 border-t border-line pt-6">

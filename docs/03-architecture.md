@@ -97,7 +97,7 @@ The web app calls the shared service layer directly. The phone and later integra
 | `forbidden` (no longer on the project) | Keeps the data and explains whom to contact |
 | Network or server error | Retries with growing delays |
 
-4. Photos follow separately, resumable, and count as delivered only when the server has matched their hash.
+4. Photos follow separately, resumable, and count as delivered only when the server has matched their hash. The web form (Module 3) relies on the size that storage reports; the hash comes with the phone.
 
 **Validation never destroys data.** The server re-checks answers against the form. Problems are flagged for the reviewer; the submission is still stored.
 

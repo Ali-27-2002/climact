@@ -6,7 +6,7 @@ create table test.results (n int generated always as identity, name text, ok boo
 create table test.ids (k text primary key, v uuid not null default gen_random_uuid());
 insert into test.ids (k) values
   ('ownerA'), ('adminA'), ('managerA'), ('mealA'), ('collectorA'), ('viewerA'), ('memberA'), ('ownerB'), ('newbie'),
-  ('sub1'), ('sub2'), ('media1');
+  ('sub1'), ('sub2'), ('photo1'), ('photo2');
 create function test.id(p text) returns uuid language sql stable security definer as $$ select v from test.ids where k = p $$;
 
 -- Run SQL as a signed-in user, exactly as the API does: role "authenticated" plus JWT claims.
@@ -39,7 +39,7 @@ grant execute on function test.id(text) to authenticated, anon;
 
 -- ---------------------------------------------------------------- fixtures, created through the real entry points
 insert into auth.users (id, email) select v, lower(k) || '@example.org' from test.ids
-where k not in ('sub1', 'sub2', 'media1');
+where k not in ('sub1', 'sub2', 'photo1', 'photo2');
 
 select test.check('profile is created with the account', (select count(*) = 9 from public.profiles));
 
@@ -289,13 +289,14 @@ select test.denied('forms are not deleted, even by the owner', 'ownerA', 'delete
 create function test.fv() returns uuid language sql stable security definer as $$ select id from public.form_versions where form_id = test.fid('Water quality') and version = 1 $$;
 grant execute on function test.fv() to authenticated, anon;
 
-create function test.payload(p_id text, p_ph text) returns jsonb language sql stable security definer as $$
-  select jsonb_build_object('id', test.id(p_id), 'form_version_id', test.fv(), 'collected_at', now(),
-    'longitude', 44.4, 'latitude', 33.3, 'location_accuracy_m', 6, 'location_source', 'gnss', 'answers', jsonb_build_object('ph', p_ph)) $$;
-grant execute on function test.payload(text, text) to authenticated, anon;
+-- Sends answers as the app does: acidity, and one photo named in advance.
+create function test.submit(p_id text, p_ph text, p_site text default null, p_version text default 'test.fv()') returns text language sql as $$
+  select format('select public.save_submission(test.id(%L), %s, %s, ''2026-12-23 08:00+03'', %L)', p_id, p_version,
+    case when p_site is null then 'null' else format('(select id from public.sites where code = %L limit 1)', p_site) end,
+    jsonb_build_object('q1', p_ph, 'q2', jsonb_build_array(test.id('photo1')))) $$;
 
 -- ---------------------------------------------------------------- field data flow
-select test.denied('unpublished form rejects submissions', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) $q$);
+select test.denied('unpublished form rejects submissions', 'collectorA', test.submit('sub1', '7.1'));
 select test.eq('an empty draft can be saved', 'managerA', test.save(2, null), '3');
 select test.denied('but not published', 'managerA', test.publish(3), '23514');
 select test.eq('questions are back', 'managerA', test.save(3), '4');
@@ -321,22 +322,51 @@ select test.check('the log tells of creating and publishing, not of saving or th
 select test.eq('collector cannot archive', 'collectorA', $q$ with u as (update public.forms set archived_at = now() returning 1) select count(*) from u $q$, '0');
 select test.eq('manager archives', 'managerA', $q$ with u as (update public.forms set archived_at = now() where name = 'Never published' returning 1) select count(*) from u $q$, '1');
 select test.denied('an archived form is not edited', 'managerA', $q$ select public.save_form_draft(test.fid('Never published'), 'New', null, '{"questions":[]}', 0) $q$, 'P0002');
-select test.eq('first sync creates', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) ->> 'outcome' $q$, 'created');
-select test.eq('retry of the same payload is a no-op', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.1')) ->> 'outcome' $q$, 'duplicate');
-select test.eq('silent overwrite is refused', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '9.9')) ->> 'outcome' $q$, 'conflict');
-select test.denied('someone else cannot reuse a submission id', 'mealA', $q$ select public.save_submission(test.payload('sub1', '1')) $q$);
-select test.denied('viewer cannot submit', 'viewerA', $q$ select public.save_submission(test.payload('sub2', '7')) $q$);
-select test.denied('other organization cannot submit', 'ownerB', $q$ select public.save_submission(test.payload('sub2', '7')) $q$);
-select test.eq('manager submits too', 'managerA', $q$ select public.save_submission(test.payload('sub2', '6.8')) ->> 'outcome' $q$, 'created');
+select test.eq('first sync creates', 'collectorA', test.submit('sub1', '7.1'), 'created');
+select test.eq('retry of the same payload is a no-op', 'collectorA', test.submit('sub1', '7.1'), 'duplicate');
+select test.eq('silent overwrite is refused', 'collectorA', test.submit('sub1', '9.9'), 'conflict');
+select test.denied('someone else cannot reuse a submission id', 'mealA', test.submit('sub1', '1'));
+select test.denied('viewer cannot submit', 'viewerA', test.submit('sub2', '7'));
+select test.denied('other organization cannot submit', 'ownerB', test.submit('sub2', '7'));
+select test.eq('manager submits too', 'managerA', test.submit('sub2', '6.8'), 'created');
+select test.eq('a site of the project can be named', 'managerA', test.submit('sub2', '6.8', 'S1'), 'conflict');
+select test.denied('nor can a draft be answered', 'managerA', test.submit('photo2', '1', null, '(select id from public.form_versions where version = 2)'));
+select test.denied('answers are an object', 'collectorA', format('select public.save_submission(gen_random_uuid(), %L, null, now(), ''[]'')', test.fv()), '23514');
+select test.denied('nobody writes the table directly', 'managerA', $q$ insert into public.submissions (id, organization_id, project_id, form_version_id, collected_at, answers) values (gen_random_uuid(), test.org('a'), test.proj('p1'), test.fv(), now(), '{}') $q$);
+select test.check('the sender and the server''s time are noted', (select collected_by = test.id('collectorA') and received_at > now() - interval '1 hour' and collected_at = '2026-12-23 08:00+03' from public.submissions where id = test.id('sub1')));
+
+-- photos: the answers name them first, then the row, then the file
+create function test.photo(p_photo text, p_question text default 'q2', p_sub text default 'sub1') returns text language sql as $$
+  select format('with i as (insert into public.submission_photos (id, organization_id, project_id, submission_id, question_key) values (test.id(%L), test.org(''a''), test.proj(''p1''), test.id(%L), %L) returning 1) select count(*) from i', p_photo, p_sub, p_question) $$;
+create function test.photo_path() returns text language sql stable security definer as $$ select test.org('a') || '/' || test.proj('p1') || '/' || test.id('sub1') || '/' || test.id('photo1') $$;
+grant execute on function test.photo_path() to authenticated, anon;
+create function test.send_photo() returns text language sql as $$
+  select 'with i as (insert into storage.objects (bucket_id, name, metadata) values (''photos'', test.photo_path(), ''{"size": 1000, "mimetype": "image/jpeg"}'') returning 1) select count(*) from i' $$;
+create function test.see_photo() returns text language sql as $$
+  select $q$ select (select count(*) from public.submission_photos) || ' ' || (select count(*) from storage.objects where bucket_id = 'photos') $q$ $$;
+select test.denied('no photo file before its row', 'collectorA', test.send_photo());
+select test.denied('no photo that the answers do not name', 'collectorA', test.photo('photo2'));
+select test.denied('nor under another question', 'collectorA', test.photo('photo1', 'q1'));
+select test.denied(u || ' adds no photo to someone else''s answers', u, test.photo('photo1')) from unnest(array['managerA', 'mealA', 'viewerA', 'ownerB']) u;
+select test.eq('the collector announces the photo', 'collectorA', test.photo('photo1'), '1');
+select test.denied('it is not finished before the file is there', 'collectorA', $q$ select public.finish_photo(test.id('photo1')) $q$, 'P0002');
+select test.denied(u || ' does not send the file', u, test.send_photo()) from unnest(array['managerA', 'mealA', 'viewerA', 'ownerB']) u;
+select test.eq('the collector sends it', 'collectorA', test.send_photo(), '1');
+select test.denied('nobody else finishes it', 'managerA', $q$ select public.finish_photo(test.id('photo1')) $q$, 'P0002');
+select test.eq('the collector finishes it, twice without harm', 'collectorA', $q$ select public.finish_photo(test.id('photo1'))::text || public.finish_photo(test.id('photo1'))::text $q$, '');
+select test.check('its size comes from the stored file', (select size_bytes = 1000 and uploaded_at is not null from public.submission_photos));
+select test.eq('the photo is open to ' || u, u, test.see_photo(), '1 1') from unnest(array['collectorA', 'managerA', 'mealA', 'ownerA']) u;
+select test.eq('and closed to ' || u, u, test.see_photo(), '0 0') from unnest(array['viewerA', 'memberA', 'ownerB']) u;
+select test.eq('photos are not changed or removed', 'collectorA', $q$ with u as (update storage.objects set metadata = '{}' where bucket_id = 'photos' returning 1), d as (delete from storage.objects where bucket_id = 'photos' returning 1) select (select count(*) from u) || ' ' || (select count(*) from d) $q$, '0 0');
 select test.denied('no self review', 'managerA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$);
 select test.denied('collector cannot review', 'collectorA', $q$ select public.review_submission(test.id('sub2'), 1, 'approved') $q$, 'P0002');
 select test.denied('returning needs a note', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'returned') $q$, '22023');
 select test.eq('return for correction', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'returned', 'check pH')::text $q$, '');
-select test.eq('correction accepted', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '7.2')) ->> 'outcome' $q$, 'revised');
-select test.check('old answers kept as a revision', (select answers ->> 'ph' = '7.1' from public.submission_revisions));
-select test.denied('stale review is refused', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'approved') $q$, '40001');
+select test.eq('correction accepted', 'collectorA', test.submit('sub1', '7.2'), 'revised');
+select test.check('old answers kept as a revision', (select answers ->> 'q1' = '7.1' from public.submission_revisions));
+select test.denied('stale review is refused', 'mealA', $q$ select public.review_submission(test.id('sub1'), 1, 'approved') $q$, '55000');
 select test.eq('approve current revision', 'mealA', $q$ select public.review_submission(test.id('sub1'), 2, 'approved')::text $q$, '');
-select test.eq('approved data is frozen', 'collectorA', $q$ select public.save_submission(test.payload('sub1', '5')) ->> 'outcome' $q$, 'conflict');
+select test.eq('approved data is frozen', 'collectorA', test.submit('sub1', '5'), 'conflict');
 select test.denied('direct table write is impossible', 'managerA', $q$ update public.submissions set status = 'approved' $q$);
 select test.denied('published form cannot change', 'managerA', $q$ update public.form_versions set definition = '{"a":1}' $q$);
 select test.eq('collector sees only own submissions', 'collectorA', 'select count(*) from public.submissions', '1');
@@ -344,9 +374,6 @@ select test.eq('MEAL officer sees all submissions', 'mealA', 'select count(*) fr
 select test.eq('viewer sees no raw submissions', 'viewerA', 'select count(*) from public.submissions', '0');
 select test.check('audit trail redacts answers',
   not exists (select 1 from public.audit_log where table_name = 'submissions' and (new_data ->> 'answers') is distinct from '[redacted]'));
-insert into public.submission_media (id, organization_id, project_id, submission_id, question_key, storage_path, mime_type, size_bytes, sha256)
-  select test.id('media1'), organization_id, project_id, id, 'photo', concat_ws('/', organization_id, project_id, id, test.id('media1')),
-         'image/jpeg', 1000, repeat('a', 64) from public.submissions where id = test.id('sub1');
 
 -- ---------------------------------------------------------------- climate provenance
 insert into climate.sources values ('demo', 'Demo', 'Demo', 'https://example.org', 'CC-BY', 'https://example.org', 'Demo credit');

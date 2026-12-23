@@ -190,7 +190,9 @@ test('a colleague is not overwritten; collectors see only what is published; vie
   await officer.getByRole('button', { name: t.publish }).click();
   await expect(title(officer)).toHaveText(t.title);
   await collector.goto(`${project}/forms`);
-  await expect(collector.locator('main li').getByRole('link')).toHaveCount(1); // to read, not to edit
+  // To fill in and to read, not to edit.
+  await expect(collector.locator('main li').getByRole('link')).toContainText([messages.ar.submissions.fill, t.view]);
+  await expect(collector.locator('main li').getByRole('link')).toHaveCount(2);
   await collector.getByRole('link', { name: t.view }).click();
   await expect(collector.getByLabel('اسم البئر')).toBeVisible();
   for (const closed of [edit, `${project}/forms/new`, `${edit}/2`, `${edit}/x`]) {

@@ -1,4 +1,4 @@
-import { answerProblems, definitionSchema, emptyDefinition, labelIn, numberOf, problemsOf, type Question, visibleQuestions } from '@climact/forms';
+import { type Answer, answerProblems, answersSchema, cleanAnswers, definitionSchema, emptyDefinition, labelIn, numberOf, problemsOf, type Question, visibleQuestions } from '@climact/forms';
 import { describe, expect, it, test } from 'vitest';
 import { draftSchema } from '../../src/lib/form-rules';
 
@@ -8,7 +8,8 @@ const q = (key: string, part: Partial<Question> = {}): Question => ({
 const options = (...keys: string[]) => keys.map((key) => ({ key, label: { ar: key, en: '' } }));
 const form = (...questions: Question[]) => ({ next: 100, questions });
 const source = q('q1', { type: 'single', options: options('o2', 'o3') });
-const amount = q('q1', { type: 'number' });
+const amountAt = (key: string) => q(key, { type: 'number' });
+const amount = amountAt('q1');
 
 test.each([
   ['7.5', 7.5], ['٧٫٥', 7.5], ['-3', -3], [' ۱۲ ', 12], ['0', 0],
@@ -82,13 +83,37 @@ describe('which questions are asked', () => {
   });
 });
 
+const place = (latitude: string, longitude: string) => ({ latitude, longitude, accuracy: '', source: 'typed' as const });
+
+describe('what is stored', () => {
+  it('has Latin digits, no empty answers and nothing from hidden or unknown questions', () => {
+    const asked = form(
+      source, amountAt('q4'), q('q5'), q('q6', { type: 'location' }), q('q7'),
+      q('q8', { showIf: { question: 'q1', operator: 'is', value: 'o3' } }), q('q9', { type: 'multiple', options: options('o10') }),
+    );
+    expect(cleanAnswers(asked, { q1: 'o2', q4: ' ٧٫١٠ ', q5: ' بئر ٣ ', q6: place('٣٣٫٣', '44.4'), q7: ' ', q8: 'hidden', q9: [], q99: 'x' })).toEqual({
+      q1: 'o2', q4: '7.10', q5: 'بئر ٣', q6: place('33.3', '44.4'),
+    });
+  });
+  it('has a known shape', () => {
+    expect(answersSchema.safeParse({ q1: 'x', q2: ['o1'], q3: place('1', '2') }).success).toBe(true);
+    for (const wrong of [{ __x: 'x' }, { q1: 5 }, { q1: { a: 1 } }, { q1: 'x'.repeat(2001) }, { q1: { ...place('1', '2'), source: 'x' } }])
+      expect(answersSchema.safeParse(wrong).success).toBe(false);
+  });
+});
+
 describe('checking answers', () => {
-  it.each<[string | undefined, Partial<Question>, string | string[] | undefined]>([
+  it.each<[string | undefined, Partial<Question>, Answer | undefined]>([
     [undefined, {}, undefined], ['required', { required: true }, ' '], ['required', { required: true, type: 'multiple', options: options('o2') }, []],
     ['number', { type: 'number' }, 'x'], [undefined, { type: 'number', min: '0', max: '14' }, '١٤'], ['limits', { type: 'number', max: '14' }, '14.1'], ['limits', { type: 'number', min: '0' }, '-1'],
     ['date', { type: 'date' }, '2026-02-30'], ['limits', { type: 'date', max: '2026-01-31' }, '2026-02-01'], [undefined, { type: 'date', max: '2026-01-31' }, '2026-01-31'],
     ['option', { type: 'single', options: options('o2') }, 'o9'], ['option', { type: 'single', options: options('o2') }, ['o2']], [undefined, { type: 'multiple', options: options('o2') }, ['o2']],
-    [undefined, { type: 'photo', required: true }, undefined], // taken when filling in, not in the preview
+    ['required', { type: 'photo', required: true }, []], [undefined, { type: 'photo' }, [crypto.randomUUID()]], ['photo', { type: 'photo' }, ['x']],
+    ['photo', { type: 'photo' }, Array.from({ length: 6 }, () => crypto.randomUUID())], ['photo', { type: 'photo' }, 'x'],
+    ['required', { type: 'location', required: true }, place(' ', '')], [undefined, { type: 'location' }, place('', '')],
+    [undefined, { type: 'location' }, place('٣٣٫٣', '44.4')], ['place', { type: 'location' }, place('33.3', '')], ['place', { type: 'location' }, place('91', '44')],
+    ['place', { type: 'location' }, place('33', '-181')], ['place', { type: 'location' }, '33,44'],
+    ['option', { type: 'single', options: options('o2') }, place('1', '1')], ['required', {}, place('1', '1')],
   ])('%s for %j answered %j', (problem, part, answer) =>
     expect(answerProblems(form(q('q1', part)), { q1: answer })).toEqual(problem ? { q1: problem } : {}));
   it('does not ask for what is hidden', () =>

@@ -128,7 +128,7 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 | Step | Work | Proven by | State |
 |---|---|---|---|
 | 1 | Building, trying and publishing forms | FLD-1, FLD-2, marking of FLD-4 | Live on staging, tried there on 22 December 2026 with a trial form (archived). Tried only by the owner: **open** are a second person editing the same draft and a collector opening a published form |
-| 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | |
+| 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | Built and tested on PGlite. Not yet applied to `climact-dev`. **Open:** camera, location and a slow connection on a real phone |
 | 3 | Review: approve, return, reject | FLD-3 | |
 | 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | |
 | 5 | Import XLSForm | FLD-6 | |
@@ -143,5 +143,18 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 - A question can depend on one earlier question: on a choice, or on a number being at least or at most a value.
 - "Preview matches the phone" is met by sharing the logic in `packages/forms`. The phone itself can only be compared in Module 4. Location and photo are placeholders in the preview until step 2.
 - Forms are archived, not deleted. The log tells of creating, renaming, archiving and publishing, not of saving a draft.
+
+**Decided in step 2:**
+
+- Whoever may collect fills in the newest published version. If a newer one is published meanwhile, the answers keep the version that was opened. A form archived meanwhile still takes the answers already begun.
+- The browser gives each submission its id, so sending again after a lost connection stores it once. If the answers were changed after an attempt that had arrived, the stored ones stay and the person is told.
+- Answers are stored first, photos follow one by one. The answers name their photos in advance, so a missing one is visible, and its collector can send it later. No other photo can be added.
+- Photos are reduced to 2048 pixels and turned into JPEG in the browser. This saves data and removes what the camera wrote into them, including where they were taken. At most 5 per question. The original stays on the device only.
+- A place is measured by the device, with its accuracy, or typed. Which of the two is stored and shown; a corrected figure counts as typed.
+- Figures are stored in Latin digits, as precisely as they were typed. Answers to questions that were hidden in the end are not stored.
+- The web page needs a connection and keeps nothing on the computer, which others may use too: closing it loses unsent answers, after a warning. Working without signal is Module 4.
+- Collectors read their own answers; managers, MEAL officers, owners and admins read all; viewers none. Nobody changes or deletes answers. Corrections come with the review in step 3.
+- The log does not list each submission, since it names its sender and times itself.
+- The server refuses answers that do not fit the questions. What another program stored past that check is marked when it is read.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.
