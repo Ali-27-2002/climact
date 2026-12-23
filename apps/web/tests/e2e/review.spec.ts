@@ -52,6 +52,9 @@ for (const locale of ['ar', 'en'] as const)
 
     await page.goto(`${project}/forms`);
     await page.getByRole('link', { name: t.waiting.review.replace('{count}', '1') }).click();
+    // The page left behind also has one entry, and its title goes a moment before the new one comes.
+    await expect(page).toHaveTitle(new RegExp(`^${t.title}`));
+    await expect(title(page)).toHaveText(t.title);
     await expect(page.locator('main li')).toHaveCount(1);
     await check(page, 'list');
     await expect(title(page)).toHaveText(t.title);
@@ -76,6 +79,7 @@ for (const locale of ['ar', 'en'] as const)
     await collector.locator('main li').getByRole('link').click();
     await expect(collector.getByText('Measure again')).toBeVisible();
     await collector.getByRole('link', { name: t.correct }).click();
+    await expect(collector).toHaveTitle(new RegExp(`^${t.correct}`));
     await expect(title(collector)).toHaveText(t.correct);
     await expect(collector.getByLabel('Acidity')).toHaveValue('6');
     const photo = collector.locator('main form img');
