@@ -3,6 +3,15 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    # The Expo SDK fixes these versions for the phone app, and both apps share one React. They move together, with the SDK.
+    ignore:
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "expo*"
+      - dependency-name: jest
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

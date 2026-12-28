@@ -1038,5 +1038,24 @@
     "open": "Open the draft (new tab)",
     "keep": "This page keeps the list below while you check the draft.",
     "again": "Import another file"
+  },
+  "mobile": {
+    "starting": "Opening the app…",
+    "signedInAs": "Signed in as",
+    "nothingYet": "Projects and forms have not been added to the app yet.",
+    "encrypted": "What is stored on this phone is encrypted.",
+    "signInAgain": "Your session has ended. Sign in again.",
+    "signInButton": "Sign in again",
+    "offline": "There is no internet connection. Signing in needs one.",
+    "wait": "One moment…",
+    "cancel": "Back",
+    "otherLanguage": "العربية",
+    "noAccount": "No account yet? Create one on the CLIMACT website.",
+    "failed": {
+      "title": "The app cannot open",
+      "notEncrypted": "This version of the app does not encrypt data, so it will not store anything on your phone. Install another version from the person who sent it to you.",
+      "locked": "The app cannot read the data stored on this phone. Nothing was deleted. Do not remove the app; contact your project manager.",
+      "failed": "Something went wrong while opening the data store. Nothing was deleted. Close the app and open it again."
+    }
   }
 }

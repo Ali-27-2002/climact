@@ -198,11 +198,11 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 
 ## 7. Module 4
 
-Proposed on 28 December 2026. **Waiting for the owner's approval; nothing is built.**
+Approved by the owner on 28 December 2026.
 
 | Step | Work | Proven by | State |
 |---|---|---|---|
-| 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | |
+| 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | Built, tested with imitated encryption and network. The code packages for Android, and the generated Android project has SQLCipher switched on. **Open:** a build on Expo's servers and everything on a real phone: that it opens, that the data is really encrypted, Arabic from right to left, signing in, a cold start in flight mode |
 | 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | |
 | 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | |
 | 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | |
@@ -219,5 +219,13 @@ Proposed on 28 December 2026. **Waiting for the owner's approval; nothing is bui
 - During development the app is installed from a file, not from Google Play. From 30 September 2026 Google asks developers to register before their apps can be installed in Brazil, Indonesia, Singapore and Thailand, and worldwide from 2027 on ([guide](https://developer.android.com/developer-verification/guides)). To be settled before Pilot 1.
 - Google Play before Pilot 1, or not, is a decision of its own. A new personal account must first run a test with 12 people for 14 days ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
 - The phone uses the same access rules as the web. It gets no secret key.
+
+**Decided in step 1:**
+
+- Signing in needs a connection once. After that the app opens without one, also when the session has expired; only the server can say that a session has ended, and then the app asks to sign in again without closing.
+- After the password alone, a person with an authenticator app is not signed in; closing the app there starts again.
+- Creating an account, resetting a password and setting up the authenticator app stay on the website.
+- The app starts in Arabic unless the phone is set to English. Changing the language restarts the app, because Android mirrors the layout only at start.
+- The app's identifier is `app.climact.mobile`. It can change until the first release on Google Play, not after.
 
 **Needed from the owner:** an Android phone, and a free Expo account that they create themselves.

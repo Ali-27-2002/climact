@@ -107,6 +107,10 @@ The web app calls the shared service layer directly. The phone and later integra
 
 **Encryption.** `expo-sqlite` with SQLCipher; the key is kept in the phone's secure storage. If SQLCipher is missing from a build, setting the key [fails silently](https://docs.expo.dev/versions/latest/sdk/sqlite/) and data would be stored in the clear. The app therefore checks `PRAGMA cipher_version` at start and refuses to continue without it. This needs a development build; Expo Go cannot be used.
 
+Everything the app stores is in that database, including the session, which is too long for the phone's secure storage on some systems. Only the key and the chosen language are outside it. Android's automatic backup is off: it would copy the database without its key. If the key is lost, the app says so and changes nothing.
+
+**One React.** The Expo SDK fixes the version of React, and two versions in one repository break the phone app. The website therefore uses the SDK's version.
+
 ## 6. AI assistant
 
 **Figures are inserted by the server, not written by the model.** This is the main safeguard.

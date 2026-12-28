@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "CLIMACT",
+    "slug": "climact",
+    "version": "0.1.0",
+    "scheme": "climact",
+    "platforms": ["android", "ios"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "app.climact.mobile" },
+    "android": {
+      "package": "app.climact.mobile",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.VIBRATE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      ["expo-sqlite", { "useSQLCipher": true, "enableFTS": false }],
+      ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
+      ["expo-localization", { "supportedLocales": ["ar", "en"] }],
+      "expo-system-ui",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "IBM Plex Sans Arabic",
+                "fontDefinitions": [
+                  { "path": "../../node_modules/@expo-google-fonts/ibm-plex-sans-arabic/400Regular/IBMPlexSansArabic_400Regular.ttf", "weight": 400 },
+                  { "path": "../../node_modules/@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold/IBMPlexSansArabic_600SemiBold.ttf", "weight": 600 }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    ]
+  }
+}

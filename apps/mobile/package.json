@@ -1,0 +1,42 @@
+{
+  "name": "@climact/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@climact/core": "*",
+    "@climact/i18n": "*",
+    "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
+    "@supabase/supabase-js": "2.121.0",
+    "expo": "~58.1.5",
+    "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
+    "expo-localization": "~58.0.5",
+    "expo-secure-store": "~58.0.4",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "use-intl": "4.16.2"
+  },
+  "devDependencies": {
+    "@react-native/jest-preset": "0.88.2",
+    "@testing-library/react-native": "14.2.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.3.4",
+    "eslint": "9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,6 @@
+.expo/
+dist/
+expo-env.d.ts
+# Generated from app.json by "expo prebuild"
+/android
+/ios
