@@ -47,7 +47,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 | Step | Work | Proven by | State |
 |---|---|---|---|
-| 1 | Repository, tools, automated build | A failing test blocks merging | Runs on GitHub for every push. Blocking a merge needs a branch rule, which a free private repository may not offer |
+| 1 | Repository, tools, automated build | A failing test blocks merging | Runs on GitHub for every push. Blocking a merge needs a branch rule, which is not set yet |
 | 2 | Run the schema and its tests | `npm run test:schema` | Done |
 | 3 | Core schema as first migration | Isolation sweep passes on Supabase itself | Applied to `climact-dev`; a two-organization check passed there. The full sweep runs on PGlite only |
 | 4 | Web shell: Arabic and English, right-to-left, light and dark | `npm run test:e2e` | Done; menus grow with each module |

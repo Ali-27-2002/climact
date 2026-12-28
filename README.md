@@ -30,3 +30,7 @@ On Vercel, import the repository with `apps/web` as root directory, and set the 
 | [05 Database schema](docs/05-database-schema.md) | Data model and the SQL files |
 | [06 Roadmap](docs/06-roadmap.md) | Order of modules and current state |
 | [07 Blueprint review](docs/07-blueprint-review.md) | What was taken from the Blueprint v1.0 and what was not |
+
+## Licence
+
+Copyright (C) 2026 [Ali-27-2002](https://github.com/Ali-27-2002). CLIMACT is free software under the [GNU Affero General Public License, version 3](LICENSE): anyone may use, change and share it, and whoever runs a changed version as a service must offer its users the source code. It comes without any warranty. Libraries, fonts, maps and climate data keep the licences of their owners.

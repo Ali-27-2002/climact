@@ -62,6 +62,7 @@ shadcn/ui and Recharts are web-only. The phone app shares logic, types, texts an
 | D6 | Claude through the Messages API with our own tool loop | Tools must run with the asking user's permissions, and history must live, and be deletable, in our database | Hosted agents, which keep session history on the provider's side | — |
 | D7 | Two role levels, fixed permission sets | Covers every role in the brief; easy to test exhaustively | Custom roles | Two paying customers need something the sets cannot express |
 | D8 | Versions pinned at the start of each module; latest stable, never beta | At the time of writing: Next.js 16, Expo SDK 58. ESLint stays on 9 and TypeScript on 6.0 until the Next.js lint rules support newer ones | — | Each module start |
+| D9 | Open source under AGPL-3.0, decided by the owner on 28 December 2026 | Anyone may read and use the code, and whoever runs a changed version as a service must publish the changes | MIT: allows closed copies of the service; keeping the code private | Outside contributions arrive: agree on their terms before merging, or the owner alone can no longer change the licence |
 
 ## 4. API
 
