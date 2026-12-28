@@ -204,7 +204,7 @@ Approved by the owner on 28 December 2026.
 |---|---|---|---|
 | 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | Built, tested with imitated encryption and network. Built on Expo's servers and installed on the owner's Android phone on 28 December 2026. The owner reports: it opened at the sign-in page, which it reaches only when SQLCipher is present; signing in worked; it opened in flight mode after being closed, still signed in; changing the language and back worked. **Open:** the second step with an authenticator app on the phone, how Arabic looks on the screen (no screenshot seen), a phone other than this one |
 | 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | Built and tested on 28 December 2026 with an imitated phone and network, and the endpoints against the real access rules. **Open:** on the owner's phone, which needs the website published and a new build |
-| 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | |
+| 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | Built and tested on 28 December 2026 with an imitated phone: entry was stopped at every single write, and at most the last step was lost. **Open:** everything that needs a real phone, that is camera, gallery, location without signal, the date window, a photo taken while Android had closed the app, and large forms on a slow phone |
 | 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | |
 | 5 | Hard cases: expired session, another person on the same phone, removed from a project, full storage, wrong clock, an outdated app | Each case tried on the reference phone | |
 | 6 | Map of the project area without signal | MOB-6, a "should" | Proposed for after Pilot 1 |
@@ -234,5 +234,14 @@ Approved by the owner on 28 December 2026.
 - Archived projects, sites and forms are not sent, nor are drafts of forms. Coordinates of sites are not sent before the map (step 6).
 - An organization that is suspended, or asks for two-step sign-in, is listed with the reason, without its projects.
 - When the access to a project ends, the phone learns it at its next contact with the server, not before.
+
+**Decided in step 3:**
+
+- An answer is stored as it is entered; there is no button for saving. A draft begins with the first answer, so opening a form leaves nothing behind.
+- A finished form waits for sending. Until then it can be changed, after a question; it is then a draft again and has to be finished again.
+- Unsent answers are listed on the first page, also when their project or form is no longer listed.
+- Signing out keeps unsent answers. Until they are sent, nobody else can sign in on that phone. Planned for step 5, built now, because signing out would otherwise have deleted them.
+- Sites are chosen from a list. The questions of a form are shown only when filling it in.
+- Location is asked for only when the button is pressed, never in the background. Photos taken in the app are not saved to the gallery by the app; some camera apps may do so themselves.
 
 **Needed from the owner:** an Android phone, and a free Expo account that they create themselves.

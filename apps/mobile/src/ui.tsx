@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, type TextInputProps, type TextProps, useColorScheme, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, type TextInputProps, type TextProps, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // The same colours as apps/web/src/app/globals.css.
@@ -18,6 +18,9 @@ const styles = StyleSheet.create({
   heading: { fontWeight: '600', fontSize: 20, lineHeight: 34 },
   field: { gap: 6 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
+  option: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 52, borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 11 },
+  mark: { width: 22, height: 22, marginTop: 3, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 10, height: 10 },
   button: { minHeight: 52, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 });
 
@@ -65,6 +68,34 @@ export function Row({ title, text, onPress }: { title: string; text?: string; on
   );
 }
 
+/** Has a minus and a decimal point on both systems. */
+export const figures = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric';
+
+/** One of several things to choose from. With "many", more than one can be chosen. */
+export function Choice({ label, chosen, many = false, onPress }: { label: string; chosen: boolean; many?: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const round = { borderRadius: many ? 4 : 11 };
+  return (
+    <Pressable
+      accessibilityRole={many ? 'checkbox' : 'radio'}
+      accessibilityLabel={label}
+      accessibilityState={{ checked: chosen }}
+      onPress={onPress}
+      style={[styles.option, { backgroundColor: colors.surface, borderColor: chosen ? colors.river : colors.line }]}
+    >
+      <View style={[styles.mark, round, { borderColor: chosen ? colors.river : colors.muted }]}>
+        {chosen && <View style={[styles.dot, round, { backgroundColor: colors.river }]} />}
+      </View>
+      <Text style={styles.fill}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A question or another group of things that belong together. */
+export const Group = ({ children }: { children: ReactNode }) => <View style={styles.field}>{children}</View>;
+
+export const Strong = (props: TextProps) => <Text style={styles.strong} {...props} />;
+
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const colors = useColors();
   return (
@@ -79,11 +110,13 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   );
 }
 
-export function Button({ label, onPress, busy = false, quiet = false }: { label: string; onPress: () => void; busy?: boolean; quiet?: boolean }) {
+/** "hint" is read out after the label, where the same button appears more than once. */
+export function Button({ label, hint, onPress, busy = false, quiet = false }: { label: string; hint?: string; onPress: () => void; busy?: boolean; quiet?: boolean }) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityHint={hint}
       accessibilityState={{ disabled: busy, busy }}
       disabled={busy}
       onPress={onPress}

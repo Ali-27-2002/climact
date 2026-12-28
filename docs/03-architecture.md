@@ -85,7 +85,7 @@ The web app calls the shared service layer directly. The phone and later integra
 
 ## 5. Offline and sync
 
-**On the phone.** SQLite is the source of truth. The user interface never waits for the network. Finishing a form writes the submission and its outbox entry in one transaction.
+**On the phone.** SQLite is the source of truth. The user interface never waits for the network. Every answer is written as it is entered. Finishing a form turns its row from `draft` into `waiting` in one statement: the row itself is the outbox entry, so the two cannot disagree.
 
 **Sending**, triggered when the app opens, the network returns, or the user presses the button. Background sync is a bonus, because Android and iOS do not guarantee it.
 
@@ -108,9 +108,11 @@ The web app calls the shared service layer directly. The phone and later integra
 
 An answer that is not exactly what the app expects, such as the sign-in page of a public network, changes nothing on the phone. What arrives after signing out is not stored.
 
-**Signing in.** An expired session never blocks data entry. Signing in again keeps local data; when another person signs in, what the first one downloaded is deleted. A different person cannot sign in on the phone while someone else's unsent data is on it.
+**Signing in.** An expired session never blocks data entry. Signing in again keeps local data; when another person signs in, what the first one downloaded is deleted. A different person cannot sign in on the phone while someone else's unsent data is on it. Signing out keeps unsent answers, encrypted, with the questions they belong to; the app says so before it signs out.
 
 **Encryption.** `expo-sqlite` with SQLCipher; the key is kept in the phone's secure storage. If SQLCipher is missing from a build, setting the key [fails silently](https://docs.expo.dev/versions/latest/sdk/sqlite/) and data would be stored in the clear. The app therefore checks `PRAGMA cipher_version` at start and refuses to continue without it. This needs a development build; Expo Go cannot be used.
+
+**Photos.** Drawn anew at 2,048 pixels at most, which also removes what the camera wrote into them, and stored inside the encrypted database, not as files. The camera and the gallery hand over their photos as unencrypted copies in the app's own temporary folder; the app deletes these after each use and again at start. Which photos a draft has is decided by the photo table alone, so adding or removing one is a single write. Android may close the app while the camera is in front; the photo is then fetched at the next start.
 
 Everything the app stores is in that database, including the session, which is too long for the phone's secure storage on some systems. Only the key and the chosen language are outside it. Android's automatic backup is off: it would copy the database without its key. If the key is lost, the app says so and changes nothing.
 

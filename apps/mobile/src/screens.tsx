@@ -17,6 +17,7 @@ export function LanguageButton() {
 function Problem({ problem }: { problem: SignInProblem }) {
   const t = useTranslations();
   if (problem === 'offline') return <Alert>{t('mobile.offline')}</Alert>;
+  if (problem === 'otherPerson') return <Alert>{t('mobile.otherPerson')}</Alert>;
   if (problem === 'email') return <Alert>{t('auth.invalid.email')}</Alert>;
   if (problem === 'password') return <Alert>{t('auth.invalid.required')}</Alert>;
   return <Alert>{t(`auth.problems.${problem}`)}</Alert>;

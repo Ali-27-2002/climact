@@ -1,3 +1,4 @@
+import { mostPhotos } from '@climact/forms';
 import { getRandomBytesAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
@@ -19,6 +20,16 @@ const KEY = 'climact.database-key';
 const steps = [
   'create table kept (name text primary key, value text not null) strict',
   'create table form_versions (id text primary key, definition text not null) strict',
+  // Answers that have not been sent. "waiting" is finished: the row itself is the entry in the outbox.
+  // "title" is a copy, for when the form is no longer listed. Photos are here and not in files, because files are not encrypted.
+  `create table submissions (
+     id text primary key, person text not null, project text not null, form text not null, version text not null, title text not null,
+     site text, answers text not null, state text not null default 'draft' check (state in ('draft', 'waiting')),
+     changed_at text not null, collected_at text) strict;
+   create table photos (
+     id text primary key, submission text not null, question text not null, content blob not null, preview text not null) strict;
+   create index photos_submission on photos (submission);
+   create trigger photos_leave after delete on submissions begin delete from photos where submission = old.id; end`,
 ];
 
 async function newKey() {
@@ -67,6 +78,23 @@ export async function openStorage() {
 // Downloading takes a while, and the person can sign out meanwhile. What arrives after that is not stored.
 const stillSignedIn = "exists (select 1 from kept where name = 'account' and json_extract(value, '$.id') = ?)";
 
+// The questions of answers that are still here stay too, or nobody could read or finish them.
+const unused = 'id not in (select version from submissions)';
+
+/** Answers on this phone. "site", "answers" and "title" as they will be sent; answers and title are JSON. */
+export type Submission = {
+  id: string;
+  project: string;
+  form: string;
+  version: string;
+  title: string;
+  site: string | null;
+  answers: string;
+  state: 'draft' | 'waiting';
+  changed_at: string;
+};
+export type Photo = { id: string; question: string; preview: string };
+
 const keeper = (db: SQLiteDatabase) => ({
   // Small named values. The names match what the Supabase client expects of a store.
   async getItem(name: string) {
@@ -85,7 +113,7 @@ const keeper = (db: SQLiteDatabase) => ({
       `insert into kept select 'work', ? where ${stillSignedIn} on conflict (name) do update set value = excluded.value`,
       work, person,
     );
-    await db.runAsync('delete from form_versions where id not in (select value from json_each(?))', JSON.stringify(versions));
+    await db.runAsync(`delete from form_versions where ${unused} and id not in (select value from json_each(?))`, JSON.stringify(versions));
   },
   async saveDefinition(person: string, version: string, definition: string) {
     await db.runAsync(`insert or ignore into form_versions select ?, ? where ${stillSignedIn}`, version, definition, person);
@@ -96,11 +124,59 @@ const keeper = (db: SQLiteDatabase) => ({
   },
   async forgetWork() {
     await db.runAsync("delete from kept where name = 'work'");
-    await db.runAsync('delete from form_versions');
+    await db.runAsync(`delete from form_versions where ${unused}`);
   },
+  /** Everything but answers that were not sent: this phone has the only copy. */
   async clear() {
     await db.runAsync('delete from kept');
-    await db.runAsync('delete from form_versions');
+    await db.runAsync(`delete from form_versions where ${unused}`);
+  },
+  async submissions(person: string) {
+    return db.getAllAsync<Submission>(
+      'select id, project, form, version, title, site, answers, state, changed_at from submissions where person = ? order by changed_at desc',
+      person,
+    );
+  },
+  async holdsOthersAnswers(person: string) {
+    return !!(await db.getFirstAsync('select 1 from submissions where person <> ? limit 1', person));
+  },
+  /** Creates the draft or brings it up to date. What is finished is not touched. */
+  async saveDraft(person: string, { id, project, form, version, title, site, answers }: Submission) {
+    await db.runAsync(
+      `insert into submissions (id, person, project, form, version, title, site, answers, changed_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       on conflict (id) do update set site = excluded.site, answers = excluded.answers, changed_at = excluded.changed_at where state = 'draft'`,
+      id, person, project, form, version, title, site, answers, new Date().toISOString(),
+    );
+  },
+  /** One statement, so it is either finished or still a draft. Photos of questions that no longer apply leave after it. */
+  async finish(id: string, answers: string, photos: string[]) {
+    const now = new Date().toISOString();
+    await db.runAsync(
+      "update submissions set state = 'waiting', answers = ?, changed_at = ?, collected_at = coalesce(collected_at, ?) where id = ? and state = 'draft'",
+      answers, now, now, id,
+    );
+    await db.runAsync('delete from photos where submission = ? and id not in (select value from json_each(?))', id, JSON.stringify(photos));
+  },
+  async reopen(id: string) {
+    await db.runAsync("update submissions set state = 'draft' where id = ?", id);
+  },
+  async discard(id: string) {
+    await db.runAsync('delete from submissions where id = ?', id);
+  },
+  /** In the order they were added. For a draft, this table decides which photos there are; the answers do not repeat it. */
+  async photos(submission: string) {
+    return db.getAllAsync<Photo>('select id, question, preview from photos where submission = ? order by rowid', submission);
+  },
+  async addPhoto(submission: string, { id, question, preview }: Photo, content: Uint8Array) {
+    const { changes } = await db.runAsync(
+      `insert into photos select ?, ?, ?, ?, ? where exists (select 1 from submissions where id = ? and state = 'draft')
+         and (select count(*) from photos where submission = ? and question = ?) < ${mostPhotos}`,
+      id, submission, question, content, preview, submission, submission, question,
+    );
+    if (!changes) throw new Error('photo not wanted');
+  },
+  async removePhoto(id: string) {
+    await db.runAsync('delete from photos where id = ?', id);
   },
 });
 export type Storage = ReturnType<typeof keeper>;

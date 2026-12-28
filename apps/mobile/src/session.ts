@@ -3,7 +3,7 @@ import { createClient, isAuthRetryableFetchError, processLock, type SupabaseClie
 import type { Storage } from './storage';
 
 export type Account = { id: string; email: string };
-export type SignInProblem = Problem | 'offline' | 'email' | 'password';
+export type SignInProblem = Problem | 'offline' | 'email' | 'password' | 'otherPerson';
 export type SignInResult = { account: Account } | { factorId: string } | { problem: SignInProblem };
 
 export function connect(storage: Storage) {
@@ -27,7 +27,11 @@ export async function savedAccount(storage: Storage): Promise<Account | null> {
   const saved = await storage.getItem(ACCOUNT);
   return saved ? JSON.parse(saved) : null;
 }
-async function remember(storage: Storage, user: { id: string; email?: string }) {
+async function remember(client: SupabaseClient, storage: Storage, user: { id: string; email?: string }): Promise<SignInResult> {
+  if (await storage.holdsOthersAnswers(user.id)) {
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    return { problem: 'otherPerson' };
+  }
   const account = { id: user.id, email: user.email ?? '' };
   // Signing in again keeps what was downloaded; another person must not find it.
   if ((await savedAccount(storage))?.id !== account.id) await storage.forgetWork();
@@ -41,16 +45,17 @@ export async function signIn(client: SupabaseClient, storage: Storage, typed: { 
   const { data, error } = await client.auth.signInWithPassword(form.data);
   if (error) return failure(error);
   const factor = data.user.factors?.find(({ status }) => status === 'verified');
-  return factor ? { factorId: factor.id } : remember(storage, data.user);
+  return factor ? { factorId: factor.id } : remember(client, storage, data.user);
 }
 
 export async function passTwoStep(client: SupabaseClient, storage: Storage, factorId: string, typed: string): Promise<SignInResult> {
   const code = readCode(typed);
   if (!code) return { problem: 'code' };
   const { data, error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
-  return error ? failure(error) : remember(storage, data.user);
+  return error ? failure(error) : remember(client, storage, data.user);
 }
 
+/** Answers that were not sent stay, encrypted, until the same person signs in again. */
 export async function signOut(client: SupabaseClient, storage: Storage) {
   await client.auth.signOut({ scope: 'local' }).catch(() => {}); // whatever the server says, this phone forgets the person
   await storage.clear();

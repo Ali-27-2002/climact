@@ -1,12 +1,17 @@
 import ar from '@climact/i18n/ar.json';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { BackHandler, I18nManager } from 'react-native';
+import { Alert, BackHandler, I18nManager } from 'react-native';
 import { App } from '../src/app';
-import { phone } from './fakes/phone';
+import { datePicker, phone } from './fakes/phone';
 
 jest.mock('expo-sqlite', () => jest.requireActual('./fakes/phone').sqlite);
 jest.mock('expo-secure-store', () => jest.requireActual('./fakes/phone').secureStore);
-jest.mock('expo-crypto', () => ({ getRandomBytesAsync: async (size: number) => jest.requireActual('node:crypto').randomBytes(size) }));
+jest.mock('expo-crypto', () => jest.requireActual('./fakes/phone').crypto);
+jest.mock('expo-image-picker', () => jest.requireActual('./fakes/phone').imagePicker);
+jest.mock('expo-image-manipulator', () => jest.requireActual('./fakes/phone').imageManipulator);
+jest.mock('expo-file-system', () => jest.requireActual('./fakes/phone').fileSystem);
+jest.mock('expo-location', () => jest.requireActual('./fakes/phone').location);
+jest.mock('@react-native-community/datetimepicker', () => jest.requireActual('./fakes/phone').datePicker);
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'ar' }] }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
@@ -198,8 +203,9 @@ describe('projects, sites and forms', () => {
     await press('الأهوار');
     expect(await screen.findByText('North marsh')).toBeOnTheScreen(); // has no Arabic name
     await press('جودة الماء');
+    await fireEvent.press(await screen.findByRole('button', { name: ar.submissions.fill }));
     expect(await screen.findByText('مصدر الماء')).toBeOnTheScreen();
-    expect(screen.getByText(/نهر · بئر/)).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'بئر' })).toBeOnTheScreen();
   });
 
   it('goes back one page at a time with the button of the phone', async () => {
@@ -212,7 +218,10 @@ describe('projects, sites and forms', () => {
     expect(pressed).toHaveLength(0); // the first page leaves the app
     await press('الأهوار');
     await press('جودة الماء');
+    await fireEvent.press(await screen.findByRole('button', { name: ar.submissions.fill }));
     await screen.findByText('مصدر الماء');
+    await act(async () => void pressed.at(-1)!());
+    expect(await screen.findByRole('button', { name: ar.submissions.fill })).toBeOnTheScreen();
     await act(async () => void pressed.at(-1)!());
     expect(await screen.findByText('North marsh')).toBeOnTheScreen();
     await act(async () => void pressed.at(-1)!());
@@ -321,5 +330,175 @@ describe('projects, sites and forms', () => {
     await act(async () => {});
     expect(stored('kept')).toBe(0);
     expect(stored('form_versions')).toBe(0);
+  });
+});
+
+describe('filling in without a connection', () => {
+  const ask = (key: string, type: string, text: string, more: object = {}) => ({ key, type, label: { ar: text, en: '' }, required: false, personal: false, min: '', max: '', options: [], showIf: null, ...more });
+  const whole = {
+    next: 9,
+    questions: [
+      ask('q1', 'single', 'مصدر الماء', { required: true, options: [option('o2', 'نهر'), option('o3', 'بئر')] }),
+      ask('q4', 'number', 'عمق البئر', { max: '100', showIf: { question: 'q1', operator: 'is', value: 'o3' } }),
+      ask('q5', 'text', 'ملاحظات'),
+      ask('q6', 'multiple', 'اللون', { options: [option('o7', 'صافٍ'), option('o8', 'عكر')] }),
+      ask('q7', 'date', 'اليوم'),
+      ask('q8', 'location', 'المكان'),
+      ask('q9', 'photo', 'صورة الماء'),
+    ],
+  };
+  const optional = (text: string) => `${text} (${ar.forms.optional})`;
+  const rows = () => phone.disk.file.prepare('select state, site, answers, collected_at from submissions').all();
+  const answers = () => JSON.parse(String(rows()[0]!.answers));
+  const waitForButton = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
+  const restart = async () => {
+    await screen.unmount(); // no farewell: as if the app was killed
+    await render(<App />);
+    await screen.findByRole('button', { name: ar.mobile.update });
+  };
+  /** Presses the button of the phone's own question. */
+  const agree = async () => {
+    const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)![2]!;
+    await act(async () => buttons.at(-1)!.onPress!());
+  };
+  beforeEach(async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    replies[questions] = { status: 200, body: { id: work.projects[0]!.forms[0]!.version_id, definition: whole } };
+    await render(<App />);
+    await signIn();
+    await screen.findByText('الأهوار');
+    await screen.findByRole('button', { name: ar.mobile.update });
+    replies = {};
+    await restart();
+    await press('الأهوار');
+    await press('جودة الماء');
+    await waitForButton(ar.submissions.fill);
+    await screen.findByText('مصدر الماء');
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('takes every kind of answer, and keeps the finished form for sending', async () => {
+    expect(screen.queryByLabelText(optional('عمق البئر'))).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'بئر' }));
+    await fireEvent.changeText(await screen.findByLabelText(optional('عمق البئر')), '١٢٫٥');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'صافٍ' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'عكر' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'صافٍ' }));
+    await press(ar.mobile.chooseDate);
+    await act(async () => datePicker.DateTimePickerAndroid.open.mock.calls.at(-1)![0].onValueChange({}, new Date(2026, 11, 5, 0, 30)));
+    await press(ar.forms.place.locate);
+    expect(await screen.findByText(/8/)).toBeOnTheScreen(); // 7.2 metres, rounded up
+    phone.shots = ['ImagePicker/a'];
+    await press(ar.mobile.photos.camera);
+    await screen.findByLabelText('الصورة 1: صورة الماء');
+    await press(ar.submissions.noSite);
+    await fireEvent.press(await screen.findByRole('radio', { name: 'North marsh · S-1' }));
+    await press(ar.mobile.finish);
+
+    expect(await screen.findByText(new RegExp(ar.mobile.states.waiting))).toBeOnTheScreen();
+    const photo = String(phone.disk.file.prepare('select id from photos').get()!.id);
+    expect(rows()).toMatchObject([{ state: 'waiting', site: work.projects[0]!.sites[0]!.id, collected_at: expect.stringMatching(/^\d{4}-.*Z$/) }]);
+    expect(answers()).toEqual({
+      q1: 'o3', q4: '12.5', q6: ['o8'], q7: '2026-12-05', q9: [photo],
+      q8: { latitude: '30.500000', longitude: '47.812346', accuracy: '8', source: 'device' },
+    });
+    expect(calls.filter((path) => path.includes('/rest/'))).toEqual([]);
+    await restart();
+    expect(screen.getByText(new RegExp(ar.mobile.states.waiting))).toBeOnTheScreen();
+  });
+
+  it('has everything after the app was killed during entry', async () => {
+    await fireEvent.press(screen.getByRole('radio', { name: 'نهر' }));
+    await fireEvent.changeText(screen.getByLabelText(optional('ملاحظات')), 'رائحة قوية');
+    phone.shots = ['ImagePicker/a'];
+    await press(ar.mobile.photos.library);
+    await screen.findByLabelText('الصورة 1: صورة الماء');
+    await restart();
+    expect(screen.getByText(new RegExp(ar.mobile.states.draft))).toBeOnTheScreen();
+    await press('جودة الماء');
+    expect(await screen.findByDisplayValue('رائحة قوية')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'نهر' })).toBeChecked();
+    expect(screen.getByLabelText('الصورة 1: صورة الماء')).toBeOnTheScreen();
+  });
+
+  it('leaves no empty draft behind', async () => {
+    await press(ar.mobile.cancel);
+    await screen.findByRole('button', { name: ar.submissions.fill });
+    expect(rows()).toEqual([]);
+  });
+
+  it('does not finish with wrong or missing answers, and says which', async () => {
+    await press(ar.mobile.finish);
+    expect(await screen.findByText(ar.forms.answer.required)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'بئر' }));
+    await fireEvent.changeText(await screen.findByLabelText(optional('عمق البئر')), '300');
+    expect(await screen.findByText(new RegExp(ar.forms.answer.limits))).toBeOnTheScreen();
+    expect(rows()).toMatchObject([{ state: 'draft' }]);
+    // What was answered in a question that is hidden now goes neither to the reviewer nor stays in the way.
+    await fireEvent.press(screen.getByRole('radio', { name: 'نهر' }));
+    await press(ar.mobile.finish);
+    await screen.findByText(new RegExp(ar.mobile.states.waiting));
+    expect(answers()).toEqual({ q1: 'o2' });
+  });
+
+  it('says so when the phone cannot store an answer, and stores all of it when it can again', async () => {
+    phone.writesLeft = 0;
+    await fireEvent.press(screen.getByRole('radio', { name: 'نهر' }));
+    expect(await screen.findByText(ar.mobile.notStored)).toBeOnTheScreen();
+    await press(ar.mobile.finish);
+    expect(rows()).toEqual([]);
+    phone.writesLeft = Infinity;
+    await fireEvent.changeText(screen.getByLabelText(optional('ملاحظات')), 'x');
+    await waitFor(() => expect(screen.queryByText(ar.mobile.notStored)).toBeNull());
+    expect(answers()).toEqual({ q1: 'o2', q5: 'x' });
+  });
+
+  it.each([
+    ['refused', (): void => void (phone.place.granted = false)],
+    ['off', (): void => void (phone.place.on = false)],
+  ] as const)('leaves typing the coordinates when the location is %s', async (problem, prepare) => {
+    prepare();
+    await press(ar.forms.place.locate);
+    expect(await screen.findByText(ar.mobile.place[problem])).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(ar.forms.place.latitude), '30.1');
+    await waitFor(() => expect(answers().q8).toEqual({ latitude: '30.1', longitude: '', accuracy: '', source: 'typed' }));
+  });
+
+  it('asks before a finished form is changed and before a draft is deleted', async () => {
+    await fireEvent.press(screen.getByRole('radio', { name: 'نهر' }));
+    await press(ar.mobile.finish);
+    await waitForButton('جودة الماء');
+    expect(rows()).toMatchObject([{ state: 'waiting' }]); // asked, not done
+    await agree();
+    expect(await screen.findByRole('radio', { name: 'نهر' })).toBeChecked();
+    expect(rows()).toMatchObject([{ state: 'draft' }]);
+    await press(ar.mobile.cancel);
+    await waitForButton(ar.mobile.discard);
+    expect(rows()).toHaveLength(1);
+    await agree();
+    await waitFor(() => expect(rows()).toEqual([]));
+    expect(screen.queryByText(ar.mobile.unsent)).toBeNull();
+  });
+
+  it('keeps unsent answers through signing out, refuses another person, and gives them back with their questions', async () => {
+    await fireEvent.press(screen.getByRole('radio', { name: 'نهر' }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await restart();
+    await press(ar.auth.account.signOut);
+    expect(screen.queryByLabelText(ar.auth.fields.password)).toBeNull(); // asked, not done
+    await agree();
+    const other = { ...user, id: '99999999-9999-4999-8999-999999999999', email: 'omar@example.com' };
+    replies = { '/token': { status: 200, body: { ...session(), user: other } } };
+    await signIn('omar@example.com');
+    expect(await screen.findByText(ar.mobile.otherPerson)).toBeOnTheScreen();
+    expect(JSON.stringify(phone.disk.file.prepare('select * from kept').all())).not.toContain('omar');
+
+    replies = { '/token': { status: 200, body: session() }, '/api/v1/projects': { status: 200, body: { ...work, projects: [] } } }; // the project is closed meanwhile
+    await signIn();
+    await screen.findByText(ar.projects.noneForYou);
+    await press('جودة الماء');
+    expect(await screen.findByRole('radio', { name: 'نهر' })).toBeChecked();
+    await press(ar.mobile.finish);
+    expect(await screen.findByText(new RegExp(ar.mobile.states.waiting))).toBeOnTheScreen();
   });
 });

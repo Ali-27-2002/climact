@@ -3,7 +3,7 @@ import { openStorage } from '../src/storage';
 
 jest.mock('expo-sqlite', () => jest.requireActual('./fakes/phone').sqlite);
 jest.mock('expo-secure-store', () => jest.requireActual('./fakes/phone').secureStore);
-jest.mock('expo-crypto', () => ({ getRandomBytesAsync: async (size: number) => jest.requireActual('node:crypto').randomBytes(size) }));
+jest.mock('expo-crypto', () => jest.requireActual('./fakes/phone').crypto);
 
 const KEY = 'climact.database-key';
 beforeEach(() => phone.reset());
@@ -51,7 +51,7 @@ describe('the encrypted store', () => {
 
   it('adds what a newer version of the app needs, and keeps the rest', async () => {
     await (await openStorage()).setItem('a', '1');
-    phone.disk.file.exec('drop table form_versions; PRAGMA user_version = 1'); // as the first version left it
+    phone.disk.file.exec('drop table form_versions; drop table submissions; drop table photos; PRAGMA user_version = 1'); // as the first version left it
     const storage = await openStorage();
     expect(await storage.getItem('a')).toBe('1');
     expect(await storage.definition('x')).toBeNull();

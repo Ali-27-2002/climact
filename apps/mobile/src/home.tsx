@@ -1,19 +1,17 @@
 import type { FieldForm, FieldProject } from '@climact/core';
-import { type Definition, definitionSchema, labelIn } from '@climact/forms';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler } from 'react-native';
+import { randomUUID } from 'expo-crypto';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Alert as Dialog, AppState, BackHandler } from 'react-native';
 import { useFormatter, useLocale, useTranslations } from 'use-intl';
+import { type DraftKeeper, draftKeeper } from './draft';
+import { FillScreen, loadDefinition } from './fill';
+import { useName } from './names';
 import { LanguageButton, StartingScreen } from './screens';
 import type { Account } from './session';
-import type { Storage } from './storage';
+import type { Storage, Submission } from './storage';
 import { type SavedWork, savedWork, type SyncProblem, update } from './sync';
-import { Alert, Button, Heading, Row, Screen, Text, Title } from './ui';
-
-const useName = () => {
-  const locale = useLocale();
-  return ({ name, name_ar }: { name: string; name_ar: string | null }) => (locale === 'ar' && name_ar) || name;
-};
+import { Alert, Button, Group, Heading, Row, Screen, Text, Title } from './ui';
 
 /** Shows what is stored at once, and brings what is new behind it. */
 function useWork(client: SupabaseClient, storage: Storage, account: Account) {
@@ -44,6 +42,45 @@ function useWork(client: SupabaseClient, storage: Storage, account: Account) {
   return { saved, busy, problem, refresh };
 }
 
+/** Asks before something that cannot be taken back. */
+function useQuestion() {
+  const t = useTranslations('mobile');
+  return (title: string, text: string, onYes: () => void) =>
+    Dialog.alert(title, text, [
+      { text: t('cancel'), style: 'cancel' },
+      { text: title, style: 'destructive', onPress: onYes },
+    ]);
+}
+
+type KeptProps = { kept: Submission[]; onOpen: (one: Submission) => void; onReopen: (one: Submission) => void; onDiscard: (one: Submission) => void };
+/** What was filled in here and not sent, also for a form that is no longer listed. */
+function Kept({ kept, onOpen, onReopen, onDiscard }: KeptProps) {
+  const t = useTranslations('mobile');
+  const format = useFormatter();
+  const nameOf = useName();
+  const ask = useQuestion();
+  if (!kept.length) return null;
+  return (
+    <>
+      <Heading>{t('unsent')}</Heading>
+      {kept.map((one) => {
+        const title = nameOf(JSON.parse(one.title));
+        const date = format.dateTime(new Date(one.changed_at), { dateStyle: 'medium', timeStyle: 'short' });
+        return (
+          <Group key={one.id}>
+            <Row
+              title={title}
+              text={`${t(`states.${one.state}`)}\n${t('changedAt', { date })}`}
+              onPress={() => (one.state === 'draft' ? onOpen(one) : ask(t('change'), t('changeText'), () => onReopen(one)))}
+            />
+            {one.state === 'draft' && <Button quiet label={t('discard')} hint={`${title} · ${date}`} onPress={() => ask(t('discard'), t('discardText'), () => onDiscard(one))} />}
+          </Group>
+        );
+      })}
+    </>
+  );
+}
+
 type Props = { client: SupabaseClient; storage: Storage; account: Account; onSignIn: () => void; onSignOut: () => void };
 
 export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
@@ -51,23 +88,77 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
   const format = useFormatter();
   const nameOf = useName();
   const { saved, busy, problem, refresh } = useWork(client, storage, account);
-  const [open, setOpen] = useState<{ project?: string; form?: string }>({});
+  const ask = useQuestion();
+  const [open, setOpen] = useState<{ project?: string; form?: string; draft?: DraftKeeper }>({});
+  const [kept, setKept] = useState<Submission[]>([]);
+  const [failed, setFailed] = useState(false);
   const project = saved?.work.projects.find(({ id }) => id === open.project);
   const form = project?.forms.find(({ id }) => id === open.form);
-  const back = useCallback(() => setOpen((now) => (now.form ? { project: now.project } : {})), []);
+  const { draft } = open;
+  const inside = !!project || !!draft;
+
+  const count = useCallback(() => storage.submissions(account.id).then(setKept, () => setFailed(true)), [storage, account.id]);
+  useEffect(() => void count(), [count]);
+  const back = useCallback(async () => {
+    await draft?.close();
+    if (draft) await count();
+    setOpen((now) => {
+      if (now.draft !== draft) return now; // pressed twice
+      return draft ? { project: now.project, form: now.form } : now.form ? { project: now.project } : {};
+    });
+  }, [draft, count]);
+
+  const fill = (one: Submission) => setOpen((now) => ({ ...now, draft: draftKeeper(storage, account.id, one) }));
+  const start = (within: FieldProject, { id, version_id, name, name_ar }: FieldForm) =>
+    fill({
+      id: randomUUID(), project: within.id, form: id, version: version_id, title: JSON.stringify({ name, name_ar }),
+      site: null, answers: '{}', state: 'draft', changed_at: '',
+    });
+  const change = (work: Promise<void>, then?: () => void) => {
+    setFailed(false);
+    void work.then(count).then(then, () => setFailed(true));
+  };
+  const actions = {
+    onOpen: fill,
+    onReopen: (one: Submission) => change(storage.reopen(one.id), () => fill({ ...one, state: 'draft' })),
+    onDiscard: (one: Submission) => change(storage.discard(one.id)),
+  };
+  const leave = () => {
+    if (!kept.length) return onSignOut();
+    ask(t('auth.account.signOut'), t('mobile.signOutText', { count: kept.length }), onSignOut);
+  };
 
   useEffect(() => {
-    if (!project) return; // on the first page the phone's own button leaves the app
+    if (!inside) return; // on the first page the phone's own button leaves the app
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      back();
+      void back();
       return true;
     });
     return () => subscription.remove();
-  }, [project, back]);
+  }, [inside, back]);
 
   if (saved === undefined) return <StartingScreen />;
-  if (form) return <FormScreen key={form.version_id} form={form} storage={storage} ready={!busy} onBack={back} />;
-  if (project) return <ProjectScreen project={project} onForm={(id) => setOpen({ project: project.id, form: id })} onBack={back} />;
+  const leaveOne = () => void back();
+  if (draft)
+    return (
+      <FillScreen
+        key={draft.first.id}
+        storage={storage}
+        draft={draft}
+        project={saved?.work.projects.find(({ id }) => id === draft.first.project)}
+        onDone={leaveOne}
+        onBack={leaveOne}
+      />
+    );
+  const trouble = failed && <Alert>{t('mobile.notFinished')}</Alert>;
+  if (project && form)
+    return (
+      <FormScreen key={form.version_id} form={form} storage={storage} ready={!busy} onFill={() => start(project, form)} onBack={leaveOne}>
+        {trouble}
+        <Kept kept={kept.filter((one) => one.form === form.id)} {...actions} />
+      </FormScreen>
+    );
+  if (project) return <ProjectScreen project={project} onForm={(id) => setOpen({ project: project.id, form: id })} onBack={leaveOne} />;
 
   const { organizations, projects } = saved?.work ?? { organizations: [], projects: [] };
   return (
@@ -81,6 +172,9 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
       )}
       {problem && problem !== 'ended' && <Alert>{t(`mobile.syncProblems.${problem}`)}</Alert>}
       {!saved && !busy && <Text>{t('mobile.notUpdated')}</Text>}
+      {trouble}
+      <Kept kept={kept} {...actions} />
+      {kept.length > 0 && projects.length > 0 && <Heading>{t('projects.title')}</Heading>}
       {projects.map((one) => (
         <Row
           key={one.id}
@@ -99,7 +193,7 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
         {t('mobile.signedInAs')} {account.email}. {t('mobile.encrypted')}
       </Text>
       <LanguageButton />
-      <Button quiet label={t('auth.account.signOut')} onPress={onSignOut} />
+      <Button quiet label={t('auth.account.signOut')} onPress={leave} />
     </Screen>
   );
 }
@@ -131,36 +225,26 @@ function ProjectScreen({ project, onForm, onBack }: { project: FieldProject; onF
   );
 }
 
-function FormScreen({ form, storage, ready, onBack }: { form: FieldForm; storage: Storage; ready: boolean; onBack: () => void }) {
+type FormProps = { form: FieldForm; storage: Storage; ready: boolean; onFill: () => void; onBack: () => void; children: ReactNode };
+function FormScreen({ form, storage, ready, onFill, onBack, children }: FormProps) {
   const t = useTranslations();
-  const locale = useLocale();
+  const format = useFormatter();
   const nameOf = useName();
-  const [definition, setDefinition] = useState<Definition | 'missing' | 'unreadable'>();
+  const [state, setState] = useState<'ready' | 'missing' | 'unreadable'>();
   useEffect(() => {
     // Looks again when an update is over: the questions may have come with it.
-    void storage.definition(form.version_id).then(
-      (text) => setDefinition(text ? (definitionSchema.safeParse(JSON.parse(text)).data ?? 'unreadable') : 'missing'),
-      () => setDefinition('unreadable'),
-    );
+    void loadDefinition(storage, form.version_id).then((found) => setState(typeof found === 'object' ? 'ready' : found));
   }, [storage, form.version_id, ready]);
   return (
     <Screen list>
       <Title>{nameOf(form)}</Title>
-      {definition === 'missing' && <Alert>{t('mobile.questionsMissing')}</Alert>}
-      {definition === 'unreadable' && <Alert>{t('mobile.questionsUnreadable')}</Alert>}
-      {typeof definition === 'object' &&
-        definition.questions.map((question) => (
-          <Row
-            key={question.key}
-            title={labelIn(question.label, locale)}
-            text={[
-              t(`forms.types.${question.type}`),
-              ...(question.required ? [t('forms.required')] : []),
-              ...(question.showIf ? [t('forms.conditional')] : []),
-              ...question.options.map((option) => labelIn(option.label, locale)),
-            ].join(' · ')}
-          />
-        ))}
+      <Text tone="muted">
+        {t('forms.publishedOn', { version: form.version, date: format.dateTime(new Date(form.published_at), { dateStyle: 'long' }) })}
+      </Text>
+      {state === 'missing' && <Alert>{t('mobile.questionsMissing')}</Alert>}
+      {state === 'unreadable' && <Alert>{t('mobile.questionsUnreadable')}</Alert>}
+      {state === 'ready' && <Button label={t('submissions.fill')} onPress={onFill} />}
+      {children}
       <Button quiet label={t('mobile.cancel')} onPress={onBack} />
     </Screen>
   );

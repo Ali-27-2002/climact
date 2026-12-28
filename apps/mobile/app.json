@@ -24,6 +24,9 @@
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
       ["expo-localization", { "supportedLocales": ["ar", "en"] }],
       "expo-system-ui",
+      "@react-native-community/datetimepicker",
+      ["expo-image-picker", { "microphonePermission": false }],
+      "expo-location",
       [
         "expo-font",
         {

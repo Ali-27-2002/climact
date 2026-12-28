@@ -1068,6 +1068,38 @@
       "notEncrypted": "This version of the app does not encrypt data, so it will not store anything on your phone. Install another version from the person who sent it to you.",
       "locked": "The app cannot read the data stored on this phone. Nothing was deleted. Do not remove the app; contact your project manager.",
       "failed": "Something went wrong while opening the data store. Nothing was deleted. Close the app and open it again."
+    },
+    "otherPerson": "This phone holds answers that have not been sent yet and belong to someone else. Until they are sent, only that person can sign in here.",
+    "unsent": "Answers on this phone, not sent",
+    "states": {
+      "draft": "Draft, not finished",
+      "waiting": "Finished, waiting to be sent"
+    },
+    "changedAt": "Last changed: {date}",
+    "finish": "Finish",
+    "finishText": "Every answer is saved on this phone as soon as you enter it. You can go back and complete the form later.",
+    "notStored": "The phone could not save the last change. Its storage may be full. Free some space, then change any answer to save everything.",
+    "notFinished": "The phone could not complete that. Nothing was deleted. Try again.",
+    "discard": "Delete draft",
+    "discardText": "The answers and photos in this draft will be deleted for good. There is no other copy.",
+    "change": "Change answers",
+    "changeText": "This form is finished and waiting to be sent. If you change it, it becomes a draft again and is sent only after you finish it again.",
+    "signOutText": "Answers on this phone that were not sent: {count}. They stay here, encrypted, until you sign in again. Nobody else can sign in here before that.",
+    "chooseDate": "Choose date",
+    "clearDate": "Clear date",
+    "place": {
+      "refused": "You did not allow the app to know your location. Allow it in the phone settings, or type the coordinates.",
+      "off": "Location is switched off on this phone. Switch it on, or type the coordinates.",
+      "failed": "The location could not be found. Try under open sky, or type the coordinates."
+    },
+    "photos": {
+      "camera": "Take a photo",
+      "library": "Choose from the phone",
+      "help": "Up to {most} photos. They are stored smaller and encrypted, without what the camera wrote into them, such as where they were taken.",
+      "refused": "You did not allow the app to use the camera. Allow it in the phone settings.",
+      "unreadable": "The phone could not read one of the photos. Try another.",
+      "notStored": "The phone could not save one of the photos. Its storage may be full.",
+      "removeOne": "Remove photo {number}"
     }
   },
   "api": {

@@ -10,6 +10,7 @@ import { type Language, startLanguage } from './language';
 import { Home } from './home';
 import { FailedScreen, SignInScreen, StartingScreen, TwoStepScreen } from './screens';
 import { type Account, connect, savedAccount, signOut, type SignInResult } from './session';
+import { recoverPhotos } from './photos';
 import { openStorage, type Storage, StorageError, type StorageProblem } from './storage';
 
 type Place = { at: 'signIn' } | { at: 'code'; factorId: string } | { at: 'home'; account: Account };
@@ -61,6 +62,7 @@ type Opened = { client: SupabaseClient; storage: Storage; account: Account | nul
 async function open(): Promise<Opened> {
   try {
     const storage = await openStorage();
+    await recoverPhotos(storage);
     return { storage, client: connect(storage), account: await savedAccount(storage) };
   } catch (error) {
     return { problem: error instanceof StorageError ? error.problem : 'failed' };
