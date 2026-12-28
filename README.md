@@ -33,4 +33,4 @@ On Vercel, import the repository with `apps/web` as root directory, and set the 
 
 ## Licence
 
-Copyright (C) 2026 [Ali-27-2002](https://github.com/Ali-27-2002). CLIMACT is free software under the [GNU Affero General Public License, version 3](LICENSE): anyone may use, change and share it, and whoever runs a changed version as a service must offer its users the source code. It comes without any warranty. Libraries, fonts, maps and climate data keep the licences of their owners.
+Copyright (C) 2026 [Ali Abbas Al Mohsen](https://github.com/ali-almohsen). CLIMACT is free software under the [GNU Affero General Public License, version 3](LICENSE): anyone may use, change and share it, and whoever runs a changed version as a service must offer its users the source code. It comes without any warranty. Libraries, fonts, maps and climate data keep the licences of their owners.
