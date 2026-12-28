@@ -18,6 +18,7 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
+    "extra": { "eas": { "projectId": "54d85b51-ae0e-4061-915d-ddc9e5a0be7e" } },
     "plugins": [
       ["expo-sqlite", { "useSQLCipher": true, "enableFTS": false }],
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
