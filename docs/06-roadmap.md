@@ -130,7 +130,7 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 | 1 | Building, trying and publishing forms | FLD-1, FLD-2, marking of FLD-4 | Live on staging, tried there on 22 December 2026 with a trial form (archived). Tried only by the owner: **open** are a second person editing the same draft and a collector opening a published form |
 | 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | Live on staging, tried there on 23 December 2026 with one trial answer, typed coordinates and one photo; the place and camera name hidden in the photo were gone after sending. Tried only by the owner: **open** are camera, location and a slow connection on a real phone, and a collector sending answers |
 | 3 | Review: approve, return, reject | FLD-3 | Live on staging, tried there on 23 December 2026 with the trial answer: returned, corrected and approved by the owner, who allowed self review for this and forbade it again. **Open:** two real people, one sending and one reviewing |
-| 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | |
+| 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | Built and tested on PGlite. Not yet applied to `climact-dev`. A small CSV file written like ours opened correctly in Excel with an English region. **Open:** Excel with an Arabic region, a downloaded file in a map program, a real file of a partner |
 | 5 | Import XLSForm | FLD-6 | |
 
 **Decided in step 1:**
@@ -167,5 +167,20 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 - Nobody reviews their own answers. Owners and admins can allow it for one project (very small teams); its manager cannot. The log records the change.
 - The log tells every decision and correction, without the answers and the notes. A note that a later decision replaces is not kept.
 - The forms page tells how many answers wait for review, or for correction by the reader. Messages by email or phone are Module 9.
+
+**Decided in step 4:**
+
+- Whoever reads all answers (managers, MEAL officers, owners, admins) downloads and imports them, form by form. Collectors and viewers cannot.
+- A download holds approved answers. All of them, with their status, are a choice. Rejecting with a reason is therefore how an answer is kept out of results without deleting it.
+- Left out unless asked for: answers marked as personal, in any version of the form; senders' names; coordinates at restricted sites, including those that were answered there.
+- One table holds the questions of all versions. Choices are written as text, times in the organization's time zone, and an answer that does not fit its question is named in a column. Photos are counted, and each row links to the site.
+- On a map a submission stands at the first place that was answered, otherwise at its site; the file says which. Without either it has no place.
+- CSV begins with the mark that makes Excel read Arabic, and text that Excel would run as a formula is made harmless. Excel in an Arabic region expects semicolons, so both separators are offered.
+- An import has a column for the date, one for the site's code if there is one, and one per question, named by its text in either language or by its key. The browser shows what it understood, and why a row does not fit, before anything is sent. Rows that fit can be imported without the others.
+- Nothing is guessed: a file with dates such as 5/6/2025 asks which part is the day, an unknown site or option is refused, and a column without a question is listed. A date without a time counts as the beginning of the day.
+- Imported answers wait for review, and whoever imported them does not review them. They name their file and are never shown as measured by a device.
+- The same rows are stored once, even if the connection was lost, the file has another name or someone else sends it. A row that was corrected in the file after it was imported is a new one.
+- Up to 5000 rows and 5 MB per file. Photos cannot be imported; a missing required photo does not keep a row out, but is marked.
+- The log does not tell who downloaded what.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

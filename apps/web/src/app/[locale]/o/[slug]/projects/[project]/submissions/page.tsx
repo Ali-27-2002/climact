@@ -47,13 +47,16 @@ export default async function SubmissionsPage({ params, searchParams }: PageProp
       </nav>
       {!submissions.length && <p className="mt-8">{t(status ? 'noneSuch' : 'none')}</p>}
       <ul className="mt-8 grid gap-4">
-        {submissions.map(({ id: submission, version, site, collector, collected_by, collected_at, status: state }) => (
+        {submissions.map(({ id: submission, version, site, collector, collected_by, collected_at, status: state, imported_from }) => (
           <li key={submission} className="rounded-lg border border-line bg-surface p-5">
             <Link href={`${here}/submissions/${submission}`} className="font-semibold wrap-anywhere text-river underline underline-offset-4">
               <bdi>{displayName(version, locale)}</bdi> ·{' '}
               {format.dateTime(new Date(collected_at), { dateStyle: 'long', timeStyle: 'short', timeZone: organization.timezone })}
             </Link>
-            <p className="mt-2">{t(`statuses.${state}`)}</p>
+            <p className="mt-2">
+              {t(`statuses.${state}`)}
+              {imported_from && ` · ${t('imported')}`}
+            </p>
             <p className="mt-1 wrap-anywhere text-muted">
               <bdi>{collector ?? t(collected_by ? 'outside' : 'nobody')}</bdi>
               {site && (

@@ -16,6 +16,7 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
   const waiting = await loadWaiting(locale, project.id, can);
   const t = await getTranslations('forms');
   const s = await getTranslations('submissions');
+  const d = await getTranslations('data');
   const format = await getFormatter();
   const here = `/o/${slug}/projects/${id}`;
   const write = can('form.write');
@@ -57,6 +58,12 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
               {published && (
                 <Link href={`${here}/forms/${form.id}/${published.version}`} className="py-2 text-river underline underline-offset-4">
                   {t('view')}
+                  <span className="sr-only"> {name}</span>
+                </Link>
+              )}
+              {published && can('submission.read_all') && (
+                <Link href={`${here}/forms/${form.id}/data`} className="py-2 text-river underline underline-offset-4">
+                  {d('title')}
                   <span className="sr-only"> {name}</span>
                 </Link>
               )}

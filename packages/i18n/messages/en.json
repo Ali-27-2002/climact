@@ -783,7 +783,12 @@
         "note": "Write the reason in the note first."
       }
     },
-    "outside": "Someone outside the project team"
+    "outside": "Someone outside the project team",
+    "file": "Imported from the file",
+    "importedBy": "Imported by",
+    "collectedAtFile": "Filled in, according to the file",
+    "filePlace": "The coordinates come from the imported file.",
+    "imported": "from a file"
   },
   "audit": {
     "title": "Change log",
@@ -872,5 +877,110 @@
       "require_independent_review": "Another reviewer required"
     },
     "deletedProject": "Deleted project"
+  },
+  "data": {
+    "title": "Download and import",
+    "forms": "Forms",
+    "columns": {
+      "reference": "Reference",
+      "status": "Status",
+      "collectedAt": "Date filled in",
+      "receivedAt": "Date arrived",
+      "siteCode": "Site code",
+      "siteName": "Site name",
+      "sender": "Sender",
+      "version": "Form version",
+      "file": "Imported from file",
+      "doubtful": "Answers that do not meet the conditions",
+      "link": "Link",
+      "placeFrom": "Place taken from",
+      "latitude": "latitude",
+      "longitude": "longitude",
+      "accuracy": "accuracy in metres",
+      "photos": "number of photos"
+    },
+    "separator": {
+      "title": "Does Excel show everything in one column?",
+      "text": "Then choose the semicolon and download again. Computers set to an Arabic region usually need it.",
+      "comma": "Comma",
+      "semicolon": "Semicolon"
+    },
+    "download": {
+      "title": "Download the answers",
+      "text": "One row per submission, with the questions of all versions of the form. Times follow the time zone of {zone}. Photos stay on the site; each row has a link to them.",
+      "failed": "The file could not be prepared now. Try again shortly.",
+      "which": "Which answers?",
+      "approved": "Approved only ({count})",
+      "all": "All, with their status, rejected ones included ({count})",
+      "personal": "Include personal data and restricted places",
+      "personalHelp": "Left out otherwise: answers marked as personal, the names of senders, and coordinates at restricted sites. Share a file that holds them only with people who need them.",
+      "personalList": "Marked as personal in this form:",
+      "csv": "Download for Excel (CSV)",
+      "geojson": "Download for maps (GeoJSON)",
+      "geojsonHelp": "On the map, each submission stands at the first place that was answered, otherwise at its site. The file tells which of the two."
+    },
+    "import": {
+      "title": "Import answers from a file",
+      "archived": "This form is archived, so nothing can be imported into it.",
+      "text": "For answers that were collected elsewhere, for example in Excel. They wait for review like others, and someone else reviews them. Each says which file it came from. Photos cannot be imported.",
+      "columns": "The first row holds the names of the columns: “{date}”, “{site}” if there is one, and the text of each question. Dates follow the time zone of {zone}. Several choices in one cell are separated by |.",
+      "template": "Download an empty table",
+      "choose": "Choose a CSV file",
+      "reading": "Reading the file…",
+      "fileProblems": {
+        "unreadable": "This file could not be read as a table. In Excel, save it as \"CSV UTF-8\".",
+        "tooLarge": "The file is larger than 5 MB. Split it into several.",
+        "name": "The name of the file is too long. Shorten it.",
+        "empty": "The file has no rows with answers.",
+        "noDate": "A column named \"{date}\" is missing. It says when each answer was given.",
+        "noQuestion": "No column has the text of a question of this form. Compare the first row with the empty table.",
+        "twice": "Two columns mean the same: \"{header}\". Keep one of them.",
+        "tooMany": "The file has more than {most} rows. Split it into several."
+      },
+      "guessed": "This file does not say which alphabet it uses, so it was read as Arabic from Windows. Check that the values below are right. If not, save it in Excel as \"CSV UTF-8\".",
+      "order": "How are dates such as 5/6/2025 written in this file?",
+      "day": "Day first: 5 June",
+      "month": "Month first: 6 May",
+      "found": "Columns that will be imported",
+      "column": "Column in the file",
+      "means": "Question",
+      "sample": "First value",
+      "unused": "Not imported, because no question has this text:",
+      "without": "Questions without a column in the file:",
+      "ready": "Rows ready to import: {count}.",
+      "wrong": "Rows with something to correct: {count}. They will not be imported. Correct them in the file and choose it again; rows that were imported before are not stored twice.",
+      "line": "Row {line}",
+      "more": "And {count} more.",
+      "problems": {
+        "required": "this question needs an answer",
+        "number": "not a number, such as 7.5",
+        "date": "not a date, such as 2025-06-05",
+        "option": "not one of the options",
+        "limits": "outside the allowed range",
+        "place": "not a valid coordinate",
+        "photo": "photos cannot be imported",
+        "order": "choose above how dates are written",
+        "moment": "not a date, such as 2025-06-05 or 2025-06-05 14:30",
+        "future": "in the future",
+        "site": "no site has this code",
+        "hidden": "this question is not asked with these answers",
+        "long": "longer than 2000 characters",
+        "extra": "there is a value in a column without a name"
+      },
+      "submit": "Import {count} rows",
+      "sending": "Importing: {done} of {all}. Keep this page open.",
+      "done": "Imported: {added}. They wait for review.",
+      "known": "Already here before, not stored again: {count}.",
+      "open": "Show answers waiting for review",
+      "again": "Choose another file",
+      "sendProblems": {
+        "denied": "You may no longer import into this form.",
+        "unavailable": "The import stopped. Try again shortly.",
+        "interrupted": "The connection was lost. Try again when it is back.",
+        "invalid": "The import stopped, because some rows do not fit the form. Choose the file again.",
+        "site": "The import stopped, because a site no longer exists. Reload the page and choose the file again."
+      },
+      "partly": "Stored so far: {count}. Importing again adds only the rest."
+    }
   }
 }

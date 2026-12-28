@@ -36,6 +36,8 @@ function toSql(method, path, query, body) {
     if (key === 'order') order = ` order by ${word(value.replace(/\.(asc|desc)$/, ''))}${value.endsWith('.desc') ? ' desc' : ''}`;
     else if (key === 'limit') limit = ` limit ${Number(value)}`;
     else if (value.startsWith('lt.')) where.push(`${word(key)} < $${params.push(value.slice(3))}`);
+    else if (value.startsWith('gt.')) where.push(`${word(key)} > $${params.push(value.slice(3))}`);
+    else if (value.startsWith('in.(')) where.push(`${word(key)}::text = any($${params.push(value.slice(4, -1).split(','))})`);
     else if (value.startsWith('eq.')) where.push(`${word(key)}::text = $${params.push(value.slice(3))}`);
     else if (value === 'is.null') where.push(`${word(key)} is null`);
     else word(`${key}=${value}`);
@@ -289,7 +291,7 @@ createServer(async (req, res) => {
     try {
       return reply(200, await rest(req, url, body, session, res));
     } catch (e) {
-      if (!['42501', '23505', '23514', '22023', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
+      if (!['42501', '23503', '23505', '23514', '22023', 'PGRST116'].includes(e.code)) console.error(route, e.code, e.message);
       return reply(e.code === '42501' ? 403 : e.code === 'PGRST116' ? 406 : 400, { code: e.code, message: e.message, details: e.details ?? null, hint: null });
     }
   }

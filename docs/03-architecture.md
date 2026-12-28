@@ -78,7 +78,7 @@ The web app calls the shared service layer directly. The phone and later integra
 |---|---|
 | Sync (M4) | `POST /sync/submissions`, `GET /sync/changes?cursor=`, `POST /sync/media` |
 | Climate (M7) | `GET /climate/observations`, `GET /climate/observations/{id}` |
-| Exports (M3, M6) | `POST /exports`, `GET /exports/{id}` |
+| Exports of reports (M6) | `POST /exports`, `GET /exports/{id}` |
 
 ## 5. Offline and sync
 

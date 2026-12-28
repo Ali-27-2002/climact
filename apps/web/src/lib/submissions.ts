@@ -8,7 +8,7 @@ import { requireUser } from './supabase';
 
 type Row = {
   id: string; form_version_id: string; site_id: string | null; collected_by: string | null; collected_at: string; received_at: string;
-  revision: number; status: SubmissionStatus; reviewed_by: string | null; reviewed_at: string | null;
+  revision: number; status: SubmissionStatus; reviewed_by: string | null; reviewed_at: string | null; imported_from: string | null;
 };
 type Revision = {
   revision: number; site_id: string | null; answers: unknown;
@@ -17,7 +17,7 @@ type Revision = {
 type Version = { id: string; version: number; name: string; name_ar: string | null };
 type SiteName = { id: string; code: string; name: string; name_ar: string | null };
 export type Photo = { id: string; uploaded_at: string | null };
-const columns = 'id,form_version_id,site_id,collected_by,collected_at,received_at,revision,status,reviewed_by,reviewed_at';
+const columns = 'id,form_version_id,site_id,collected_by,collected_at,received_at,revision,status,reviewed_by,reviewed_at,imported_from';
 export const pageSize = 50;
 
 async function open(locale: string, slug: string, project: string) {
@@ -124,4 +124,12 @@ export async function loadSubmission(locale: string, slug: string, project: stri
     })),
     arrived: new Set(photos.data!.filter(({ uploaded_at }) => uploaded_at).map((photo) => photo.id)),
   };
+}
+
+/** Every site by its code, archived ones too: old answers can be about them. */
+export async function loadSiteCodes(locale: string, project: string) {
+  const { supabase } = await requireUser(locale);
+  const { data, error } = await supabase.from('sites').select('id,code').eq('project_id', project).returns<{ id: string; code: string }[]>();
+  if (error) throw new Error(`sites could not be read: ${error.code}`);
+  return data;
 }

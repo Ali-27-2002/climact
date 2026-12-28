@@ -6,7 +6,7 @@ create table test.results (n int generated always as identity, name text, ok boo
 create table test.ids (k text primary key, v uuid not null default gen_random_uuid());
 insert into test.ids (k) values
   ('ownerA'), ('adminA'), ('managerA'), ('mealA'), ('collectorA'), ('viewerA'), ('memberA'), ('ownerB'), ('newbie'),
-  ('sub1'), ('sub2'), ('photo1'), ('photo2');
+  ('sub1'), ('sub2'), ('photo1'), ('photo2'), ('imp1'), ('imp2'), ('imp3');
 create function test.id(p text) returns uuid language sql stable security definer as $$ select v from test.ids where k = p $$;
 
 -- Run SQL as a signed-in user, exactly as the API does: role "authenticated" plus JWT claims.
@@ -39,7 +39,7 @@ grant execute on function test.id(text) to authenticated, anon;
 
 -- ---------------------------------------------------------------- fixtures, created through the real entry points
 insert into auth.users (id, email) select v, lower(k) || '@example.org' from test.ids
-where k not in ('sub1', 'sub2', 'photo1', 'photo2');
+where k not in ('sub1', 'sub2', 'photo1', 'photo2', 'imp1', 'imp2', 'imp3');
 
 select test.check('profile is created with the account', (select count(*) = 9 from public.profiles));
 
@@ -397,13 +397,36 @@ select test.eq('and the owner forbids it again', 'ownerA', $q$ select public.set
 select test.denied('which counts for changes as well', 'managerA', test.review('sub2', 1, 'approved', 'returned', 'x'));
 select test.eq('someone else returns them', 'mealA', test.review('sub2', 1, 'approved', 'returned', 'x'), '');
 select test.check('the log tells the decisions, not the notes', (select count(*) = 7 and bool_and(new_data ->> 'review_note' = '[redacted]') from public.audit_log where table_name = 'submissions'));
+
+-- ---------------------------------------------------------------- answers from a file
+-- Undone at the end, so the counts of later tests stay as they are.
+create function test.import(p_ids text[], p_file text default 'old.csv', p_version text default 'test.fv()', p_site text default 'null') returns text language sql as $$
+  select format('select public.import_submissions(%s, %L, (select jsonb_agg(jsonb_build_object(''id'', test.id(i), ''site'', %s, ''collected_at'', ''2025-05-01 08:00+03'', ''answers'', ''{"q1":"7"}''::jsonb)) from unnest(%L::text[]) i))',
+    p_version, p_file, p_site, p_ids) $$;
+select test.denied(u || ' cannot import', u, test.import(array['imp1'])) from unnest(array['collectorA', 'viewerA', 'memberA', 'ownerB']) u;
+select test.denied('nor anyone signed out', null, test.import(array['imp1']));
+select test.denied('nor into a draft', 'mealA', test.import(array['imp1'], 'old.csv', '(select id from public.form_versions where version = 2)'));
+select test.denied('a file has a name', 'mealA', test.import(array['imp1'], ' '), '22023');
+select test.denied('200 rows at most', 'mealA', format('select public.import_submissions(test.fv(), ''x'', (select jsonb_agg(i) from generate_series(1, 201) i))'), '22023');
+select test.denied('a site of another project is refused', 'mealA', test.import(array['imp1'], 'old.csv', 'test.fv()', 'gen_random_uuid()'), '23503');
+select test.eq('a MEAL officer imports', 'mealA', test.import(array['imp1', 'imp2']), '2');
+select test.eq('the same rows are stored once, new ones are added', 'managerA', test.import(array['imp1', 'imp2', 'imp3']), '1');
+select test.check('imported answers wait for review and say where they come from',
+  (select count(*) = 3 and count(distinct received_at) = 3 and bool_and(status = 'submitted' and imported_from = 'old.csv' and collected_at = '2025-05-01 08:00+03')
+   from public.submissions where id in (test.id('imp1'), test.id('imp2'), test.id('imp3'))));
+select test.denied('who imported them does not review them', 'mealA', test.review('imp1', 1, 'submitted', 'approved'));
+select test.eq('someone else does', 'managerA', test.review('imp1', 1, 'submitted', 'approved'), '');
+select test.check('the log leaves out the name of the file',
+  (select bool_and(new_data ->> 'imported_from' = '[redacted]') from public.audit_log where record_id = test.id('imp1')::text));
+select test.check('answers given in the form name no file', (select bool_and(imported_from is null) from public.submissions where id in (test.id('sub1'), test.id('sub2'))));
+delete from public.submissions where imported_from is not null;
 select test.denied('direct table write is impossible', 'managerA', $q$ update public.submissions set status = 'approved' $q$);
 select test.denied('published form cannot change', 'managerA', $q$ update public.form_versions set definition = '{"a":1}' $q$);
 select test.eq('collector sees only own submissions', 'collectorA', 'select count(*) from public.submissions', '1');
 select test.eq('MEAL officer sees all submissions', 'mealA', 'select count(*) from public.submissions', '2');
 select test.eq('viewer sees no raw submissions', 'viewerA', 'select count(*) from public.submissions', '0');
 select test.check('audit trail redacts answers',
-  not exists (select 1 from public.audit_log where table_name = 'submissions' and (new_data ->> 'answers') is distinct from '[redacted]'));
+  not exists (select 1 from public.audit_log where table_name = 'submissions' and (coalesce(new_data, old_data) ->> 'answers') is distinct from '[redacted]'));
 
 -- ---------------------------------------------------------------- climate provenance
 insert into climate.sources values ('demo', 'Demo', 'Demo', 'https://example.org', 'CC-BY', 'https://example.org', 'Demo credit');

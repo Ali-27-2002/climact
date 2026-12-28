@@ -17,6 +17,7 @@ The schema is real SQL, one file per area. When its turn comes, a file, or the p
 | [forms.sql](../supabase/migrations/20261222210000_forms.sql) | 3 | forms, form versions |
 | [submissions.sql](../supabase/migrations/20261223090000_submissions.sql) | 3 | submissions, their photos, and the private place for the files |
 | [review.sql](../supabase/migrations/20261223120000_review.sql) | 3 | review of submissions, corrections with the earlier answers, who may review their own |
+| [import.sql](../supabase/migrations/20261228090000_import.sql) | 3 | no table: answers from a file, and the name of that file |
 | [02_projects.sql](schema/02_projects.sql) | with the first background work | job queue |
 | [04_meal.sql](schema/04_meal.sql) | 5 | results, indicators, targets, measurements, evidence |
 | [05_climate.sql](schema/05_climate.sql) | 7 | sources, datasets, methodologies, indicators, areas, ingestion runs, observations, subscriptions |

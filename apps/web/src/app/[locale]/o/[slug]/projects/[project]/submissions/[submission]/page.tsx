@@ -26,9 +26,11 @@ export default async function SubmissionPage({ params }: PageProps<'/[locale]/o/
   const photos = visibleQuestions(definition, answers).flatMap(({ key, type }) => (type === 'photo' ? [answers[key] ?? []].flat() : []));
   const missing = photos.filter((photo) => !arrived.has(String(photo))).length;
 
+  const { imported_from: file } = submission;
   const facts: [string, ReactNode][] = [
-    [t('collector'), <bdi key="collector">{submission.collector ?? t(submission.collected_by ? 'outside' : 'nobody')}</bdi>],
-    [t('collectedAt'), moment(submission.collected_at)],
+    ...(file ? [[t('file'), <bdi key="file">{file}</bdi>] as [string, ReactNode]] : []),
+    [t(file ? 'importedBy' : 'collector'), <bdi key="collector">{submission.collector ?? t(submission.collected_by ? 'outside' : 'nobody')}</bdi>],
+    [t(file ? 'collectedAtFile' : 'collectedAt'), moment(submission.collected_at)],
     [t('receivedAt'), moment(submission.received_at)],
     [t('site'), submission.site ? <bdi key="site">{`${submission.site.code} · ${displayName(submission.site, locale)}`}</bdi> : t('noSite')],
     [t('version'), <bdi key="version">{submission.version.version}</bdi>],
@@ -41,7 +43,7 @@ export default async function SubmissionPage({ params }: PageProps<'/[locale]/o/
         <>
           <bdi dir="ltr">{`${answer.latitude}, ${answer.longitude}`}</bdi>
           <span className="block font-normal text-muted">
-            {answer.source === 'device' ? f('place.measured', { metres: answer.accuracy }) : t('typedPlace')}
+            {answer.source === 'device' && !file ? f('place.measured', { metres: answer.accuracy }) : t(file ? 'filePlace' : 'typedPlace')}
           </span>
         </>
       );
