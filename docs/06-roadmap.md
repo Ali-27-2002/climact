@@ -123,6 +123,8 @@ Approved by the owner on 22 December 2026 and **closed by them the same day**, w
 
 ## 6. Module 3
 
+**Closed by the owner on 28 December 2026.** Closed with checks still open, listed per step below and to be done before the first outside user: two real people sending and reviewing, camera and location on a real phone, a real KoboToolbox form, and Excel with an Arabic region.
+
 Approved by the owner on 22 December 2026. Question Q2 follows the recommendation: a simple collector of our own, with import from KoboToolbox at the end.
 
 | Step | Work | Proven by | State |
@@ -131,7 +133,7 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 | 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | Live on staging, tried there on 23 December 2026 with one trial answer, typed coordinates and one photo; the place and camera name hidden in the photo were gone after sending. Tried only by the owner: **open** are camera, location and a slow connection on a real phone, and a collector sending answers |
 | 3 | Review: approve, return, reject | FLD-3 | Live on staging, tried there on 23 December 2026 with the trial answer: returned, corrected and approved by the owner, who allowed self review for this and forbade it again. **Open:** two real people, one sending and one reviewing |
 | 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | Live on staging since 2026-12-28. Tried there by the owner of an organization: empty table, two rows imported and one refused, the same file again stored nothing, CSV and GeoJSON downloaded. A small CSV file written like ours opened correctly in Excel with an English region. **Open:** Chrome kept the GeoJSON file as "unconfirmed" and the reason is not known; Excel with an Arabic region, a downloaded file in a map program, a real file of a partner, review of imported answers by a second real person |
-| 5 | Import XLSForm | FLD-6 | On staging since 28 December 2026, not yet tried there. Tested locally, also with a small workbook saved by Excel. **Open:** a trial on staging, a real form downloaded from KoboToolbox |
+| 5 | Import XLSForm | FLD-6 | On staging since 28 December 2026; there, a small workbook was read correctly, and no draft was created. Tested locally, also with a small workbook saved by Excel. **Open:** creating a draft on staging, a real form downloaded from KoboToolbox |
 
 **Decided in step 1:**
 
@@ -193,3 +195,29 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 - Other languages, such as Kurdish, are named; their texts are used only where there is neither Arabic nor English. A third language for forms is a question of its own.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.
+
+## 7. Module 4
+
+Proposed on 28 December 2026. **Waiting for the owner's approval; nothing is built.**
+
+| Step | Work | Proven by | State |
+|---|---|---|---|
+| 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | |
+| 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | |
+| 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | |
+| 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | |
+| 5 | Hard cases: expired session, another person on the same phone, removed from a project, full storage, wrong clock, an outdated app | Each case tried on the reference phone | |
+| 6 | Map of the project area without signal | MOB-6, a "should" | Proposed for after Pilot 1 |
+
+**Why in this order:** encryption, Arabic from right to left and installing on a real phone are the largest unknowns, so they come first, before anything is built on them.
+
+**Proposed decisions:**
+
+- Android first. Collectors in the PRD carry mid-range Android phones. The code stays usable for iPhone, but is not built or tested there; that needs a paid Apple account.
+- Filling in only. Building forms, reviewing and settings stay on the web.
+- Builds are made on Expo's servers. The development laptop has 8 GB of memory and no Android tools. The free plan was listed with 15 Android builds a month and waiting times ([pricing](https://expo.dev/pricing), read on 28 December 2026). Most changes reach a development build without a new build.
+- During development the app is installed from a file, not from Google Play. From 30 September 2026 Google asks developers to register before their apps can be installed in Brazil, Indonesia, Singapore and Thailand, and worldwide from 2027 on ([guide](https://developer.android.com/developer-verification/guides)). To be settled before Pilot 1.
+- Google Play before Pilot 1, or not, is a decision of its own. A new personal account must first run a test with 12 people for 14 days ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
+- The phone uses the same access rules as the web. It gets no secret key.
+
+**Needed from the owner:** an Android phone, and a free Expo account that they create themselves.
