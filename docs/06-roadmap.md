@@ -131,7 +131,7 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 | 2 | Filling in a form on the web, with site, location and photos | A submission is stored once, with the version it answers | Live on staging, tried there on 23 December 2026 with one trial answer, typed coordinates and one photo; the place and camera name hidden in the photo were gone after sending. Tried only by the owner: **open** are camera, location and a slow connection on a real phone, and a collector sending answers |
 | 3 | Review: approve, return, reject | FLD-3 | Live on staging, tried there on 23 December 2026 with the trial answer: returned, corrected and approved by the owner, who allowed self review for this and forbade it again. **Open:** two real people, one sending and one reviewing |
 | 4 | Export CSV and GeoJSON, import CSV | FLD-5, exports of FLD-4 | Live on staging since 2026-12-28. Tried there by the owner of an organization: empty table, two rows imported and one refused, the same file again stored nothing, CSV and GeoJSON downloaded. A small CSV file written like ours opened correctly in Excel with an English region. **Open:** Chrome kept the GeoJSON file as "unconfirmed" and the reason is not known; Excel with an Arabic region, a downloaded file in a map program, a real file of a partner, review of imported answers by a second real person |
-| 5 | Import XLSForm | FLD-6 | |
+| 5 | Import XLSForm | FLD-6 | On staging since 28 December 2026, not yet tried there. Tested locally, also with a small workbook saved by Excel. **Open:** a trial on staging, a real form downloaded from KoboToolbox |
 
 **Decided in step 1:**
 
@@ -182,5 +182,14 @@ Approved by the owner on 22 December 2026. Question Q2 follows the recommendatio
 - The same rows are stored once, even if the connection was lost, the file has another name or someone else sends it. A row that was corrected in the file after it was imported is a new one.
 - Up to 5000 rows and 5 MB per file. Photos cannot be imported; a missing required photo does not keep a row out, but is marked.
 - The log does not tell who downloaded what.
+
+**Decided in step 5:**
+
+- Whoever builds forms imports them. The browser reads the workbook; the site gets only the questions, and only after the person has seen what will be different. No library was added for this, and the database did not change.
+- An imported form is a new draft. Nothing is published without someone looking at it, because an XLSForm does not say which questions are personal.
+- Taken over: text, whole and decimal numbers, ranges, one or several choices, dates, points and photos; Arabic and English texts; required; the smallest and largest value; one condition on an earlier choice or number, also from the section around the question.
+- Every other question is named with its kind: notes, times, lines and areas, sound, video, files, rankings, calculations, and everything inside a repeated section.
+- What is taken over differently is named too, by reason. A condition or limit is taken over exactly or reported. A question whose condition is incomplete is asked more often than in the file, never less, and is then optional, so nobody is forced to answer what was not meant for them.
+- Other languages, such as Kurdish, are named; their texts are used only where there is neither Arabic nor English. A third language for forms is a question of its own.
 
 **Start now, because they take weeks:** a pilot organization (Q5), the hosting question to two target customers (Q4), a CDS account, and local legal advice on data protection.

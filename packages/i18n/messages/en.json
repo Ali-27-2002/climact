@@ -982,5 +982,61 @@
       },
       "partly": "Stored so far: {count}. Importing again adds only the rest."
     }
+  },
+  "xlsform": {
+    "title": "Import a form (XLSForm)",
+    "text": "XLSForm is the Excel file in which KoboToolbox and ODK keep a form. Its questions become a new draft here, which you can check and change before you publish it. The answers are not part of this file; import them afterwards as CSV.",
+    "where": "In KoboToolbox, open the project, then the Form page, and choose \"Download XLS\" from the menu.",
+    "choose": "Choose an Excel file (.xlsx)",
+    "reading": "Reading the file…",
+    "fileProblems": {
+      "old": "This is the older Excel format. Open it in Excel and save it as an Excel workbook (.xlsx).",
+      "unreadable": "This file could not be read as an Excel workbook (.xlsx).",
+      "tooLarge": "The file is larger than 5 MB.",
+      "noSurvey": "This workbook is not an XLSForm: it has no sheet named \"survey\" with a column named \"type\".",
+      "noQuestions": "None of the questions in this file can be taken over. The list below tells why.",
+      "tooMany": "The form has more than {most} questions. Split it into several."
+    },
+    "found": "Questions that will be imported: {count}",
+    "personal": "An XLSForm does not say which questions are about people. After importing, mark those that ask for a name, a phone number or where someone lives as personal data.",
+    "left": "Not imported",
+    "changed": "Imported, but different",
+    "nothing": "Everything in the questions can be taken over.",
+    "always": "The look of the questions and the file's own error messages are never taken over.",
+    "languages": "A form here has Arabic and English texts. Other languages in the file: {list}. Their texts are used only where there is neither Arabic nor English.",
+    "notes": {
+      "type": "Kinds of questions that do not exist here (the kind is in brackets)",
+      "repeat": "Questions that are repeated, such as one round per family member",
+      "options": "More than {options} options",
+      "disabled": "Switched off in the file",
+      "automatic": "Recorded by the phone itself. The sender and the times are always kept here; the rest is not",
+      "condition": "The condition could not be taken over completely, so these are shown more often than in the file, and answering them is optional. Set the condition in the form if it is needed",
+      "afterAnswer": "Shown only once the question they depend on has been answered; in the file, also before that",
+      "limits": "The allowed range could not be taken over completely",
+      "required": "Required only in some cases in the file; optional here",
+      "whole": "Whole numbers in the file; here, decimals are accepted too",
+      "filter": "The options depended on an earlier answer; here, all are shown",
+      "other": "The option \"Other\" with its own text is missing. Add it in the form if it is needed",
+      "noOptions": "Fewer than two options were found. Add them before publishing",
+      "filled": "Filled in or calculated by the phone in the file; here, a person answers",
+      "hint": "The hint below the question is missing",
+      "media": "Pictures or sounds in the question are missing",
+      "reference": "The text shows an earlier answer in the file; here, it shows the name of that question instead",
+      "noLabel": "No text in the file, so the name of the question is used",
+      "long": "The text was longer than 500 characters and was cut",
+      "group": "Titles of sections, which do not exist here. Their questions are imported"
+    },
+    "create": "Create the draft",
+    "creating": "Creating the draft…",
+    "problems": {
+      "denied": "You may no longer create forms in this project.",
+      "unavailable": "The form could not be saved now. Try again shortly.",
+      "size": "The form is too large. Split it into several.",
+      "interrupted": "The connection was lost. Look at the list of forms first: the draft may have been created already."
+    },
+    "done": "The draft was created and is not published yet.",
+    "open": "Open the draft (new tab)",
+    "keep": "This page keeps the list below while you check the draft.",
+    "again": "Import another file"
   }
 }

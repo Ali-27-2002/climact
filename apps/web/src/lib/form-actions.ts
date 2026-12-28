@@ -4,7 +4,9 @@ import { problemsOf } from '@climact/forms';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { localeOf } from './form-locale';
-import { draftSchema, type FormDraftState, type FormNameField, formNames, type NewFormState } from './form-rules';
+import {
+  draftSchema, type FormDraftState, type FormNameField, formNames, type ImportedForm, importedSchema, mostFormBytes, type NewFormState,
+} from './form-rules';
 import { logFailure } from './log-failure';
 import { loadProject } from './projects';
 import { requireUser } from './supabase';
@@ -31,6 +33,41 @@ export async function createForm(_: NewFormState, data: FormData): Promise<NewFo
   }
   refresh();
   redirect(`/${locale}/o/${organization.slug}/projects/${project.id}/forms/${rows[0]!.id}`);
+}
+
+/** Makes a form with questions that the browser read from a file. It stays a draft until someone looks at it and publishes it. */
+export async function importForm(data: FormData): Promise<ImportedForm> {
+  const locale = localeOf(data);
+  const { supabase, user } = await requireUser(locale);
+  const names = formNames.safeParse({ name: text(data, 'name'), name_ar: text(data, 'name_ar') });
+  const sent = importedSchema.safeParse({ form: data.get('form') ?? undefined, definition: text(data, 'definition') });
+  if (!sent.success) return { problem: 'unavailable' };
+  const { definition } = sent.data;
+  let { form } = sent.data;
+  if (!names.success) return { fields: invalid(names.error), form };
+  if (Buffer.byteLength(JSON.stringify(definition)) > mostFormBytes) return { problem: 'size', form };
+  const { organization, project } = await loadProject(locale, text(data, 'slug'), text(data, 'project'));
+  if (!form) {
+    const { data: rows, error } = await supabase
+      .from('forms')
+      .insert({ ...names.data, organization_id: organization.id, project_id: project.id, created_by: user.id })
+      .select('id');
+    if (error?.code === '42501') return { problem: 'denied' };
+    if (error) {
+      void logFailure('form_failed', 'import', { code: error.code });
+      return { problem: 'unavailable' };
+    }
+    form = rows[0]!.id as string;
+  }
+  const saved = await supabase.rpc('save_form_draft', {
+    p_form: form, p_name: names.data.name, p_name_ar: names.data.name_ar, p_definition: definition, p_edits: 0,
+  });
+  refresh();
+  if (!saved.error) return { form };
+  if (saved.error.code === 'P0002') return { problem: 'denied', form };
+  if (saved.error.code === '23514') return { problem: 'size', form };
+  void logFailure('form_failed', 'import', { code: saved.error.code });
+  return { problem: 'unavailable', form };
 }
 
 /** Saves the draft, and publishes it if that was asked for and nothing is missing. */

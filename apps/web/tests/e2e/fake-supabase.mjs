@@ -189,7 +189,7 @@ createServer(async (req, res) => {
 
   if (route === 'POST /_sql') {
     const { affectedRows } = await db.query(body.query, body.params);
-    return reply(affectedRows ? 200 : 400, { affectedRows });
+    return reply(affectedRows || /^(create|drop) /.test(body.query) ? 200 : 400, { affectedRows });
   }
   if (route === 'POST /_outage') {
     users.get(body.email).outage = body.part;

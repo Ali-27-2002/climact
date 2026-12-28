@@ -136,7 +136,7 @@ describe('an import', () => {
     const table = tableOf([row()], { ...settings, locale, own: mine, personal: true });
     const found = readImport(readCsv(writeCsv(csvRows([table.headers, ...table.rows]), ';'))!, { ...about, locale, own: mine });
     expect([found.problem, found.wrong]).toEqual([undefined, []]);
-    const { q9: _, ...answers } = row().answers;
+    const answers = Object.fromEntries(Object.entries(row().answers).filter(([key]) => key !== 'q9'));
     expect(found.rows).toEqual([{ reference: id(0), site: id(1), collected_at: '2025-06-05T11:30:00.000Z', answers }]);
     expect(found.without).toEqual(['صور']);
   });

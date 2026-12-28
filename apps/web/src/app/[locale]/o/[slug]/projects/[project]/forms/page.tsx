@@ -17,6 +17,7 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
   const t = await getTranslations('forms');
   const s = await getTranslations('submissions');
   const d = await getTranslations('data');
+  const x = await getTranslations('xlsform');
   const format = await getFormatter();
   const here = `/o/${slug}/projects/${id}`;
   const write = can('form.write');
@@ -85,6 +86,13 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
         <Link href={`${here}/forms/new`} className="mt-6 inline-block rounded-md bg-river px-5 py-3 font-semibold text-ground">
           {t('new')}
         </Link>
+      )}
+      {write && (
+        <p className="mt-4">
+          <Link href={`${here}/forms/import`} className="inline-block py-2 text-river underline underline-offset-4">
+            {x('title')}
+          </Link>
+        </p>
       )}
       <p className="mt-4">
         <Link href={`${here}/submissions`} className="inline-block py-2 text-river underline underline-offset-4">
