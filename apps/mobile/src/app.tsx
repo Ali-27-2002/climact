@@ -7,14 +7,15 @@ import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { IntlProvider } from 'use-intl';
 import { type Language, startLanguage } from './language';
-import { FailedScreen, HomeScreen, SignInScreen, StartingScreen, TwoStepScreen } from './screens';
-import { type Account, connect, savedAccount, sessionEnded, signOut, type SignInResult } from './session';
+import { Home } from './home';
+import { FailedScreen, SignInScreen, StartingScreen, TwoStepScreen } from './screens';
+import { type Account, connect, savedAccount, signOut, type SignInResult } from './session';
 import { openStorage, type Storage, StorageError, type StorageProblem } from './storage';
 
-type Place = { at: 'signIn' } | { at: 'code'; factorId: string } | { at: 'home'; account: Account; ended: boolean };
+type Place = { at: 'signIn' } | { at: 'code'; factorId: string } | { at: 'home'; account: Account };
 
 function Main({ client, storage, account }: { client: SupabaseClient; storage: Storage; account: Account | null }) {
-  const [place, setPlace] = useState<Place>(account ? { at: 'home', account, ended: false } : { at: 'signIn' });
+  const [place, setPlace] = useState<Place>(account ? { at: 'home', account } : { at: 'signIn' });
   const [email, setEmail] = useState('');
 
   useEffect(() => {
@@ -22,10 +23,6 @@ function Main({ client, storage, account }: { client: SupabaseClient; storage: S
     const follow = (state: string) => {
       if (state !== 'active') return void client.auth.stopAutoRefresh();
       void client.auth.startAutoRefresh();
-      void sessionEnded(client).then(
-        (ended) => setPlace((now) => (now.at === 'home' && now.ended !== ended ? { ...now, ended } : now)),
-        () => {},
-      );
     };
     follow('active');
     const subscription = AppState.addEventListener('change', follow);
@@ -36,7 +33,7 @@ function Main({ client, storage, account }: { client: SupabaseClient; storage: S
   }, [client]);
 
   const done = (result: Exclude<SignInResult, { problem: unknown }>) =>
-    setPlace('account' in result ? { at: 'home', account: result.account, ended: false } : { at: 'code', factorId: result.factorId });
+    setPlace('account' in result ? { at: 'home', account: result.account } : { at: 'code', factorId: result.factorId });
   const leave = () => {
     setEmail('');
     void signOut(client, storage).finally(() => setPlace({ at: 'signIn' }));
@@ -44,11 +41,12 @@ function Main({ client, storage, account }: { client: SupabaseClient; storage: S
 
   if (place.at === 'signIn') return <SignInScreen client={client} storage={storage} email={email} onDone={done} />;
   if (place.at === 'code') return <TwoStepScreen client={client} storage={storage} factorId={place.factorId} onDone={done} onCancel={leave} />;
-  const { account: current, ended } = place;
+  const { account: current } = place;
   return (
-    <HomeScreen
+    <Home
+      client={client}
+      storage={storage}
       account={current}
-      ended={ended}
       onSignOut={leave}
       onSignIn={() => {
         setEmail(current.email);

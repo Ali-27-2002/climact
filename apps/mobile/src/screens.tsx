@@ -2,13 +2,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
 import { chooseLanguage } from './language';
-import { type Account, passTwoStep, signIn, type SignInProblem, type SignInResult } from './session';
+import { passTwoStep, signIn, type SignInProblem, type SignInResult } from './session';
 import type { Storage, StorageProblem } from './storage';
 import { Alert, Button, Field, Screen, Text, Title } from './ui';
 
 type Connection = { client: SupabaseClient; storage: Storage };
 
-function LanguageButton() {
+export function LanguageButton() {
   const t = useTranslations('mobile');
   const other = useLocale() === 'ar' ? 'en' : 'ar';
   return <Button quiet label={t('otherLanguage')} onPress={() => void chooseLanguage(other)} />;
@@ -69,28 +69,6 @@ export function TwoStepScreen({ client, storage, factorId, onDone, onCancel }: C
       <Field label={t('twoStep.code')} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" onSubmitEditing={submit} />
       <Button label={busy ? t('mobile.wait') : t('twoStep.continue')} busy={busy} onPress={submit} />
       <Button quiet label={t('mobile.cancel')} onPress={onCancel} />
-    </Screen>
-  );
-}
-
-export function HomeScreen({ account, ended, onSignIn, onSignOut }: { account: Account; ended: boolean; onSignIn: () => void; onSignOut: () => void }) {
-  const t = useTranslations();
-  return (
-    <Screen>
-      <Title>{t('app.name')}</Title>
-      <Text>
-        {t('mobile.signedInAs')} {account.email}
-      </Text>
-      {ended && (
-        <>
-          <Alert>{t('mobile.signInAgain')}</Alert>
-          <Button label={t('mobile.signInButton')} onPress={onSignIn} />
-        </>
-      )}
-      <Text>{t('mobile.nothingYet')}</Text>
-      <Text tone="muted">{t('mobile.encrypted')}</Text>
-      <LanguageButton />
-      <Button quiet label={t('auth.account.signOut')} onPress={onSignOut} />
     </Screen>
   );
 }

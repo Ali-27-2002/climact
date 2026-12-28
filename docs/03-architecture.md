@@ -67,16 +67,18 @@ shadcn/ui and Recharts are web-only. The phone app shares logic, types, texts an
 
 The web app calls the shared service layer directly. The phone and later integrations use `/api/v1`, a thin HTTP layer over the same functions.
 
-- Request and response shapes are Zod schemas in `packages/core`. The OpenAPI document is generated from them in the build, so documentation cannot drift.
+- Request and response shapes are Zod schemas in `packages/core`. An OpenAPI document is to be generated from them once someone other than our own app uses the API.
 - Errors use `application/problem+json` with a stable `code`, a translated `title` and a `requestId` that also appears in the logs.
+- The caller is known by the access token in the `Authorization` header. Cookies are not looked at. Answers carry `Cache-Control: no-store`, because phones keep ordinary answers in a file outside the encrypted database.
 - Lists use cursors, not page numbers.
 - Writes that may be retried carry an id chosen by the client.
-- Limits apply per user and per organization; exceeding them returns 429 with `Retry-After`.
-- Breaking changes need `/api/v2`. Old phone versions stay in use for months, so the server supports v1 until fewer than 1% of devices use it, and can tell an app that it must update.
+- Limits apply per user and per organization; exceeding them returns 429 with `Retry-After`. Not built yet: they come with sending (Module 4, step 4). The two reading endpoints give nothing that the same person cannot also read from Supabase directly.
+- Breaking changes need `/api/v2`. Old phone versions stay in use for months, so the server supports v1 until fewer than 1% of devices use it, and can tell an app that it must update (`updateApp`, status 426; the app understands it from the start).
 
 | Area | First endpoints |
 |---|---|
-| Sync (M4) | `POST /sync/submissions`, `GET /sync/changes?cursor=`, `POST /sync/media` |
+| Receiving (M4) | `GET /projects`: projects with their sites and forms; `GET /form-versions/{id}`: the questions of a version |
+| Sending (M4, planned) | `POST /sync/submissions`, `POST /sync/media` |
 | Climate (M7) | `GET /climate/observations`, `GET /climate/observations/{id}` |
 | Exports of reports (M6) | `POST /exports`, `GET /exports/{id}` |
 
@@ -101,9 +103,11 @@ The web app calls the shared service layer directly. The phone and later integra
 
 **Validation never destroys data.** The server re-checks answers against the form. Problems are flagged for the reviewer; the submission is still stored.
 
-**Receiving.** The phone asks for changes since its cursor. The cursor overlaps by five minutes, because a slow transaction can commit with an earlier timestamp. Every response also lists the projects the user can access; the phone deletes the local data of any project no longer listed, except unsent submissions.
+**Receiving.** The phone asks when it opens, when it comes to the front, and when the user presses the button. Each time it receives the whole list of projects, sites and forms the person may see now, and replaces what it had; a project no longer listed is deleted from the phone, except unsent submissions. The first plan was to ask only for changes since a cursor. That would miss whatever becomes visible, or must disappear, because a role changed and not the thing itself. The list holds names and codes only, so it stays small. The questions are large but a published version never changes, so each is fetched once. Coordinates of sites are not sent: nothing on the phone needs them before the map, and they can endanger people.
 
-**Signing in.** An expired session never blocks data entry. Signing in again keeps local data. A different person cannot sign in on the phone while someone else's unsent data is on it.
+An answer that is not exactly what the app expects, such as the sign-in page of a public network, changes nothing on the phone. What arrives after signing out is not stored.
+
+**Signing in.** An expired session never blocks data entry. Signing in again keeps local data; when another person signs in, what the first one downloaded is deleted. A different person cannot sign in on the phone while someone else's unsent data is on it.
 
 **Encryption.** `expo-sqlite` with SQLCipher; the key is kept in the phone's secure storage. If SQLCipher is missing from a build, setting the key [fails silently](https://docs.expo.dev/versions/latest/sdk/sqlite/) and data would be stored in the clear. The app therefore checks `PRAGMA cipher_version` at start and refuses to continue without it. This needs a development build; Expo Go cannot be used.
 

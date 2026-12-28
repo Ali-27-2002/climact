@@ -203,7 +203,7 @@ Approved by the owner on 28 December 2026.
 | Step | Work | Proven by | State |
 |---|---|---|---|
 | 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | Built, tested with imitated encryption and network. Built on Expo's servers and installed on the owner's Android phone on 28 December 2026. The owner reports: it opened at the sign-in page, which it reaches only when SQLCipher is present; signing in worked; it opened in flight mode after being closed, still signed in; changing the language and back worked. **Open:** the second step with an authenticator app on the phone, how Arabic looks on the screen (no screenshot seen), a phone other than this one |
-| 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | |
+| 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | Built and tested on 28 December 2026 with an imitated phone and network, and the endpoints against the real access rules. **Open:** on the owner's phone, which needs the website published and a new build |
 | 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | |
 | 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | |
 | 5 | Hard cases: expired session, another person on the same phone, removed from a project, full storage, wrong clock, an outdated app | Each case tried on the reference phone | |
@@ -227,5 +227,12 @@ Approved by the owner on 28 December 2026.
 - Creating an account, resetting a password and setting up the authenticator app stay on the website.
 - The app starts in Arabic unless the phone is set to English. Changing the language restarts the app, because Android mirrors the layout only at start.
 - The app's identifier is `app.climact.mobile`. It can change until the first release on Google Play, not after.
+
+**Decided in step 2:**
+
+- The phone receives the whole list each time, not changes since a cursor. The reason is in the [architecture](03-architecture.md#5-offline-and-sync).
+- Archived projects, sites and forms are not sent, nor are drafts of forms. Coordinates of sites are not sent before the map (step 6).
+- An organization that is suspended, or asks for two-step sign-in, is listed with the reason, without its projects.
+- When the access to a project ends, the phone learns it at its next contact with the server, not before.
 
 **Needed from the owner:** an Android phone, and a free Expo account that they create themselves.

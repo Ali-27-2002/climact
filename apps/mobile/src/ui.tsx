@@ -13,17 +13,21 @@ const styles = StyleSheet.create({
   text: { fontFamily: 'IBM Plex Sans Arabic', fontSize: 17, lineHeight: 28 },
   title: { fontWeight: '600', fontSize: 26, lineHeight: 42 },
   strong: { fontWeight: '600' },
+  list: { justifyContent: 'flex-start' },
+  row: { minHeight: 56, borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 },
+  heading: { fontWeight: '600', fontSize: 20, lineHeight: 34 },
   field: { gap: 6 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
   button: { minHeight: 52, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 });
 
-export function Screen({ children }: { children: ReactNode }) {
+/** Content sits in the middle; a list begins at the top. */
+export function Screen({ children, list = false }: { children: ReactNode; list?: boolean }) {
   const colors = useColors();
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: colors.ground }]}>
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
-        <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.screen, list && styles.list]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -38,8 +42,28 @@ export function Text({ tone = 'ink', style, ...props }: TextProps & { tone?: key
 
 export const Title = (props: TextProps) => <Text accessibilityRole="header" style={styles.title} {...props} />;
 
+export const Heading = (props: TextProps) => <Text accessibilityRole="header" style={styles.heading} {...props} />;
+
 /** Read out by a screen reader as soon as it appears. */
 export const Alert = (props: TextProps) => <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" tone="alarm" {...props} />;
+
+/** One thing in a list, with a line about it. It can be pressed if there is something to open. */
+export function Row({ title, text, onPress }: { title: string; text?: string; onPress?: () => void }) {
+  const colors = useColors();
+  const content = (
+    <>
+      <Text style={styles.strong}>{title}</Text>
+      {!!text && <Text tone="muted">{text}</Text>}
+    </>
+  );
+  const look = [styles.row, { backgroundColor: colors.surface, borderColor: colors.line }];
+  if (!onPress) return <View style={look}>{content}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [look, { borderColor: colors.river, opacity: pressed ? 0.7 : 1 }]}>
+      {content}
+    </Pressable>
+  );
+}
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const colors = useColors();

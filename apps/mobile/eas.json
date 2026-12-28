@@ -1,7 +1,7 @@
 {
   "cli": { "appVersionSource": "remote" },
   "build": {
-    "development": { "developmentClient": true, "distribution": "internal", "environment": "development", "android": { "buildType": "apk" } },
-    "preview": { "distribution": "internal", "environment": "preview", "android": { "buildType": "apk" } }
+    "development": { "developmentClient": true, "distribution": "internal", "environment": "development", "env": { "EXPO_PUBLIC_SITE_URL": "https://climact-staging.vercel.app" }, "android": { "buildType": "apk" } },
+    "preview": { "distribution": "internal", "environment": "preview", "env": { "EXPO_PUBLIC_SITE_URL": "https://climact-staging.vercel.app" }, "android": { "buildType": "apk" } }
   }
 }

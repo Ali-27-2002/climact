@@ -16,7 +16,10 @@ export class StorageError extends Error {
 const KEY = 'climact.database-key';
 
 // Each entry runs once, in order. Never change one that has reached a phone; add another.
-const steps = ['create table kept (name text primary key, value text not null) strict'];
+const steps = [
+  'create table kept (name text primary key, value text not null) strict',
+  'create table form_versions (id text primary key, definition text not null) strict',
+];
 
 async function newKey() {
   const bytes = await getRandomBytesAsync(32);
@@ -61,8 +64,11 @@ export async function openStorage() {
   return keeper(db);
 }
 
-/** Small named values. The names match what the Supabase client expects of a store. */
+// Downloading takes a while, and the person can sign out meanwhile. What arrives after that is not stored.
+const stillSignedIn = "exists (select 1 from kept where name = 'account' and json_extract(value, '$.id') = ?)";
+
 const keeper = (db: SQLiteDatabase) => ({
+  // Small named values. The names match what the Supabase client expects of a store.
   async getItem(name: string) {
     const row = await db.getFirstAsync<{ value: string }>('select value from kept where name = ?', name);
     return row?.value ?? null;
@@ -73,8 +79,28 @@ const keeper = (db: SQLiteDatabase) => ({
   async removeItem(name: string) {
     await db.runAsync('delete from kept where name = ?', name);
   },
+  /** What this person may see now takes the place of what was there. Questions that are no longer listed go with it. */
+  async saveWork(person: string, work: string, versions: string[]) {
+    await db.runAsync(
+      `insert into kept select 'work', ? where ${stillSignedIn} on conflict (name) do update set value = excluded.value`,
+      work, person,
+    );
+    await db.runAsync('delete from form_versions where id not in (select value from json_each(?))', JSON.stringify(versions));
+  },
+  async saveDefinition(person: string, version: string, definition: string) {
+    await db.runAsync(`insert or ignore into form_versions select ?, ? where ${stillSignedIn}`, version, definition, person);
+  },
+  async definition(version: string) {
+    const row = await db.getFirstAsync<{ definition: string }>('select definition from form_versions where id = ?', version);
+    return row?.definition ?? null;
+  },
+  async forgetWork() {
+    await db.runAsync("delete from kept where name = 'work'");
+    await db.runAsync('delete from form_versions');
+  },
   async clear() {
     await db.runAsync('delete from kept');
+    await db.runAsync('delete from form_versions');
   },
 });
 export type Storage = ReturnType<typeof keeper>;

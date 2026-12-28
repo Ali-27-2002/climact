@@ -39,6 +39,8 @@ function toSql(method, path, query, body) {
     else if (value.startsWith('gt.')) where.push(`${word(key)} > $${params.push(value.slice(3))}`);
     else if (value.startsWith('in.(')) where.push(`${word(key)}::text = any($${params.push(value.slice(4, -1).split(','))})`);
     else if (value.startsWith('eq.')) where.push(`${word(key)}::text = $${params.push(value.slice(3))}`);
+    else if (value.startsWith('neq.')) where.push(`${word(key)}::text <> $${params.push(value.slice(4))}`);
+    else if (value === 'not.is.null') where.push(`${word(key)} is not null`);
     else if (value === 'is.null') where.push(`${word(key)} is null`);
     else word(`${key}=${value}`);
   }

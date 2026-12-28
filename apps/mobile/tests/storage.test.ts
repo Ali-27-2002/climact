@@ -49,6 +49,14 @@ describe('the encrypted store', () => {
     expect(await storage.getItem('b')).toBeNull();
   });
 
+  it('adds what a newer version of the app needs, and keeps the rest', async () => {
+    await (await openStorage()).setItem('a', '1');
+    phone.disk.file.exec('drop table form_versions; PRAGMA user_version = 1'); // as the first version left it
+    const storage = await openStorage();
+    expect(await storage.getItem('a')).toBe('1');
+    expect(await storage.definition('x')).toBeNull();
+  });
+
   it('writes nothing when the key could not be kept, and works on the next start', async () => {
     phone.failOn = 'setItemAsync';
     await expect(openStorage()).rejects.toMatchObject({ problem: 'failed' });

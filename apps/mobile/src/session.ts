@@ -11,6 +11,7 @@ export function connect(storage: Storage) {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key?.startsWith('sb_publishable_')) throw new Error('settings missing'); // also refuses the secret key
+  if (!process.env.EXPO_PUBLIC_SITE_URL) throw new Error('settings missing');
   return createClient(url, key, {
     auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, lock: processLock },
   });
@@ -28,6 +29,8 @@ export async function savedAccount(storage: Storage): Promise<Account | null> {
 }
 async function remember(storage: Storage, user: { id: string; email?: string }) {
   const account = { id: user.id, email: user.email ?? '' };
+  // Signing in again keeps what was downloaded; another person must not find it.
+  if ((await savedAccount(storage))?.id !== account.id) await storage.forgetWork();
   await storage.setItem(ACCOUNT, JSON.stringify(account));
   return { account };
 }
@@ -46,12 +49,6 @@ export async function passTwoStep(client: SupabaseClient, storage: Storage, fact
   if (!code) return { problem: 'code' };
   const { data, error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
   return error ? failure(error) : remember(storage, data.user);
-}
-
-/** True only when the server says so. Without a connection nothing is known, and work goes on. */
-export async function sessionEnded(client: SupabaseClient) {
-  const { error } = await client.auth.getUser();
-  return !!error && !isAuthRetryableFetchError(error) && (error.name === 'AuthSessionMissingError' || (error.status ?? 500) < 429);
 }
 
 export async function signOut(client: SupabaseClient, storage: Storage) {

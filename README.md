@@ -2,7 +2,7 @@
 
 A web and mobile platform for organizations in Iraq, and later the MENA region, to collect field evidence, measure climate projects and report on them, with every figure traceable to its source.
 
-**Status: Module 1 closed on 22 December 2026; Module 2 (projects) is in progress.** Sign-up, sign-in (also in two steps), password reset, organizations, invitations, member roles and the change log work in Arabic and English, and errors are logged. The staging site is https://climact-staging.vercel.app; every push to `main` updates it. See the [roadmap](docs/06-roadmap.md).
+**Status, 28 December 2026: in development, not yet used by any organization.** Modules 1 to 3 are closed: organizations and roles, projects with sites, plan and documents, and field data with forms, review, import and export. Module 4, the phone app for work without signal, is in progress. All of it in Arabic and English. The staging site is https://climact-staging.vercel.app; every push to `main` updates it. What has and has not been tried by real people is in the [roadmap](docs/06-roadmap.md).
 
 ## Run it
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. The other commands are in [CLAUDE.md](CLAUDE.md).
+Then open http://localhost:3000. The other commands are in [CLAUDE.md](CLAUDE.md). The phone app is in `apps/mobile` and has settings of its own, see its [.env.example](apps/mobile/.env.example).
 
 ## Put it online
 

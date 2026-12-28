@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@climact/core": "*",
+    "@climact/forms": "*",
     "@climact/i18n": "*",
     "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
     "@supabase/supabase-js": "2.121.0",
