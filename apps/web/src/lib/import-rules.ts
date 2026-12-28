@@ -75,6 +75,7 @@ export function readImport(table: string[][], about: About): ImportResult {
     const problems = new Map<string, CellProblem>();
     const ready: ReadyRow = { reference: '', site: null, collected_at: '', answers: {} };
     const headerOf = new Map<string, string>();
+    const unread = new Set<string>();
     if (row.some((cell, column) => cell && !headers[column])) problems.set('…', 'extra');
     for (const [column, target] of targetOf.entries()) {
       if (!target) continue;
@@ -82,8 +83,10 @@ export function readImport(table: string[][], about: About): ImportResult {
       if (target.what === 'question') {
         headerOf.set(target.q.key, header);
         const read = readAnswer(target.q, target.part, text, ready.answers[target.q.key], order);
-        if ('problem' in read) problems.set(header, read.problem);
-        else ready.answers[target.q.key] = read.answer;
+        if ('problem' in read) {
+          problems.set(header, read.problem);
+          unread.add(target.q.key);
+        } else ready.answers[target.q.key] = read.answer;
       } else if (target.what === 'reference') ready.reference = z.uuid().safeParse(text).success ? text.toLowerCase() : '';
       else if (target.what === 'siteCode') {
         ready.site = siteByCode.get(plain(text)) ?? null;
@@ -97,14 +100,14 @@ export function readImport(table: string[][], about: About): ImportResult {
         }
       }
     }
-    if (!problems.size) {
-      const given = Object.keys(ready.answers).filter((key) => ready.answers[key] !== undefined);
-      const clean = cleanAnswers(definition, ready.answers);
-      for (const key of given) if (!(key in clean)) problems.set(headerOf.get(key)!, 'hidden');
-      for (const [key, problem] of Object.entries(importProblems(definition, clean)))
+    // Everything wrong with a row is told at once, except what may only follow from an answer that could not be read.
+    const given = Object.keys(ready.answers).filter((key) => ready.answers[key] !== undefined);
+    const clean = cleanAnswers(definition, ready.answers);
+    for (const key of given) if (!unread.size && !(key in clean)) problems.set(headerOf.get(key)!, 'hidden');
+    for (const [key, problem] of Object.entries(importProblems(definition, clean)))
+      if (!unread.has(key))
         problems.set(headerOf.get(key) ?? labelIn(definition.questions.find((q) => q.key === key)!.label, locale), problem);
-      ready.answers = clean;
-    }
+    ready.answers = clean;
     if (problems.size) {
       result.wrongRows++;
       for (const [header, problem] of problems) result.wrong.push({ line, header, problem });

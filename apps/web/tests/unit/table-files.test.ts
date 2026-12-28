@@ -150,8 +150,16 @@ describe('an import', () => {
     expect(found.unused).toEqual(['ملاحظات']);
     expect(found.wrongRows).toBe(8);
     expect(found.wrong.map(({ line, problem }) => `${line} ${problem}`)).toEqual([
-      '4 limits', '5 moment', '6 future', '7 option', '7 site', '8 hidden', '9 place', '10 extra', '11 required',
+      '4 limits', '5 moment', '6 future', '7 option', '7 site', '7 number', '8 hidden', '9 place', '10 extra', '11 required',
     ]);
+  });
+  it('tells everything that is wrong with a row at once, and nothing that only follows from it', () => {
+    const wrong = (row: string) =>
+      read(`تاريخ الملء,رمز الموقع,الحموضة,المصدر,يوم الحفر,المكان · خط العرض,المكان · خط الطول\n${row}`).wrong.map(({ header, problem }) => `${header} ${problem}`);
+    expect(wrong('x,S-9,99,,,,')).toEqual(['تاريخ الملء moment', 'رمز الموقع site', 'الحموضة limits']);
+    expect(wrong('2025-06-05,S-9,,,,,')).toEqual(['رمز الموقع site', 'الحموضة required']);
+    expect(wrong('2025-06-05,,7,بحر,2024-01-01,,')).toEqual(['المصدر option']);
+    expect(wrong('2025-06-05,,7,,,x,44')).toEqual(['المكان · خط العرض place']);
   });
   it('asks how dates are written instead of guessing', () => {
     const text = 'تاريخ الملء,الحموضة\n5/6/2025,7\n';
