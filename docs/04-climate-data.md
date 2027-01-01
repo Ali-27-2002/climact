@@ -109,4 +109,6 @@ Monthly values for project sites since 1991: rain, its 1991–2020 normal and th
 
 **Not built:** governorates and districts (the licence and version of boundaries are open), the drought index and hot days (their thresholds are for the specialist), climate layers on the map, a value quoted in a report.
 
-**Not tested:** the worker against the real providers, and on a real Supabase project. Its tests use files and answers made in the providers' format.
+The tables and their access rules were added to the staging project `climact-dev` on 1 January 2027 and looked at there. It holds no climate value yet.
+
+**Not tested:** the worker against the real providers, and signing in to a real Supabase project. Its tests use files and answers made in the providers' format.

@@ -412,8 +412,11 @@ select test.denied('a site of another project is refused', 'mealA', test.import(
 select test.eq('a MEAL officer imports', 'mealA', test.import(array['imp1', 'imp2']), '2');
 select test.eq('the same rows are stored once, new ones are added', 'managerA', test.import(array['imp1', 'imp2', 'imp3']), '1');
 select test.check('imported answers wait for review and say where they come from',
-  (select count(*) = 3 and count(distinct received_at) = 3 and bool_and(status = 'submitted' and imported_from = 'old.csv' and collected_at = '2025-05-01 08:00+03')
+  (select count(*) = 3 and bool_and(status = 'submitted' and imported_from = 'old.csv' and collected_at = '2025-05-01 08:00+03')
    from public.submissions where id in (test.id('imp1'), test.id('imp2'), test.id('imp3'))));
+-- Within one import only: the clock of PGlite counts milliseconds, so two imports can begin at the same time here.
+select test.check('rows of one import keep their order', (select a.received_at + interval '1 microsecond' = b.received_at
+   from public.submissions a, public.submissions b where a.id = test.id('imp1') and b.id = test.id('imp2')));
 select test.denied('who imported them does not review them', 'mealA', test.review('imp1', 1, 'submitted', 'approved'));
 select test.eq('someone else does', 'managerA', test.review('imp1', 1, 'submitted', 'approved'), '');
 select test.check('the log leaves out the name of the file',
