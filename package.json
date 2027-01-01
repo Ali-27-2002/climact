@@ -20,10 +20,10 @@
     "test:schema": "node docs/schema/tests/run.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.3",
-    "@electric-sql/pglite-postgis": "0.3.3",
-    "@electric-sql/pglite-socket": "0.3.4",
-    "supabase": "3.7.0"
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-postgis": "0.3.4",
+    "@electric-sql/pglite-socket": "0.3.5",
+    "supabase": "3.8.0"
   },
   "overrides": {
     "react": "19.3.0",

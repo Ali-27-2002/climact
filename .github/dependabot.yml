@@ -12,6 +12,9 @@ updates:
       - dependency-name: "@react-native/*"
       - dependency-name: "expo*"
       - dependency-name: jest
+      - dependency-name: "@react-native-community/datetimepicker"
+    groups:
+      database-tests: { patterns: ["@electric-sql/*"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
