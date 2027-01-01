@@ -18,7 +18,7 @@ jobs:
       - if: env.CLIMATE_DATABASE_URL != ''
         uses: actions/checkout@v7
       - if: env.CLIMATE_DATABASE_URL != ''
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with: { python-version: '3.13', cache: pip, cache-dependency-path: services/worker/requirements*.txt }
       - if: env.CLIMATE_DATABASE_URL != ''
         run: pip install -r requirements.txt && python -m climate
