@@ -109,7 +109,7 @@ export default async function ProjectPage({ params }: Props) {
       {can('project.update') && (
         <Link
           href={`/o/${slug}/projects/${project.id}/edit`}
-          className="mt-6 inline-block py-2 link"
+          className="mt-6 inline-block open-part"
         >
           {t('edit.title')}
         </Link>
