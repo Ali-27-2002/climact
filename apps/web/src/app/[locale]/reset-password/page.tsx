@@ -13,7 +13,7 @@ export default async function ResetPasswordPage({ params }: PageProps<'/[locale]
   const t = await getTranslations('auth');
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('reset.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('reset.title')}</h1>
       <p className="mt-4 leading-relaxed text-muted">{t('reset.text')}</p>
       <AuthForm action={setPassword} fields={['password']} submit={t('reset.submit')} newPassword />
     </section>

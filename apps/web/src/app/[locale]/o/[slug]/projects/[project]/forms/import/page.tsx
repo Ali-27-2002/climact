@@ -17,10 +17,10 @@ export default async function ImportFormPage({ params }: PageProps<'/[locale]/o/
   const f = await getTranslations('forms');
   return (
     <section className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects/${project}/forms`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`/o/${slug}/projects/${project}/forms`} className="inline-block py-2 link">
         {f('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-4 leading-relaxed text-muted">{t('text')}</p>
       <p className="mt-3 leading-relaxed text-muted">{t('where')}</p>
       <XlsFormImport slug={slug} project={project} />

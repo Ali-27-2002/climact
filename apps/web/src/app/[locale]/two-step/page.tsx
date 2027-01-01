@@ -22,12 +22,12 @@ export default async function TwoStepPage({ params, searchParams }: PageProps<'/
   const account = await getTranslations('auth.account');
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-4 leading-relaxed text-muted">{t('ask')}</p>
       <TwoStepForm action={passTwoStep} submit={t('continue')} next={next} />
       <form action={signOut} className="mt-6">
         <input type="hidden" name="locale" value={locale} />
-        <button className="cursor-pointer py-1 text-river underline underline-offset-4">{account('signOut')}</button>
+        <button className="cursor-pointer py-1 link">{account('signOut')}</button>
       </form>
     </section>
   );

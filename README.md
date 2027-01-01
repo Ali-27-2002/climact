@@ -35,6 +35,7 @@ See the [installation guide](docs/08-installation.md): database, website, and th
 | [06 Roadmap](docs/06-roadmap.md) | Order of modules and current state |
 | [07 Blueprint review](docs/07-blueprint-review.md) | What was taken from the Blueprint v1.0 and what was not |
 | [08 Installation](docs/08-installation.md) | Running your own copy, step by step |
+| [09 Look](docs/09-look.md) | Colours, typefaces and where they come from |
 | [Contributing](CONTRIBUTING.md) | How to help, in Arabic or English |
 
 ## Licence

@@ -18,7 +18,7 @@ export default async function InvitePage({ params }: PageProps<'/[locale]/invite
   const t = await getTranslations('members');
   const page = (content: React.ReactNode) => (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('invitation')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('invitation')}</h1>
       {content}
     </section>
   );
@@ -29,10 +29,10 @@ export default async function InvitePage({ params }: PageProps<'/[locale]/invite
       <>
         <p className="mt-4 leading-relaxed">{t('signInFirst')}</p>
         <div className="mt-8 flex flex-wrap items-center gap-6">
-          <Link href={{ pathname: '/sign-up', query }} className="rounded-md bg-river px-5 py-3 font-semibold text-ground">
+          <Link href={{ pathname: '/sign-up', query }} className="button">
             {t('newAccount')}
           </Link>
-          <Link href={{ pathname: '/sign-in', query }} className="py-2 text-river underline underline-offset-4">
+          <Link href={{ pathname: '/sign-in', query }} className="py-2 link">
             {t('haveAccount')}
           </Link>
         </div>
@@ -47,7 +47,7 @@ export default async function InvitePage({ params }: PageProps<'/[locale]/invite
   if (!invitation)
     return page(
       <>
-        <p role="alert" className="mt-6 border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="mt-6 notice notice-alarm">
           {t('problems.invitation')}
         </p>
         <p className="mt-4 leading-relaxed text-muted">

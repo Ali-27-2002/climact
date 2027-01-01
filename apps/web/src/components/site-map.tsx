@@ -91,7 +91,7 @@ export function SiteMap({ sites, corners = [], onPick }: { sites: MapSite[]; cor
         className="h-80 w-full overflow-hidden rounded-lg border border-line text-[#12292d] sm:h-96"
       />
       {(state === 'plain' || state === 'failed') && (
-        <p role="note" className="mt-2 border-s-4 border-reed ps-4 leading-relaxed">
+        <p role="note" className="mt-2 notice">
           {t(state)}
         </p>
       )}

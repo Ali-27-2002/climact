@@ -13,10 +13,10 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [code, error]);
   return (
     <section className="py-20">
-      <h1 className="text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-4 text-muted">{t('text')}</p>
       {code && <p className="mt-4 text-muted">{t('reference', { code })}</p>}
-      <button onClick={() => retry()} className="mt-8 cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground">
+      <button onClick={() => retry()} className="mt-8 cursor-pointer button">
         {t('retry')}
       </button>
     </section>

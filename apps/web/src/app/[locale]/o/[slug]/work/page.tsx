@@ -54,7 +54,7 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/[lo
 
   return (
     <div className="max-w-2xl py-10">
-      <h1 className="text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-3 leading-relaxed text-muted">{t('text', { zone: zoneName(organization.timezone, locale) })}</p>
       <nav aria-label={t('title')} className="mt-6 flex flex-wrap gap-x-5">
         {workViews.map((name) => (
@@ -62,7 +62,7 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/[lo
             key={name}
             href={{ pathname: `/o/${slug}/work`, query: { show: name } }}
             aria-current={name === view ? 'page' : undefined}
-            className="py-2 text-river underline underline-offset-4 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline"
+            className="py-2 link aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline"
           >
             {t(`views.${name}`)}
           </Link>
@@ -76,7 +76,7 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/[lo
         {work.data!.map((item) => {
           const project = projectOf.get(item.project_id);
           return (
-            <li key={item.id} className="rounded-lg border border-line bg-surface p-5">
+            <li key={item.id} className="card">
               <p className="text-lg font-semibold wrap-anywhere">
                 <bdi>{displayName(item, locale)}</bdi>
               </p>
@@ -99,7 +99,7 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/[lo
               {project && (
                 <Link
                   href={`/o/${slug}/projects/${project.id}/plan`}
-                  className="mt-1 inline-block py-2 wrap-anywhere text-river underline underline-offset-4"
+                  className="mt-1 inline-block py-2 wrap-anywhere link"
                 >
                   <bdi>{displayName(project, locale)}</bdi>
                 </Link>

@@ -17,10 +17,10 @@ export default async function NewSitePage({ params }: PageProps<'/[locale]/o/[sl
   const t = await getTranslations('sites');
   return (
     <section className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects/${project}/sites`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`/o/${slug}/projects/${project}/sites`} className="inline-block py-2 link">
         {t('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('create.title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('create.title')}</h1>
       <SiteForm action={createSite} submit={t('create.submit')} slug={slug} project={project} />
     </section>
   );

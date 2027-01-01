@@ -18,10 +18,10 @@ export default async function EditSitePage({ params }: PageProps<'/[locale]/o/[s
   const where = { slug, project, site: id };
   return (
     <section className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects/${project}/sites`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`/o/${slug}/projects/${project}/sites`} className="inline-block py-2 link">
         {t('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('edit.title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('edit.title')}</h1>
       <SiteForm
         action={updateSite}
         submit={t('edit.submit')}

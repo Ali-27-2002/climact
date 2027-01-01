@@ -3,8 +3,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // The same colours as apps/web/src/app/globals.css.
-const light = { ground: '#f4f7f6', surface: '#ffffff', ink: '#12292d', muted: '#4a6266', line: '#cbd8d7', river: '#0b6470', alarm: '#a3261c' };
-const dark: typeof light = { ground: '#0d1a1c', surface: '#14262a', ink: '#e6efee', muted: '#9db4b5', line: '#2b4348', river: '#6cc5cd', alarm: '#ff9d91' };
+const light = { ground: '#f1f6ec', surface: '#ffffff', ink: '#10302a', muted: '#47635a', line: '#cddcc8', river: '#0a6b68', alarm: '#ae2440' };
+const dark: typeof light = { ground: '#0b1d18', surface: '#14302a', ink: '#eef4e7', muted: '#a9c0b4', line: '#2c4d44', river: '#62d2c6', alarm: '#ff9a94' };
 const useColors = () => (useColorScheme() === 'dark' ? dark : light);
 
 const styles = StyleSheet.create({

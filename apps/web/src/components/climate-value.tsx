@@ -9,7 +9,7 @@ export function ClimateValue({ record }: { record: ClimateRecord }) {
   const own = (one: string, arabic: string | null) => (locale === 'ar' && arabic) || one;
   const day = (date: string) => format.dateTime(new Date(date), { dateStyle: 'long', timeZone: 'UTC' });
   const fetched = format.dateTime(new Date(record.retrieved_at), { dateStyle: 'long' });
-  const link = 'text-river underline underline-offset-4';
+  const link = 'link';
   const facts = [
     [t('cite.source'), <a key="s" href={record.homepage_url} className={link}><bdi>{record.source_name} · {record.provider}</bdi></a>],
     [t('cite.dataset'), <bdi key="d">{record.dataset_name}</bdi>],
@@ -24,14 +24,14 @@ export function ClimateValue({ record }: { record: ClimateRecord }) {
     [t('cite.licence'), <a key="l" href={record.licence_url} className={link}><bdi>{record.licence}</bdi></a>],
   ] as const;
   return (
-    <div className="rounded-lg border border-line bg-surface p-5">
+    <div className={`card border-t-8 ${record.unit === '°C' ? 'border-t-heat' : 'border-t-rain'}`}>
       <p className="text-muted">{own(record.indicator_name, record.indicator_name_ar)}</p>
       {record.value === null ? (
         <p className="mt-1">
           <strong>{t('gap')}.</strong> {t(`gaps.${record.missing_reason!}`)}
         </p>
       ) : (
-        <p className="mt-1 text-3xl font-semibold">
+        <p className="mt-1 font-display text-4xl font-semibold">
           <bdi dir="ltr">
             {format.number(record.value, { maximumFractionDigits: record.unit === '%' ? 0 : 1 })} {record.unit}
           </bdi>

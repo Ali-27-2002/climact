@@ -67,12 +67,12 @@ export function ProjectForm({ action, submit, currencies, slug, project, initial
       <input type="hidden" name="slug" value={slug} />
       {project && <input type="hidden" name="project" value={project} />}
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
       {state.status === 'saved' && (
-        <p role="status" className="border-s-4 border-reed ps-4 leading-relaxed">
+        <p role="status" className="notice">
           {t('saved')}
         </p>
       )}
@@ -97,7 +97,7 @@ export function ProjectForm({ action, submit, currencies, slug, project, initial
       ))}
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {submit}
       </button>

@@ -12,7 +12,7 @@ import { readWorkbook } from '@/lib/xlsx';
 
 const mostBytes = 5 * 1024 * 1024;
 const box = 'w-full min-w-0 rounded-md border border-muted bg-surface px-3 py-3 text-start aria-[invalid=true]:border-alarm';
-const warning = 'border-s-4 border-alarm ps-4 leading-relaxed';
+const warning = 'notice notice-alarm';
 
 /** Reads the workbook in the browser and shows what will be different; the site gets only the questions, once the person agrees. */
 export function XlsFormImport({ slug, project }: { slug: string; project: string }) {
@@ -66,7 +66,7 @@ export function XlsFormImport({ slug, project }: { slug: string; project: string
 
   const notes = (title: string, kinds: readonly (keyof XlsForm['notes'])[]) =>
     kinds.some((kind) => found?.notes[kind]) && (
-      <section className="border-s-4 border-reed ps-4">
+      <section className="notice">
         <h2 className="text-xl font-semibold">{title}</h2>
         <dl className="mt-3 grid gap-4">
           {kinds.map((kind) => {
@@ -95,19 +95,19 @@ export function XlsFormImport({ slug, project }: { slug: string; project: string
   return (
     <div className="mt-8 grid gap-8">
       {step === 'done' ? (
-        <div ref={end} tabIndex={-1} className="rounded-lg border border-line bg-surface p-5">
+        <div ref={end} tabIndex={-1} className="card">
           <p className="font-semibold">{t('done')}</p>
           <p className="mt-2 leading-relaxed">{t('keep')}</p>
           <p className="mt-3">
             <Link
               href={`/o/${slug}/projects/${project}/forms/${result.form}`}
               target="_blank"
-              className="inline-block py-2 font-semibold text-river underline underline-offset-4"
+              className="inline-block py-2 font-semibold link"
             >
               {t('open')}
             </Link>
           </p>
-          <button type="button" onClick={() => void choose(undefined)} className="cursor-pointer py-2 text-river underline underline-offset-4">
+          <button type="button" onClick={() => void choose(undefined)} className="cursor-pointer py-2 link">
             {t('again')}
           </button>
         </div>
@@ -199,7 +199,7 @@ export function XlsFormImport({ slug, project }: { slug: string; project: string
           )}
           <button
             disabled={busy}
-            className="w-fit cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+            className="w-fit cursor-pointer button disabled:cursor-wait disabled:opacity-70"
           >
             {t(step === 'sending' ? 'creating' : 'create')}
           </button>

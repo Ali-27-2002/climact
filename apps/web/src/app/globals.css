@@ -1,16 +1,27 @@
 @import 'tailwindcss';
 
-/* Colours follow the reader's system setting. Contrast is checked by the accessibility tests. */
+/*
+ * Named after the marshes of southern Iraq: reeds, water, the reed hall (mudhif), pomegranate.
+ * Colours follow the reader's system setting. Contrast is checked by the accessibility tests.
+ */
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#f4f7f6, #0d1a1c);
-  --surface: light-dark(#ffffff, #14262a);
-  --ink: light-dark(#12292d, #e6efee);
-  --muted: light-dark(#4a6266, #9db4b5);
-  --line: light-dark(#cbd8d7, #2b4348);
-  --river: light-dark(#0b6470, #6cc5cd);
-  --reed: light-dark(#8a5a00, #e3b558);
-  --alarm: light-dark(#a3261c, #ff9d91);
+  --ground: light-dark(#f1f6ec, #0b1d18);
+  --surface: light-dark(#ffffff, #14302a);
+  --ink: light-dark(#10302a, #eef4e7);
+  --muted: light-dark(#47635a, #a9c0b4);
+  --line: light-dark(#cddcc8, #2c4d44);
+  --river: light-dark(#0a6b68, #62d2c6);
+  --reed: light-dark(#8a5a00, #f4bd45);
+  --alarm: light-dark(#ae2440, #ff9a94);
+  /* Large areas that stay dark in both settings, and what stands on them. */
+  --night: light-dark(#0d3b33, #071511);
+  --foam: #eef4e7;
+  --sun: #f4b62f;
+  --dusk: #10302a;
+  /* Charts: rain and heat never share a colour with anything else. */
+  --rain: light-dark(#1f78b4, #4a9fd8);
+  --heat: light-dark(#d9541e, #e8703a);
 }
 
 @theme inline {
@@ -22,15 +33,93 @@
   --color-river: var(--river);
   --color-reed: var(--reed);
   --color-alarm: var(--alarm);
+  --color-night: var(--night);
+  --color-foam: var(--foam);
+  --color-sun: var(--sun);
+  --color-dusk: var(--dusk);
+  --color-rain: var(--rain);
+  --color-heat: var(--heat);
   --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  /* Kufic, the script that took its name from Kufa. Letters it lacks, such as Kurdish ones, come from the text face. */
+  --font-display: 'Reem Kufi', 'IBM Plex Sans Arabic', system-ui, sans-serif;
 }
 
-body {
-  background: var(--ground);
-  color: var(--ink);
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+  }
+  /* Large titles only: Kufic letters are hard to read when small. */
+  h1 {
+    font-family: var(--font-display);
+  }
+  :focus-visible {
+    outline: 3px solid var(--river);
+    outline-offset: 3px;
+  }
+  .on-night :focus-visible {
+    outline-color: var(--sun);
+  }
+  summary::marker {
+    color: var(--reed);
+  }
 }
 
-:focus-visible {
-  outline: 3px solid var(--river);
-  outline-offset: 3px;
+/* The colour of an element to both edges of the window, without making the page wider. */
+@utility bleed {
+  border-image: linear-gradient(var(--bleed), var(--bleed)) fill 0 / 0 / 0 100vmax;
+}
+/* Woven reeds, the edge under every page's head. */
+@utility weave {
+  height: 10px;
+  background: var(--night)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 10 10 0M10 10 20 0' stroke='%23f4b62f' stroke-width='2.5'/%3E%3Cpath d='M0 0l4 4M6 6l4 4M10 0l4 4M16 6l4 4' stroke='%23c98a12' stroke-width='2.5'/%3E%3C/svg%3E")
+    repeat-x;
+}
+@utility card {
+  border-radius: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 1.25rem;
+}
+@utility link {
+  color: var(--river);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--river) 40%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  &:hover {
+    text-decoration-color: var(--sun);
+  }
+}
+@utility button {
+  border-radius: 0.625rem;
+  padding: 0.75rem 1.375rem;
+  font-weight: 600;
+  background: var(--river);
+  color: var(--ground);
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--river) 88%, var(--ink));
+  }
+}
+@utility button-quiet {
+  border-radius: 0.625rem;
+  padding: 0.75rem 1.375rem;
+  font-weight: 600;
+  border: 2px solid var(--river);
+  color: var(--river);
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--river) 10%, transparent);
+  }
+}
+@utility notice {
+  --tone: var(--reed);
+  border-radius: 0.875rem;
+  padding: 0.875rem 1.125rem;
+  background: color-mix(in oklab, var(--tone) 11%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--tone) 35%, transparent);
+  line-height: 1.7;
+}
+@utility notice-alarm {
+  --tone: var(--alarm);
 }

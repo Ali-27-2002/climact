@@ -19,10 +19,10 @@ export default async function FormPage({ params }: PageProps<'/[locale]/o/[slug]
   const list = `/o/${slug}/projects/${project}/forms`;
   return (
     <div className="max-w-2xl py-10">
-      <Link href={list} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={list} className="inline-block py-2 link">
         {t('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('editTitle')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('editTitle')}</h1>
       <FormBuilder
         slug={slug}
         project={project}
@@ -37,7 +37,7 @@ export default async function FormPage({ params }: PageProps<'/[locale]/o/[slug]
           <ul className="mt-3">
             {published.map(({ version, published_at }) => (
               <li key={version}>
-                <Link href={`${list}/${form.id}/${version}`} className="inline-block py-2 text-river underline underline-offset-4">
+                <Link href={`${list}/${form.id}/${version}`} className="inline-block py-2 link">
                   {t('publishedOn', {
                     version,
                     date: format.dateTime(new Date(published_at!), { dateStyle: 'long', timeZone: organization.timezone }),

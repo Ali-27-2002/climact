@@ -33,7 +33,7 @@ export function ClimateChart({ kind, months }: { kind: 'rain' | 'temperature'; m
   const at = (n: number, one: 'temperature_min' | 'temperature_mean' | 'temperature_max') => `${x(n).toFixed(1)},${y(months[n]![one]!.value!).toFixed(1)}`;
   const describe = (one: ClimateRecord | undefined, label: string) => `${label}: ${typeof one?.value === 'number' ? `${number(one.value)} ${one.unit}` : t('gap')}`;
   return (
-    <figure className="mt-5">
+    <figure className="mt-5 card">
       <div dir="ltr" className="overflow-x-auto" tabIndex={0} role="group" aria-label={t(`${kind}.chart`)}>
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t(`${kind}.chart`)} className="w-full min-w-xl">
           {steps.map((step) => (
@@ -49,20 +49,20 @@ export function ClimateChart({ kind, months }: { kind: 'rain' | 'temperature'; m
             ? months.map(({ month, rainfall, rainfall_normal }, n) => (
                 <g key={month}>
                   {typeof rainfall?.value === 'number' && rainfall.value > 0 && (
-                    <path d={barPath(x(n) - bar / 2, y(rainfall.value), bar, box.bottom)} className="fill-river" />
+                    <path d={barPath(x(n) - bar / 2, y(rainfall.value), bar, box.bottom)} className="fill-rain" />
                   )}
                   {/* With a rim, so that the line also shows on top of a bar. */}
                   {typeof rainfall_normal?.value === 'number' &&
-                    [['stroke-ground', 5], ['stroke-ink', 2]].map(([colour, thickness]) => (
+                    [['stroke-surface', 5], ['stroke-ink', 2]].map(([colour, thickness]) => (
                       <line key={colour} x1={x(n) - slot / 2 + 0.5} x2={x(n) + slot / 2 - 0.5} y1={y(rainfall_normal.value!)} y2={y(rainfall_normal.value!)} className={colour as string} strokeWidth={thickness} />
                     ))}
                 </g>
               ))
             : pieces.map((piece) => (
                 <g key={piece[0]}>
-                  <polygon points={[...piece.map((n) => at(n, 'temperature_max')), ...[...piece].reverse().map((n) => at(n, 'temperature_min'))].join(' ')} className="fill-river/20" />
-                  <polyline points={piece.map((n) => at(n, 'temperature_mean')).join(' ')} fill="none" className="stroke-river" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                  {piece.length === 1 && <circle cx={x(piece[0]!)} cy={y(months[piece[0]!]!.temperature_mean!.value!)} r={4} className="fill-river" />}
+                  <polygon points={[...piece.map((n) => at(n, 'temperature_max')), ...[...piece].reverse().map((n) => at(n, 'temperature_min'))].join(' ')} className="fill-heat/25" />
+                  <polyline points={piece.map((n) => at(n, 'temperature_mean')).join(' ')} fill="none" className="stroke-heat" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  {piece.length === 1 && <circle cx={x(piece[0]!)} cy={y(months[piece[0]!]!.temperature_mean!.value!)} r={4} className="fill-heat" />}
                 </g>
               ))}
           {months.map((month, n) => (

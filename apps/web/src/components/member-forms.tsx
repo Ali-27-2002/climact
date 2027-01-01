@@ -6,15 +6,15 @@ import { acceptInvitation, changeMember, invite, leaveOrganization, revokeInvita
 import { invitedRoles, type MemberProblem, type Role, roles } from '@/lib/member-rules';
 
 const primary =
-  'cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70';
-const quiet = 'cursor-pointer py-2 text-river underline underline-offset-4 disabled:cursor-wait disabled:opacity-70';
+  'cursor-pointer button disabled:cursor-wait disabled:opacity-70';
+const quiet = 'cursor-pointer py-2 link disabled:cursor-wait disabled:opacity-70';
 const danger = 'cursor-pointer py-2 text-alarm underline underline-offset-4 disabled:cursor-wait disabled:opacity-70';
 const box = 'rounded-md border border-muted bg-surface px-3 py-3 text-start aria-[invalid=true]:border-alarm';
 
 function Problem({ problem }: { problem?: MemberProblem }) {
   const t = useTranslations('members.problems');
   return problem ? (
-    <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+    <p role="alert" className="notice notice-alarm">
       {t(problem)}
     </p>
   ) : null;
@@ -34,7 +34,7 @@ function Confirm({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details>
       <summary className={danger}>{label}</summary>
-      <div className="mt-2 grid justify-items-start gap-2 border-s-4 border-alarm ps-4">{children}</div>
+      <div className="mt-2 grid justify-items-start gap-2 notice notice-alarm">{children}</div>
     </details>
   );
 }
@@ -81,7 +81,7 @@ export function InviteForm({ slug }: { slug: string }) {
         {t('createLink')}
       </button>
       {link && (
-        <div role="status" className="border-s-4 border-reed ps-4 leading-relaxed">
+        <div role="status" className="notice">
           <p>{t.rich('linkReady', { email: () => <bdi className="font-semibold break-all">{state.email}</bdi> })}</p>
           <code dir="ltr" className="mt-3 block rounded-md border border-line bg-surface p-3 text-sm break-all select-all">
             {link}

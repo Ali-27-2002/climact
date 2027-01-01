@@ -42,16 +42,16 @@ export default async function ClimatePage({ params, searchParams }: PageProps<'/
 
   return (
     <div className="max-w-3xl py-10">
-      <Link href={here} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={here} className="inline-block py-2 link">
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-3 leading-relaxed text-muted">{t('text')}</p>
       {!site ? (
         <>
           <p className="mt-8 leading-relaxed">{t('noSites')}</p>
           {can('site.write') && (
-            <Link href={`${here}/sites/new`} className="mt-4 inline-block rounded-md bg-river px-5 py-3 font-semibold text-ground">
+            <Link href={`${here}/sites/new`} className="mt-4 inline-block button">
               {s('create.title')}
             </Link>
           )}
@@ -75,13 +75,13 @@ export default async function ClimatePage({ params, searchParams }: PageProps<'/
                 ))}
               </select>
             </label>
-            <button className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river">{t('apply')}</button>
+            <button className="cursor-pointer button-quiet">{t('apply')}</button>
           </form>
           {months.length === 0 ? (
             <p className="mt-10 leading-relaxed">{t('none')}</p>
           ) : (
             <>
-              <p className="mt-8 border-s-4 border-reed ps-4 leading-relaxed">{t('review')}</p>
+              <p className="mt-8 notice">{t('review')}</p>
               {groups.map(([kind, indicators]) => {
                 const latest = months.findLast((month) => month[indicators[0]]);
                 return (
@@ -136,11 +136,11 @@ export default async function ClimatePage({ params, searchParams }: PageProps<'/
               <section className="mt-12 border-t border-line pt-8">
                 <h2 className="text-xl font-semibold">{t('export.title')}</h2>
                 <p className="mt-3 leading-relaxed text-muted">{t('export.text')}</p>
-                {query.failed && <p role="alert" className="mt-4 border-s-4 border-alarm ps-4 leading-relaxed">{t('export.failed')}</p>}
+                {query.failed && <p role="alert" className="mt-4 notice notice-alarm">{t('export.failed')}</p>}
                 <form method="get" action={`/${locale}${here}/climate/file`} className="mt-5 flex flex-wrap gap-3">
                   <input type="hidden" name="site" value={site.id} />
-                  <button name="separator" value="comma" className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground">{t('export.csv')}</button>
-                  <button name="separator" value="semicolon" className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river">{t('export.semicolon')}</button>
+                  <button name="separator" value="comma" className="cursor-pointer button">{t('export.csv')}</button>
+                  <button name="separator" value="semicolon" className="cursor-pointer button-quiet">{t('export.semicolon')}</button>
                 </form>
               </section>
             </>

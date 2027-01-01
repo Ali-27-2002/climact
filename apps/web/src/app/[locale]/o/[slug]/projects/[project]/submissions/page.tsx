@@ -26,10 +26,10 @@ export default async function SubmissionsPage({ params, searchParams }: PageProp
   };
   return (
     <div className="max-w-2xl py-10">
-      <Link href={`${here}/forms`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`${here}/forms`} className="inline-block py-2 link">
         {t('forms')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-3 leading-relaxed text-muted">
         <bdi>{displayName(project, locale)}</bdi> · {t(can('submission.read_all') ? 'textAll' : 'textOwn')}
       </p>
@@ -39,7 +39,7 @@ export default async function SubmissionsPage({ params, searchParams }: PageProp
             key={one ?? 'all'}
             href={address({ status: one })}
             aria-current={one === status ? 'page' : undefined}
-            className="py-2 text-river underline underline-offset-4 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline"
+            className="py-2 link aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline"
           >
             {one ? t(`statuses.${one}`) : t('all')}
           </Link>
@@ -48,8 +48,8 @@ export default async function SubmissionsPage({ params, searchParams }: PageProp
       {!submissions.length && <p className="mt-8">{t(status ? 'noneSuch' : 'none')}</p>}
       <ul className="mt-8 grid gap-4">
         {submissions.map(({ id: submission, version, site, collector, collected_by, collected_at, status: state, imported_from }) => (
-          <li key={submission} className="rounded-lg border border-line bg-surface p-5">
-            <Link href={`${here}/submissions/${submission}`} className="font-semibold wrap-anywhere text-river underline underline-offset-4">
+          <li key={submission} className="card">
+            <Link href={`${here}/submissions/${submission}`} className="font-semibold wrap-anywhere link">
               <bdi>{displayName(version, locale)}</bdi> ·{' '}
               {format.dateTime(new Date(collected_at), { dateStyle: 'long', timeStyle: 'short', timeZone: organization.timezone })}
             </Link>
@@ -72,12 +72,12 @@ export default async function SubmissionsPage({ params, searchParams }: PageProp
       {(older || more) && (
         <nav aria-label={t('pages')} className="mt-8 flex flex-wrap gap-x-6">
           {older && (
-            <Link href={address({ status })} className="py-2 text-river underline underline-offset-4">
+            <Link href={address({ status })} className="py-2 link">
               {t('newest')}
             </Link>
           )}
           {more && (
-            <Link href={address({ status, before: submissions.at(-1)!.received_at })} className="py-2 text-river underline underline-offset-4">
+            <Link href={address({ status, before: submissions.at(-1)!.received_at })} className="py-2 link">
               {t('older')}
             </Link>
           )}

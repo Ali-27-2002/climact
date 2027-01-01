@@ -30,7 +30,7 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
         const { published, draft } = form;
         const name = displayName(form, locale);
         return (
-          <li key={form.id} className="rounded-lg border border-line bg-surface p-5">
+          <li key={form.id} className="card">
             <p className="text-lg font-semibold wrap-anywhere">
               <bdi>{name}</bdi>
             </p>
@@ -45,25 +45,25 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
             {published && draft && <p className="mt-1">{t('hasDraft')}</p>}
             <div className="mt-1 flex flex-wrap gap-x-6">
               {published && !form.archived_at && can('submission.create') && (
-                <Link href={`${here}/forms/${form.id}/fill`} className="py-2 font-semibold text-river underline underline-offset-4">
+                <Link href={`${here}/forms/${form.id}/fill`} className="py-2 font-semibold link">
                   {s('fill')}
                   <span className="sr-only"> {name}</span>
                 </Link>
               )}
               {write && !form.archived_at && (
-                <Link href={`${here}/forms/${form.id}`} className="py-2 text-river underline underline-offset-4">
+                <Link href={`${here}/forms/${form.id}`} className="py-2 link">
                   {t('edit')}
                   <span className="sr-only"> {name}</span>
                 </Link>
               )}
               {published && (
-                <Link href={`${here}/forms/${form.id}/${published.version}`} className="py-2 text-river underline underline-offset-4">
+                <Link href={`${here}/forms/${form.id}/${published.version}`} className="py-2 link">
                   {t('view')}
                   <span className="sr-only"> {name}</span>
                 </Link>
               )}
               {published && can('submission.read_all') && (
-                <Link href={`${here}/forms/${form.id}/data`} className="py-2 text-river underline underline-offset-4">
+                <Link href={`${here}/forms/${form.id}/data`} className="py-2 link">
                   {d('title')}
                   <span className="sr-only"> {name}</span>
                 </Link>
@@ -78,32 +78,32 @@ export default async function FormsPage({ params }: PageProps<'/[locale]/o/[slug
 
   return (
     <div className="max-w-2xl py-10">
-      <Link href={here} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={here} className="inline-block py-2 link">
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       {write && (
-        <Link href={`${here}/forms/new`} className="mt-6 inline-block rounded-md bg-river px-5 py-3 font-semibold text-ground">
+        <Link href={`${here}/forms/new`} className="mt-6 inline-block button">
           {t('new')}
         </Link>
       )}
       {write && (
         <p className="mt-4">
-          <Link href={`${here}/forms/import`} className="inline-block py-2 text-river underline underline-offset-4">
+          <Link href={`${here}/forms/import`} className="inline-block py-2 link">
             {x('title')}
           </Link>
         </p>
       )}
       <p className="mt-4">
-        <Link href={`${here}/submissions`} className="inline-block py-2 text-river underline underline-offset-4">
+        <Link href={`${here}/submissions`} className="inline-block py-2 link">
           {s('show')}
         </Link>
       </p>
       {([['correct', 'returned'], ['review', 'submitted']] as const).map(
         ([kind, status]) =>
           waiting[kind] > 0 && (
-            <p key={kind} className="mt-3 border-s-4 border-reed ps-4">
-              <Link href={`${here}/submissions?status=${status}`} className="inline-block py-2 text-river underline underline-offset-4">
+            <p key={kind} className="mt-3 notice">
+              <Link href={`${here}/submissions?status=${status}`} className="inline-block py-2 link">
                 {s(`waiting.${kind}`, { count: waiting[kind] })}
               </Link>
             </p>

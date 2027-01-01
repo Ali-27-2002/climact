@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('plan'))('title') };
 }
 
-const link = 'inline-block py-2 text-river underline underline-offset-4';
+const link = 'inline-block py-2 link';
 
 export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/plan'>) {
   const { locale, slug, project: id } = await params;
@@ -55,7 +55,7 @@ export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]
   const activityList = (items: Activity[]) => (
     <ul className="mt-5 grid gap-4">
       {items.map((activity) => (
-        <li key={activity.id} className="rounded-lg border border-line bg-surface p-5">
+        <li key={activity.id} className="card">
           <p className="text-lg font-semibold wrap-anywhere">
             <bdi>{displayName(activity, locale)}</bdi>
           </p>
@@ -78,7 +78,7 @@ export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]
         const activity = activityOf(task);
         const site = siteOf(task);
         return (
-          <li key={task.id} className="rounded-lg border border-line bg-surface p-5">
+          <li key={task.id} className="card">
             <p className="text-lg font-semibold wrap-anywhere">
               <bdi>{task.title}</bdi>
             </p>
@@ -122,7 +122,7 @@ export default async function PlanPage({ params }: PageProps<'/[locale]/o/[slug]
       <Link href={here} className={link}>
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
 
       {mine.length > 0 && (
         <section className="mt-8">

@@ -63,7 +63,7 @@ export default async function SubmissionPage({ params }: PageProps<'/[locale]/o/
                 />
               ) : (
                 <>
-                  <p className="border-s-4 border-alarm ps-4 leading-relaxed">{t('photoMissing', { number: index + 1 })}</p>
+                  <p className="notice notice-alarm">{t('photoMissing', { number: index + 1 })}</p>
                   {current && open && submission.own && can('submission.create') && <LatePhoto slug={slug} project={project} submission={id} question={q.key} photo={photo} number={index + 1} />}
                 </>
               )}
@@ -124,22 +124,22 @@ export default async function SubmissionPage({ params }: PageProps<'/[locale]/o/
 
   return (
     <div className="max-w-2xl py-10">
-      <Link href={here} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={here} className="inline-block py-2 link">
         {t('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold wrap-anywhere">
+      <h1 className="mt-3 text-4xl leading-snug font-semibold wrap-anywhere">
         <bdi>{displayName(submission.version, locale)}</bdi>
       </h1>
-      <div className={`mt-6 border-s-4 ps-4 ${status === 'approved' ? 'border-river' : status === 'submitted' ? 'border-line' : 'border-alarm'}`}>
+      <div className={`mt-6 card border-t-8 ${status === 'approved' ? 'border-t-river' : status === 'submitted' ? 'border-t-line' : 'border-t-alarm'}`}>
         <p className="font-semibold">{t(`statuses.${status}`)}</p>
         {decided(submission)}
         {status === 'returned' && submission.own && can('submission.create') && (
-          <Link href={`${here}/${id}/correct`} className="mt-4 inline-block rounded-md bg-river px-5 py-3 font-semibold text-ground">
+          <Link href={`${here}/${id}/correct`} className="mt-4 inline-block button">
             {t('correct')}
           </Link>
         )}
       </div>
-      <dl className="mt-6 grid gap-5 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2">
+      <dl className="mt-6 grid gap-5 card sm:grid-cols-2">
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>
@@ -153,7 +153,7 @@ export default async function SubmissionPage({ params }: PageProps<'/[locale]/o/
         <section className="mt-10 border-t border-line pt-8">
           <h2 className="text-xl font-semibold">{t('earlier')}</h2>
           {earlier.map((before) => (
-            <details key={before.revision} className="mt-4 rounded-lg border border-line bg-surface p-5">
+            <details key={before.revision} className="mt-4 card">
               <summary className="cursor-pointer text-river">{t('replaced', { date: moment(before.replaced_at) })}</summary>
               <p className="mt-4 font-semibold">{t('statuses.returned')}</p>
               {decided(before)}

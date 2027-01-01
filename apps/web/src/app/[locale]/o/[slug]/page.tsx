@@ -14,6 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: displayName((await loadOrganization(locale, slug)).organization, locale) };
 }
 
+const tops = { projects: 'border-t-river', overdue: 'border-t-line', open: 'border-t-sun', mine: 'border-t-rain' };
+
 export default async function OrganizationPage({ params }: Props) {
   const { locale, slug } = await params;
   const { organization, can } = await loadOrganization(locale, slug);
@@ -38,15 +40,15 @@ export default async function OrganizationPage({ params }: Props) {
   const format = await getFormatter();
 
   return (
-    <section className="max-w-2xl py-10">
-      <h1 className="text-3xl font-semibold">
+    <section className="py-10">
+      <h1 className="text-4xl leading-snug font-semibold">
         <bdi>{displayName(organization, locale)}</bdi>
       </h1>
       <p className="mt-3 text-muted">
         {t(`kinds.${organization.kind as (typeof kinds)[number]}`)} · {countryName(organization.country_code, locale)}
       </p>
       {organization.description && (
-        <p dir="auto" className="mt-6 leading-relaxed whitespace-pre-line">
+        <p dir="auto" className="mt-6 max-w-2xl leading-relaxed whitespace-pre-line">
           {organization.description}
         </p>
       )}
@@ -54,7 +56,7 @@ export default async function OrganizationPage({ params }: Props) {
         <a
           href={organization.website}
           rel="noreferrer"
-          className="mt-6 inline-block py-1 break-all text-river underline underline-offset-4"
+          className="mt-6 inline-block py-1 break-all link"
         >
           <bdi>{organization.website}</bdi>
         </a>
@@ -62,12 +64,12 @@ export default async function OrganizationPage({ params }: Props) {
 
       <h2 className="mt-12 border-t border-line pt-8 text-xl font-semibold">{w('overview')}</h2>
       {all.count ? (
-        <ul className="mt-5 grid grid-cols-2 gap-4">
+        <ul className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {numbers.map(({ name, count, href }) => (
             <li key={name}>
-              <Link href={href} className="grid h-full content-start gap-1 rounded-lg border border-line bg-surface p-5">
-                <span className={`text-3xl font-semibold ${name === 'overdue' && count ? 'text-alarm' : ''}`}>{format.number(count)}</span>
-                <span className="text-river underline underline-offset-4">{w(`numbers.${name}`)}</span>
+              <Link href={href} className={`grid h-full content-start gap-1 card border-t-8 hover:border-river ${name === 'overdue' && count ? 'border-t-alarm' : tops[name]}`}>
+                <span className={`font-display text-5xl font-semibold ${name === 'overdue' && count ? 'text-alarm' : ''}`}>{format.number(count)}</span>
+                <span className="link">{w(`numbers.${name}`)}</span>
               </Link>
             </li>
           ))}

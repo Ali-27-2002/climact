@@ -20,10 +20,10 @@ export default async function FillPage({ params }: PageProps<'/[locale]/o/[slug]
   const t = await getTranslations('forms');
   return (
     <div className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects/${id}/forms`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`/o/${slug}/projects/${id}/forms`} className="inline-block py-2 link">
         {t('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold wrap-anywhere">
+      <h1 className="mt-3 text-4xl leading-snug font-semibold wrap-anywhere">
         <bdi>{displayName({ name: shown!.name!, name_ar: shown!.name_ar }, locale)}</bdi>
       </h1>
       <FillForm

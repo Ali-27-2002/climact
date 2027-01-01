@@ -28,6 +28,29 @@
         "title": "Site",
         "text": "A known place, with its climate data and their source."
       }
+    },
+    "start": "Create an account",
+    "source": "Source code on GitHub",
+    "parts": {
+      "title": "What you can do with it",
+      "climate": {
+        "title": "The climate of each site",
+        "text": "Monthly rainfall and temperature since 1991, compared with normal. Every figure comes with its source and method."
+      },
+      "forms": {
+        "title": "Data from the field",
+        "text": "Build a form or bring one from KoboToolbox, collect answers with photos and places, and review them before use."
+      },
+      "plan": {
+        "title": "An organized project",
+        "text": "Activities, tasks, sites, documents and the team, and what is overdue."
+      }
+    },
+    "open": {
+      "title": "Open source, and Arabic first",
+      "text": "Any organization can run it on its own server and change it, and any programmer or climate specialist can contribute.",
+      "contribute": "How to contribute",
+      "install": "Installation guide"
     }
   },
   "notFound": {

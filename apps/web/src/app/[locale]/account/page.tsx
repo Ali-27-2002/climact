@@ -22,8 +22,8 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
 
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('account.title')}</h1>
-      <dl className="mt-8 grid gap-5 rounded-lg border border-line bg-surface p-5">
+      <h1 className="text-4xl leading-snug font-semibold">{t('account.title')}</h1>
+      <dl className="mt-8 grid gap-5 card">
         <div>
           <dt className="text-muted">{t('fields.fullName')}</dt>
           <dd className="mt-1 font-semibold">{profile.full_name}</dd>
@@ -40,7 +40,7 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
         <ul className="mt-3 grid gap-1">
           {organizations.map((organization) => (
             <li key={organization.id}>
-              <Link href={`/o/${organization.slug}`} className="block py-2 text-river underline underline-offset-4">
+              <Link href={`/o/${organization.slug}`} className="block py-2 link">
                 <bdi>{displayName(organization, locale)}</bdi>
               </Link>
             </li>
@@ -49,19 +49,19 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
       ) : (
         <p className="mt-3 text-muted">{o('none')}</p>
       )}
-      <Link href="/organizations/new" className="mt-3 inline-block py-2 text-river underline underline-offset-4">
+      <Link href="/organizations/new" className="mt-3 inline-block py-2 link">
         {o('create.title')}
       </Link>
       <p className="mt-4 leading-relaxed text-muted">{t('account.next')}</p>
       <div className="mt-10 flex flex-wrap items-center gap-6">
         <form action={signOut}>
           <input type="hidden" name="locale" value={locale} />
-          <button className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground">{t('account.signOut')}</button>
+          <button className="cursor-pointer button">{t('account.signOut')}</button>
         </form>
-        <Link href="/reset-password" className="py-2 text-river underline underline-offset-4">
+        <Link href="/reset-password" className="py-2 link">
           {t('account.changePassword')}
         </Link>
-        <Link href="/account/two-step" className="py-2 text-river underline underline-offset-4">
+        <Link href="/account/two-step" className="py-2 link">
           {(await getTranslations('twoStep'))('title')}
         </Link>
       </div>

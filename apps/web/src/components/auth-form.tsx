@@ -28,7 +28,7 @@ export function AuthForm({ action, fields, submit, newPassword = false, sent, ne
 
   if (state.status === 'sent') {
     return (
-      <p role="status" className="mt-8 border-s-4 border-reed ps-4 leading-relaxed">
+      <p role="status" className="mt-8 notice">
         {sent}
       </p>
     );
@@ -39,7 +39,7 @@ export function AuthForm({ action, fields, submit, newPassword = false, sent, ne
       <input type="hidden" name="locale" value={locale} />
       {next && <input type="hidden" name="next" value={next} />}
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
@@ -73,7 +73,7 @@ export function AuthForm({ action, fields, submit, newPassword = false, sent, ne
       })}
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {submit}
       </button>

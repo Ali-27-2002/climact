@@ -39,19 +39,19 @@ export default async function DocumentsPage({ params }: PageProps<'/[locale]/o/[
 
   return (
     <div className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects/${id}`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`/o/${slug}/projects/${id}`} className="inline-block py-2 link">
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       {can('document.write') && <UploadForm slug={slug} project={project.id} present={arrived.map((document) => document.id)} />}
       {!arrived.length && <p className="mt-8 leading-relaxed text-muted">{t('none')}</p>}
       <ul className="mt-8 grid gap-4">
         {arrived.map((document) => (
-          <li key={document.id} className="rounded-lg border border-line bg-surface p-5">
+          <li key={document.id} className="card">
             {/* An ordinary link: nothing is fetched before someone asks for the file. */}
             <a
               href={`/${locale}/o/${slug}/projects/${id}/documents/${document.id}`}
-              className="font-semibold wrap-anywhere text-river underline underline-offset-4"
+              className="font-semibold wrap-anywhere link"
             >
               <bdi>{document.name}</bdi>
             </a>

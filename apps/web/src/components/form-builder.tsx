@@ -227,7 +227,7 @@ export function FormBuilder({ slug, project, form, names: savedNames, definition
                     <button
                       type="button"
                       onClick={() => changeQuestion(q.key, { options: q.options.filter((o) => o.key !== option.key) })}
-                      className="cursor-pointer justify-self-start py-2 text-river underline underline-offset-4"
+                      className="cursor-pointer justify-self-start py-2 link"
                     >
                       {t('removeOption')}
                       <span className="sr-only"> {n + 1}</span>
@@ -379,7 +379,7 @@ export function FormBuilder({ slug, project, form, names: savedNames, definition
 
       <section className="grid gap-4 border-t border-line pt-8">
         {state.problem && (
-          <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+          <p role="alert" className="notice notice-alarm">
             {t(`problems.${state.problem}`)}
           </p>
         )}
@@ -390,7 +390,7 @@ export function FormBuilder({ slug, project, form, names: savedNames, definition
             type="button"
             disabled={pending}
             onClick={() => submit('save')}
-            className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river disabled:cursor-wait disabled:opacity-70"
+            className="cursor-pointer button-quiet disabled:cursor-wait disabled:opacity-70"
           >
             {t('save')}
           </button>
@@ -398,7 +398,7 @@ export function FormBuilder({ slug, project, form, names: savedNames, definition
             type="button"
             disabled={pending}
             onClick={() => submit('publish')}
-            className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+            className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
           >
             {t('publish')}
           </button>

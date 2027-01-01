@@ -24,7 +24,7 @@ export function ReviewForm({ submission, revision, status, missing }: Props) {
     <section className="mt-10 border-t border-line pt-8">
       <h2 className="text-xl font-semibold">{t(status === 'submitted' ? 'title' : 'again')}</h2>
       <p className="mt-3 leading-relaxed text-muted">{t(status === 'submitted' ? 'text' : 'againText')}</p>
-      {missing > 0 && <p className="mt-4 border-s-4 border-reed ps-4 leading-relaxed">{t('missing', { count: missing })}</p>}
+      {missing > 0 && <p className="mt-4 notice">{t('missing', { count: missing })}</p>}
       <form action={action} className="mt-5 grid gap-5">
         {Object.entries({ locale, submission, revision, status }).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
@@ -49,7 +49,7 @@ export function ReviewForm({ submission, revision, status, missing }: Props) {
           />
         </div>
         {state.problem && (
-          <p id={needed ? 'note-problem' : undefined} role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+          <p id={needed ? 'note-problem' : undefined} role="alert" className="notice notice-alarm">
             {t(`problems.${state.problem}`)}
           </p>
         )}
@@ -86,7 +86,7 @@ export function IndependentReview({ slug, project, on }: { slug: string; project
         {t(on ? 'on' : 'off')}
       </p>
       {state.problem && (
-        <p role="alert" className="mt-4 border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="mt-4 notice notice-alarm">
           {problems(state.problem)}
         </p>
       )}
@@ -98,7 +98,7 @@ export function IndependentReview({ slug, project, on }: { slug: string; project
           name="rule"
           value={on ? 'off' : 'on'}
           disabled={pending}
-          className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river disabled:cursor-wait disabled:opacity-70"
+          className="cursor-pointer button-quiet disabled:cursor-wait disabled:opacity-70"
         >
           {t(on ? 'turnOff' : 'turnOn')}
         </button>
