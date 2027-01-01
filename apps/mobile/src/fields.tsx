@@ -108,7 +108,11 @@ function PhotosField({ name, photos, onAdd, onRemove }: PhotosProps) {
         <View style={styles.pictures}>
           {photos.map(({ id, preview }, index) => (
             <View key={id} style={styles.picture}>
-              <Image source={{ uri: preview }} accessibilityLabel={t('forms.photos.alt', { number: index + 1, question: name })} style={styles.image} />
+              {preview ? (
+                <Image source={{ uri: preview }} accessibilityLabel={t('forms.photos.alt', { number: index + 1, question: name })} style={styles.image} />
+              ) : (
+                <Text tone="muted">{t('mobile.photos.sent')}</Text>
+              )}
               <Button quiet label={t('mobile.photos.removeOne', { number: index + 1 })} hint={name} onPress={() => onRemove(id)} />
             </View>
           ))}

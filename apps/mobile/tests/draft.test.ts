@@ -11,7 +11,7 @@ jest.mock('expo-image-manipulator', () => jest.requireActual('./fakes/phone').im
 jest.mock('expo-file-system', () => jest.requireActual('./fakes/phone').fileSystem);
 
 const sara = 'sara';
-const blank: Submission = { id: 's1', project: 'p', form: 'f', version: 'v', title: '{}', site: null, answers: '{}', state: 'draft', changed_at: '' };
+const blank: Submission = { id: 's1', project: 'p', form: 'f', version: 'v', title: '{}', site: null, answers: '{}', state: 'draft', changed_at: '', corrects: null, reason: null };
 const typed = (text: string) => JSON.stringify({ q1: text });
 beforeEach(() => phone.reset());
 

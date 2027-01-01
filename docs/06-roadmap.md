@@ -207,7 +207,7 @@ Approved by the owner on 28 December 2026.
 | 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | Built, tested with imitated encryption and network. Built on Expo's servers and installed on the owner's Android phone on 28 December 2026. The owner reports: it opened at the sign-in page, which it reaches only when SQLCipher is present; signing in worked; it opened in flight mode after being closed, still signed in; changing the language and back worked. **Open:** the second step with an authenticator app on the phone, how Arabic looks on the screen (no screenshot seen), a phone other than this one |
 | 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | Built and tested on 28 December 2026 with an imitated phone and network, and the endpoints against the real access rules. **Open:** on the owner's phone, which needs the website published and a new build |
 | 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | Built and tested on 28 December 2026 with an imitated phone: entry was stopped at every single write, and at most the last step was lost. **Open:** everything that needs a real phone, that is camera, gallery, location without signal, the date window, a photo taken while Android had closed the app, and large forms on a slow phone |
-| 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | |
+| 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | Built and tested on 1 January 2027: with an imitated phone and website, the connection was cut at every request, before and after the website heard it, and the app stopped before every write. The endpoints were tested against the real access rules. **Open:** a real phone, a real network, large photos over a slow one |
 | 5 | Hard cases: expired session, another person on the same phone, removed from a project, full storage, wrong clock, an outdated app | Each case tried on the reference phone | |
 | 6 | Map of the project area without signal | MOB-6, a "should" | Proposed for after Pilot 1 |
 
@@ -245,6 +245,14 @@ Approved by the owner on 28 December 2026.
 - Signing out keeps unsent answers. Until they are sent, nobody else can sign in on that phone. Planned for step 5, built now, because signing out would otherwise have deleted them.
 - Sites are chosen from a list. The questions of a form are shown only when filling it in.
 - Location is asked for only when the button is pressed, never in the background. Photos taken in the app are not saved to the gallery by the app; some camera apps may do so themselves.
+
+**Decided in step 4:**
+
+- The phone sends by itself: when the app opens or comes to the front, when a form is finished, and after a failed attempt. There is no separate button; "Update" does it too. Nothing is sent while the app is closed.
+- What has arrived leaves the phone. The list "Answers you sent" comes from the website, so it is the same on a new phone.
+- Answers outside the limits of a question are stored and marked for the reviewer, because the phone holds the only copy.
+- While answers may be on their way they cannot be changed.
+- What the website refuses stays on the phone, with the reason, until the person corrects or deletes it.
 
 **Needed from the owner:** an Android phone, and a free Expo account that they create themselves.
 

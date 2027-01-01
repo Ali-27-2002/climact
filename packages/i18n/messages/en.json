@@ -1153,7 +1153,7 @@
     "updatedAt": "Last updated: {date}",
     "notUpdated": "The projects have not been downloaded to this phone yet. The first time needs an internet connection.",
     "syncProblems": {
-      "offline": "There is no internet connection. The app shows what is stored on this phone.",
+      "offline": "There is no internet connection. The app shows what is stored on this phone, and sends finished answers when the connection is back.",
       "unavailable": "Updating did not work now. The app shows what is stored on this phone. Try again shortly.",
       "updateApp": "This version of the app is too old and no longer receives data. Install the new one."
     },
@@ -1171,7 +1171,9 @@
     "unsent": "Answers on this phone, not sent",
     "states": {
       "draft": "Draft, not finished",
-      "waiting": "Finished, waiting to be sent"
+      "waiting": "Finished, waiting to be sent",
+      "photos": "Answers have arrived, photos are waiting to be sent",
+      "refused": "Not accepted"
     },
     "changedAt": "Last changed: {date}",
     "finish": "Finish",
@@ -1197,14 +1199,30 @@
       "refused": "You did not allow the app to use the camera. Allow it in the phone settings.",
       "unreadable": "The phone could not read one of the photos. Try another.",
       "notStored": "The phone could not save one of the photos. Its storage may be full.",
-      "removeOne": "Remove photo {number}"
-    }
+      "removeOne": "Remove photo {number}",
+      "sent": "Photo sent earlier"
+    },
+    "refused": {
+      "sentBefore": "These answers had arrived in an earlier attempt, before you changed them. The last change was not saved on the website and is still on this phone.",
+      "closed": "This correction was not accepted: either an earlier one had arrived, or the decision has changed. It is still on this phone.",
+      "forbidden": "This form is no longer open to you. Contact your project manager. The answers are safe on this phone.",
+      "site": "The chosen site no longer exists. Press to choose another, then finish the form again.",
+      "invalid": "The website could not read the answers. Press to check them, then finish the form again.",
+      "photos": "The answers have arrived, but some photos were not accepted, because the decision was made before they came. They are still on this phone."
+    },
+    "sent": "Answers you sent",
+    "collectedOn": "Collected: {date}",
+    "note": "Reviewer's note: {note}",
+    "correct": "Press to correct and send them again.",
+    "remove": "Delete from phone",
+    "removeText": "These answers and their photos will be deleted from this phone for good."
   },
   "api": {
     "signIn": "Your session has ended. Sign in again.",
     "secondStep": "Complete the second sign-in step first.",
     "notFound": "This does not exist, or you may not see it.",
     "updateApp": "This version of the app is too old. Install the new one.",
-    "unavailable": "The request could not be completed now. Try again shortly."
+    "unavailable": "The request could not be completed now. Try again shortly.",
+    "badRequest": "The request was not understood. Install the new version of the app."
   }
 }

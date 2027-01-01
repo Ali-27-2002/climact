@@ -34,7 +34,69 @@ export type FieldForm = FieldProject['forms'][number];
 export const formVersion = z.object({ id: z.uuid(), definition: z.unknown() });
 
 /** updateApp is for the day v1 is switched off: an app that is still in use then has to know the word. */
-export const apiProblems = ['signIn', 'secondStep', 'notFound', 'updateApp', 'unavailable'] as const;
+export const apiProblems = ['signIn', 'secondStep', 'badRequest', 'notFound', 'updateApp', 'unavailable'] as const;
 export type ApiProblem = (typeof apiProblems)[number];
 /** The body of every refusal, sent as application/problem+json. */
 export const apiRefusal = z.object({ code: z.enum(apiProblems), title: z.string(), status: z.int(), requestId: z.string() });
+
+// ---------------------------------------------------------------- sending
+
+export const mostSubmissions = 20; // in one request
+/** Finished answers. Sending the same again is safe. POST /api/v1/sync/submissions */
+export const sendRequest = z.object({
+  submissions: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        version: z.uuid(),
+        site: z.uuid().nullable(),
+        collected_at: z.iso.datetime(),
+        /** The returned revision that these answers replace. */
+        corrects: z.int().positive().nullable(),
+        answers: z.unknown(),
+      }),
+    )
+    .min(1)
+    .max(mostSubmissions),
+});
+/**
+ * created, revised, duplicate: the answers are here. conflict: others were here before, and stay. forbidden, site, invalid: not
+ * stored, and sending the same again will not help. unavailable: try again. One answer never decides about another.
+ */
+export const sendResults = ['created', 'revised', 'duplicate', 'conflict', 'forbidden', 'site', 'invalid', 'unavailable'] as const;
+export type SendResult = (typeof sendResults)[number];
+export const sendReply = z.object({ results: z.array(z.object({ id: z.uuid(), result: z.enum(sendResults) })) });
+export type SendReply = z.infer<typeof sendReply>;
+
+/** Asks where a photo goes, and after it was sent there, whether it has arrived. POST /api/v1/sync/photos */
+export const photoRequest = z.object({ id: z.uuid(), submission: z.uuid(), question: z.string().regex(/^q\d{1,6}$/) });
+/** send: put the JPEG at this address, then ask again. refused: the answers do not name it, or have been decided about. */
+export const photoReply = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('send'), url: z.url() }),
+  z.object({ state: z.literal('arrived') }),
+  z.object({ state: z.literal('refused') }),
+]);
+export type PhotoReply = z.infer<typeof photoReply>;
+
+/** What this person sent: the latest, and everything that was returned. GET /api/v1/submissions */
+export const sentWork = z.object({
+  submissions: z.array(
+    z.object({
+      id: z.uuid(),
+      project_id: z.uuid(),
+      form_id: z.uuid(),
+      version_id: z.uuid(),
+      name: z.string(),
+      name_ar: z.string().nullable(),
+      status: z.enum(['submitted', 'approved', 'returned', 'rejected']),
+      revision: z.int(),
+      note: z.string().nullable(),
+      collected_at: z.string(),
+      site: z.uuid().nullable(),
+      /** Only of returned ones, which can be corrected. */
+      answers: z.unknown(),
+    }),
+  ),
+});
+export type SentWork = z.infer<typeof sentWork>;
+export type Sent = SentWork['submissions'][number];

@@ -1,10 +1,11 @@
 import type { ApiProblem } from '@climact/core';
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
 import { getTranslations } from 'next-intl/server';
+import type { ZodType } from 'zod';
 import { env } from './env';
 import { describeError, log, requestIdHeader } from './log';
 
-const statuses: Record<ApiProblem, number> = { signIn: 401, secondStep: 403, notFound: 404, updateApp: 426, unavailable: 503 };
+const statuses: Record<ApiProblem, number> = { signIn: 401, secondStep: 403, badRequest: 400, notFound: 404, updateApp: 426, unavailable: 503 };
 class Refusal extends Error {
   constructor(readonly code: ApiProblem) {
     super(code);
@@ -33,11 +34,11 @@ async function caller(request: Request) {
   const { aal } = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()) as { aal?: string };
   const secondStepUsed = aal === 'aal2';
   if (!secondStepUsed && data.user.factors?.some(({ status }) => status === 'verified')) return refuse('secondStep');
-  return { supabase, secondStepUsed };
+  return { supabase, secondStepUsed, person: data.user.id };
 }
 
 /** Runs one request of the phone and turns whatever goes wrong into an answer it understands. */
-export async function answer(request: Request, work: (caller: { supabase: SupabaseClient; secondStepUsed: boolean }) => Promise<object>) {
+export async function answer(request: Request, work: (caller: { supabase: SupabaseClient; secondStepUsed: boolean; person: string }) => Promise<object>) {
   const requestId = crypto.randomUUID();
   // Never kept outside the encrypted database: phones save ordinary answers to a file of their own.
   const headers = { 'Cache-Control': 'private, no-store', [requestIdHeader]: requestId };
@@ -51,4 +52,19 @@ export async function answer(request: Request, work: (caller: { supabase: Supaba
     const status = statuses[code];
     return Response.json({ code, title, status, requestId }, { status, headers: { ...headers, 'Content-Type': 'application/problem+json' } });
   }
+}
+
+const mostBytes = 4_000_000; // our host takes 4.5 MB
+
+export async function readBody<T>(request: Request, schema: ZodType<T>): Promise<T> {
+  const text = await request.text();
+  if (text.length > mostBytes) return refuse('badRequest');
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return refuse('badRequest');
+  }
+  const found = schema.safeParse(body);
+  return found.success ? found.data : refuse('badRequest');
 }
