@@ -5,15 +5,15 @@ import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { baseMap } from '@/lib/base-map';
+import { type CountryCode, countryBounds } from '@/lib/country-bounds';
 import { boundsOf, type Position, type Shape } from '@/lib/site-rules';
 
 export type MapSite = { name: string; restricted: boolean; shape: Shape };
 
-const iraq: [number, number, number, number] = [38.7, 29, 48.8, 37.5];
-const colour = ['case', ['get', 'restricted'], '#a3261c', '#0b6470'] as never;
+const colour = ['case', ['get', 'restricted'], '#ae2440', '#0a6b68'] as never;
 
 /** Shows sites on a map. With onPick, a press on the map gives the place pressed. */
-export function SiteMap({ sites, corners = [], onPick }: { sites: MapSite[]; corners?: Position[]; onPick?: (at: Position) => void }) {
+export function SiteMap({ sites, country, corners = [], onPick }: { sites: MapSite[]; country: CountryCode; corners?: Position[]; onPick?: (at: Position) => void }) {
   const t = useTranslations('sites.map');
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
@@ -29,7 +29,7 @@ export function SiteMap({ sites, corners = [], onPick }: { sites: MapSite[]; cor
       const [library, { style, available }] = await Promise.all([import('maplibre-gl'), baseMap(locale)]);
       if (gone || !box.current) return;
       library.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
-      made = new library.Map({ container: box.current, style, bounds: iraq, dragRotate: false, pitchWithRotate: false });
+      made = new library.Map({ container: box.current, style, bounds: countryBounds[country], dragRotate: false, pitchWithRotate: false });
       made.touchZoomRotate.disableRotation();
       made.addControl(new library.NavigationControl({ showCompass: false }));
       made.on('style.load', () => {
@@ -46,7 +46,7 @@ export function SiteMap({ sites, corners = [], onPick }: { sites: MapSite[]; cor
         made.addLayer({
           id: 'site-name', type: 'symbol', source: 'sites',
           layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14, 'text-anchor': 'top', 'text-offset': [0, 0.8] },
-          paint: { 'text-color': '#12292d', 'text-halo-color': '#ffffff', 'text-halo-width': 2 },
+          paint: { 'text-color': '#10302a', 'text-halo-color': '#ffffff', 'text-halo-width': 2 },
         });
         map.current = made;
         setState(available ? 'ready' : 'plain');
@@ -62,7 +62,7 @@ export function SiteMap({ sites, corners = [], onPick }: { sites: MapSite[]; cor
       fitted.current = false;
       made?.remove();
     };
-  }, [locale]);
+  }, [locale, country]);
 
   useEffect(() => {
     if (!map.current || state === 'loading' || state === 'failed') return;
@@ -88,7 +88,7 @@ export function SiteMap({ sites, corners = [], onPick }: { sites: MapSite[]; cor
         role="region"
         aria-label={t('label')}
         data-state={state}
-        className="h-80 w-full overflow-hidden rounded-lg border border-line text-[#12292d] sm:h-96"
+        className="h-80 w-full overflow-hidden rounded-lg border border-line text-[#10302a] sm:h-96"
       />
       {(state === 'plain' || state === 'failed') && (
         <p role="note" className="mt-2 notice">

@@ -1,4 +1,4 @@
-import ar from '@climact/i18n/ar.json';
+import ar from '@raqim/i18n/ar.json';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert, BackHandler, I18nManager } from 'react-native';
 import { App } from '../src/app';

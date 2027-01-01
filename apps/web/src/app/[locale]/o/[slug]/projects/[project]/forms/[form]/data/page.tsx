@@ -1,4 +1,4 @@
-import { labelIn } from '@climact/forms';
+import { labelIn } from '@raqim/forms';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ImportForm } from '@/components/import-form';

@@ -1,4 +1,4 @@
-import { mostPhotos } from '@climact/forms';
+import { mostPhotos } from '@raqim/forms';
 import { getRandomBytesAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
@@ -14,7 +14,7 @@ export class StorageError extends Error {
   }
 }
 
-const KEY = 'climact.database-key';
+const KEY = 'raqim.database-key';
 
 // Each entry runs once, in order. Never change one that has reached a phone; add another.
 const steps = [
@@ -76,7 +76,7 @@ async function update(db: SQLiteDatabase) {
 export async function openStorage() {
   let db: SQLiteDatabase | undefined;
   try {
-    db = await openDatabaseAsync('climact.db');
+    db = await openDatabaseAsync('raqim.db');
     await unlock(db);
     await update(db);
   } catch (error) {

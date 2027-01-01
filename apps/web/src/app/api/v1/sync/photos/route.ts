@@ -1,4 +1,4 @@
-import { photoRequest, type PhotoReply } from '@climact/core';
+import { photoRequest, type PhotoReply } from '@raqim/core';
 import { answer, readBody } from '@/lib/api';
 import { takePhoto } from '@/lib/field-sending';
 

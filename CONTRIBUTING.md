@@ -1,8 +1,8 @@
-# Contributing to CLIMACT
+# Contributing to Raqim
 
 المساهمة مرحّب بها بالعربية أو بالإنجليزية: افتح Issue واكتب المشكلة أو الفكرة بأي من اللغتين.
 
-CLIMACT is open source (AGPL-3.0) and built for organizations that measure climate work, first in Iraq. Help is welcome in Arabic or English.
+Raqim is open source (AGPL-3.0) and built for organizations that measure climate work, first in Iraq. Help is welcome in Arabic or English.
 
 ## Where help is most useful
 

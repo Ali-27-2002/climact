@@ -1,6 +1,6 @@
 'use client';
 
-import { labelIn, mostOptions, mostQuestions } from '@climact/forms';
+import { labelIn, mostOptions, mostQuestions } from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/i18n/routing';

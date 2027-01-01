@@ -34,7 +34,7 @@ def address_of(centre: tuple[float, float], first: date, last: date) -> str:
 
 
 def download(address: str) -> bytes:
-    with urlopen(Request(address, headers={'User-Agent': 'CLIMACT (github.com/ali-almohsen/climact)'}), timeout=300) as answer:
+    with urlopen(Request(address, headers={'User-Agent': 'Raqim (github.com/ali-almohsen/raqim)'}), timeout=300) as answer:
         return answer.read()
 
 

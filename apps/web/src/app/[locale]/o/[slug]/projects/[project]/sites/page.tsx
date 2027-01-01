@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { SiteMap } from '@/components/site-map';
 import { Link } from '@/i18n/routing';
+import { readCountry } from '@/lib/country-bounds';
 import { displayName } from '@/lib/organization-rules';
 import { loadProject } from '@/lib/projects';
 import { type Site, siteColumns } from '@/lib/sites';
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/sites'>) {
   const { locale, slug, project: id } = await params;
-  const { project, can } = await loadProject(locale, slug, id);
+  const { organization, project, can } = await loadProject(locale, slug, id);
   const { supabase } = await requireUser(locale);
   const { data, error } = await supabase.from('sites').select(siteColumns).eq('project_id', project.id).order('code').returns<Site[]>();
   if (error) throw new Error(`sites could not be read: ${error.code}`);
@@ -65,6 +66,7 @@ export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug
         <>
           <div className="mt-8">
             <SiteMap
+              country={readCountry(organization.country_code)}
               sites={active.map((site) => ({
                 name: displayName(site, locale),
                 restricted: site.location_sensitivity === 'restricted',

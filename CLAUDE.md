@@ -1,6 +1,6 @@
-# CLIMACT
+# Raqim (رقيم)
 
-Multi-tenant SaaS for climate projects in Iraq, later MENA: projects, field data, MEAL, reports, climate data. Arabic first, English second.
+Open-source program for climate data, field data, MEAL and reports of climate projects, for others to install. Iraq first, built for the whole MENA region. Arabic first, English second. Called CLIMACT until 1 January 2027; the staging address and the Supabase project `climact-dev` still carry that name.
 
 Read before working on a feature: `docs/02-prd.md` (requirements and acceptance tests), `docs/06-roadmap.md` (order and current state), `docs/03-architecture.md` (decisions).
 

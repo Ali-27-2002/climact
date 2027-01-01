@@ -2,6 +2,8 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
+The project was called CLIMACT until 1 January 2027 and is now Raqim (رقيم). What was tried on `climact-dev` and climact-staging.vercel.app was tried under the old name.
+
 ## 1. Order of work
 
 Your nine modules are kept, in a different order. MEAL and reports come before climate data, as in your blueprint: they are what an NGO pays for first, and they work without climate data. Reports come before the AI assistant, because the assistant drafts on top of the frozen figures that reports introduce. Notifications come last, because each earlier module defines what is worth notifying about.
@@ -25,7 +27,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 **If time or money runs short:** Modules 1–6 are a sellable product without climate data or AI. Climate values become a further kind of evidence for indicators when Module 7 arrives.
 
-**Changed by the owner on 1 January 2027:** climate comes first, together with the work of organizations, and CLIMACT is developed as an open-source program for others to install, not as a service the owner runs. So Module 7 began before Modules 5 and 6, and pilots are no longer a condition for going on. They stay the way to learn whether the program is useful, for whoever installs it.
+**Changed by the owner on 1 January 2027:** climate comes first, together with the work of organizations, and Raqim is developed as an open-source program for others to install, not as a service the owner runs. So Module 7 began before Modules 5 and 6, and pilots are no longer a condition for going on. They stay the way to learn whether the program is useful, for whoever installs it.
 
 ## 2. When a module is finished
 
@@ -41,7 +43,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 |---|---|---|
 | Is data safe? | No submission lost in the whole pilot | Stop features until solved |
 | Do collectors use it? | 70% submit weekly in week 6 | Observe in the field, simplify, repeat |
-| Would they leave Kobo? | The organization prefers CLIMACT for its next project | Make Kobo the collector, and CLIMACT the evidence and reporting layer |
+| Would they leave Kobo? | The organization prefers Raqim for its next project | Make Kobo the collector, and Raqim the evidence and reporting layer |
 
 ## 4. Module 1
 
@@ -228,7 +230,7 @@ Approved by the owner on 28 December 2026.
 - After the password alone, a person with an authenticator app is not signed in; closing the app there starts again.
 - Creating an account, resetting a password and setting up the authenticator app stay on the website.
 - The app starts in Arabic unless the phone is set to English. Changing the language restarts the app, because Android mirrors the layout only at start.
-- The app's identifier is `app.climact.mobile`. It can change until the first release on Google Play, not after.
+- The app's identifier is `app.raqim.mobile`, since 1 January 2027. A phone with the earlier one (`app.climact.mobile`) gets the new app beside the old one, and nothing moves over. It can change until the first release on Google Play, not after.
 
 **Decided in step 2:**
 

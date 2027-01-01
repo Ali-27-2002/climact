@@ -1,4 +1,4 @@
-import { problemOf, type Problem, readCode, signInForm } from '@climact/core';
+import { problemOf, type Problem, readCode, signInForm } from '@raqim/core';
 import { createClient, isAuthRetryableFetchError, processLock, type SupabaseClient } from '@supabase/supabase-js';
 import type { Storage } from './storage';
 

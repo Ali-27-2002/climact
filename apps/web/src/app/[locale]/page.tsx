@@ -1,8 +1,8 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Glyph, ReedHall } from '@/components/art';
+import { Glyph, Tablet } from '@/components/art';
 import { Link, type Locale } from '@/i18n/routing';
 
-const repository = 'https://github.com/ali-almohsen/climact';
+const repository = 'https://github.com/ali-almohsen/raqim';
 const parts = [
   ['climate', 'bg-rain/15 text-rain'],
   ['forms', 'bg-sun text-dusk'],
@@ -16,8 +16,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
   return (
     <>
-      <section className="on-night bleed grid items-end gap-x-10 bg-night pt-12 text-foam [--bleed:var(--night)] md:grid-cols-[1.1fr_1fr] md:pt-16">
-        <div className="md:pb-20">
+      <section className="on-night bleed grid items-center gap-x-10 bg-night pt-12 text-foam [--bleed:var(--night)] md:grid-cols-[1.1fr_1fr] md:pt-16">
+        <div className="pb-4 md:pb-16">
           <h1 className="text-4xl leading-snug font-semibold text-balance sm:text-6xl sm:leading-tight">{t('title')}</h1>
           <p className="mt-6 text-lg leading-relaxed">{t('intro')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -30,7 +30,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           </div>
           <p className="mt-6 leading-relaxed text-sun">{t('status')}</p>
         </div>
-        <ReedHall className="mx-auto w-full max-w-md md:max-w-none" />
+        <Tablet className="mx-auto w-full max-w-md pb-8 md:max-w-none" />
       </section>
 
       <section className="py-16">

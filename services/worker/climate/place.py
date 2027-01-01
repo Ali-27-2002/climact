@@ -1,4 +1,4 @@
-"""Monthly rain and temperature for any place in Iraq, as a CSV file. Needs no CLIMACT site, database or account.
+"""Monthly rain and temperature for any place from Mauritania to Iran, as a CSV file. Needs no Raqim site, database or account.
 
 python -m climate.place --latitude 31.31 --longitude 45.28 --from 2015 --output samawah.csv
 python -m climate.place --shape field.geojson --output field.csv
@@ -17,6 +17,7 @@ from . import chirps, power
 from .grid import area_mean
 from .months import FIRST, completed, last_day
 from .normals import normal, percent
+from .regions import REGIONS, region_for
 
 HEADER = ['indicator', 'from', 'to', 'value', 'unit', 'why_no_value', 'status', 'kind', 'source', 'cell_size', 'method', 'fetched_on', 'citation', 'licence']
 
@@ -29,9 +30,11 @@ def rows_of(place: BaseGeometry, since: date, today: date, fetch=chirps.fetch, d
     def add(indicator, month, value, missing, unit, status, rest):
         rows.append([indicator, month.isoformat(), last_day(month).isoformat(), '' if value is None else round(value, 1), unit, missing or '', status, *rest])
 
+    region = region_for([place])
+
     def one_month(month):
         try:
-            return fetch(month)
+            return fetch(month, region)
         except chirps.NotPublished:
             return None
 
@@ -94,8 +97,8 @@ def main() -> int:
         parser.error('give --latitude and --longitude, or --shape')
     if place.geom_type not in ('Point', 'Polygon', 'MultiPolygon') or not place.is_valid:
         parser.error('the shape must be a valid point or area')
-    if not chirps.covers(place):
-        parser.error('only places in Iraq are covered so far')
+    if not REGIONS[-1].covers(place):
+        parser.error('this place is not covered yet; see climate/regions.py')
     rows = rows_of(place, date(max(asked.since, FIRST.year), 1, 1), date.today())
     with open(asked.output, 'w', encoding='utf-8-sig', newline='') as file:  # the mark lets Excel read it
         csv.writer(file).writerows([HEADER, *rows])

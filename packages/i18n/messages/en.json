@@ -1,15 +1,15 @@
 {
   "app": {
-    "name": "CLIMACT",
-    "description": "A platform to manage climate projects, collect their field data and measure their impact.",
+    "name": "Raqim",
+    "description": "Open-source software for climate data, field data and projects, where every figure is tied to its evidence.",
     "skip": "Skip to content",
     "language": "Language",
     "account": "Account"
   },
   "home": {
-    "title": "Every figure in your report leads back to its evidence",
-    "intro": "CLIMACT keeps field data, project indicators and climate data in one place, so you always know where a number came from and who checked it.",
-    "status": "The platform is in development and being tested.",
+    "title": "Every figure keeps its record",
+    "intro": "A raqim is the clay tablet on which the people of ancient Iraq kept their accounts. Raqim today is an open-source program that ties every figure, from rainfall and temperature to field data, to its source and evidence.",
+    "status": "Raqim is in development. It begins with Iraq and is built to cover the Middle East and North Africa.",
     "chain": {
       "title": "From the report to the field",
       "report": {
@@ -243,7 +243,7 @@
     "revoke": "Revoke",
     "revokeOf": "Revoke the invitation of {email}",
     "invitation": "Invitation to an organization",
-    "signInFirst": "You are invited to join an organization on CLIMACT. Sign in or create an account with the email address that was invited.",
+    "signInFirst": "You are invited to join an organization on Raqim. Sign in or create an account with the email address that was invited.",
     "newAccount": "Create an account",
     "haveAccount": "I have an account",
     "signedInAs": "You are signed in as <email></email>.",
@@ -1170,7 +1170,7 @@
     "wait": "One moment…",
     "cancel": "Back",
     "otherLanguage": "العربية",
-    "noAccount": "No account yet? Create one on the CLIMACT website.",
+    "noAccount": "No account yet? Create one on the Raqim website.",
     "update": "Update",
     "updating": "Updating…",
     "updatedAt": "Last updated: {date}",

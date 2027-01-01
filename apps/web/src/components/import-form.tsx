@@ -1,6 +1,6 @@
 'use client';
 
-import type { Definition } from '@climact/forms';
+import type { Definition } from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@/i18n/routing';

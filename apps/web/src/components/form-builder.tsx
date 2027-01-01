@@ -3,7 +3,7 @@
 import {
   type Definition, hasLimits, hasOptions, type Label, labelIn, mostOptions, mostQuestions, numberOf, type Operator, operatorsFor,
   problemsOf, type Question, type QuestionType, questionTypes,
-} from '@climact/forms';
+} from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { saveDraft } from '@/lib/form-actions';

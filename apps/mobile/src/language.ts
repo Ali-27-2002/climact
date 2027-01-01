@@ -5,8 +5,8 @@ import { I18nManager } from 'react-native';
 
 export type Language = 'ar' | 'en';
 // Outside the database, because the message that the database cannot be opened needs a language too.
-const CHOSEN = 'climact.language';
-const RESTARTED = 'climact.restarted-for';
+const CHOSEN = 'raqim.language';
+const RESTARTED = 'raqim.restarted-for';
 
 async function restartIn(language: Language) {
   await SecureStore.setItemAsync(RESTARTED, language);

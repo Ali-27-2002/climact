@@ -1,5 +1,5 @@
-import ar from '@climact/i18n/ar.json';
-import en from '@climact/i18n/en.json';
+import ar from '@raqim/i18n/ar.json';
+import en from '@raqim/i18n/en.json';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';

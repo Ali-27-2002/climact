@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { ArchiveSite, SiteForm } from '@/components/site-form';
 import { Link } from '@/i18n/routing';
+import { readCountry } from '@/lib/country-bounds';
 import { archiveSite, updateSite } from '@/lib/site-actions';
 import { loadSite } from '@/lib/sites';
 
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function EditSitePage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/sites/[site]'>) {
   const { locale, slug, project, site: id } = await params;
-  const { site, can } = await loadSite(locale, slug, project, id);
+  const { organization, site, can } = await loadSite(locale, slug, project, id);
   if (!can('site.write')) notFound();
   const t = await getTranslations('sites');
   const where = { slug, project, site: id };
@@ -26,6 +27,7 @@ export default async function EditSitePage({ params }: PageProps<'/[locale]/o/[s
         action={updateSite}
         submit={t('edit.submit')}
         {...where}
+        country={readCountry(organization.country_code)}
         initial={{
           code: site.code,
           name: site.name,

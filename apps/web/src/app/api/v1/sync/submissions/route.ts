@@ -1,4 +1,4 @@
-import { sendRequest, type SendReply } from '@climact/core';
+import { sendRequest, type SendReply } from '@raqim/core';
 import { answer, readBody } from '@/lib/api';
 import { storeSubmissions } from '@/lib/field-sending';
 

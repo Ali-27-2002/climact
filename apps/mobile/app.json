@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "CLIMACT",
+    "name": "Raqim",
     "slug": "climact",
     "version": "0.1.0",
-    "scheme": "climact",
+    "scheme": "raqim",
     "platforms": ["android", "ios"],
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "app.climact.mobile" },
+    "ios": { "bundleIdentifier": "app.raqim.mobile" },
     "android": {
-      "package": "app.climact.mobile",
+      "package": "app.raqim.mobile",
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

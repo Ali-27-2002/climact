@@ -1,7 +1,7 @@
 import {
   type Answer, type AnswerProblem, answerProblems, type Answers, answersSchema, cleanAnswers, type Definition, labelIn, longestAnswer, numberOf,
   type Question,
-} from '@climact/forms';
+} from '@raqim/forms';
 import { z } from 'zod';
 import { json } from './form-rules';
 import { type DateOrder, momentIn, readMoment } from './local-time';

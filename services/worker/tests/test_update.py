@@ -24,14 +24,14 @@ def store():
     server = subprocess.Popen([node, str(Path(__file__).parent / 'serve.mjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
     assert server.stdout.readline().strip() == 'ready'
     one = Store(ADDRESS, 'test')
-    one.db.execute('set role climact_worker')
+    one.db.execute('set role raqim_worker')
     yield one
     one.db.close()
     server.terminate()
     server.wait()
 
 
-def rain_of(month: date) -> chirps.Rain:
+def rain_of(month: date, region=None) -> chirps.Rain:
     """10 mm in 1991, 11 in 1992 …, the same everywhere; 2 mm in summer. February 2021 is not out yet."""
     if month >= date(2021, 2, 1):
         raise chirps.NotPublished
@@ -48,7 +48,7 @@ def read(store: Store, indicator: str, month: date):
 
 def test_rain_normals_and_percentages(store):
     assert len(store.targets()) == 4  # the archived one is left out
-    assert update_rain(store, TODAY, rain_of)
+    assert update_rain(store, TODAY, rain_of, 'iraq')
     january = date(2021, 1, 1)
     # Three sites in Iraq. The mean of 10 … 39 is 24.5, and 2021 had 40.
     assert read(store, 'rainfall', january) == [(40.0, None, 'final')] * 3
@@ -60,21 +60,21 @@ def test_rain_normals_and_percentages(store):
     # Another day with nothing new: nothing is fetched twice, nothing stored twice.
     before = store.db.execute('select count(*) from climate.observations').fetchone()
     asked = []
-    assert update_rain(store, TODAY, lambda month: asked.append(month) or rain_of(month))
+    assert update_rain(store, TODAY, lambda month, region: asked.append(month) or rain_of(month), 'iraq')
     assert asked == [date(2021, 2, 1)]
     assert store.db.execute('select count(*) from climate.observations').fetchone() == before
 
 
 def test_a_failed_month_is_recorded_and_fetched_later(store):
-    def broken(month):
+    def broken(month, region):
         if month == date(2005, 1, 1):
             raise TimeoutError
         return rain_of(month)
-    assert not update_rain(store, TODAY, broken)
+    assert not update_rain(store, TODAY, broken, 'iraq')
     assert read(store, 'rainfall', date(2005, 1, 1)) == []
     assert read(store, 'rainfall_normal', date(2021, 1, 1)) == []  # no normal from twenty-nine years
     assert store.db.execute("select error from climate.ingestion_runs where status = 'failed'").fetchall() == [('TimeoutError',)]
-    assert update_rain(store, TODAY, rain_of)
+    assert update_rain(store, TODAY, rain_of, 'iraq')
     assert read(store, 'rainfall_normal', date(2021, 1, 1)) == [(24.5, None, 'final')] * 3
 
 

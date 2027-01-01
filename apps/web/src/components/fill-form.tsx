@@ -1,6 +1,6 @@
 'use client';
 
-import { answerProblems, type Answers, cleanAnswers, type Definition, visibleQuestions } from '@climact/forms';
+import { answerProblems, type Answers, cleanAnswers, type Definition, visibleQuestions } from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';

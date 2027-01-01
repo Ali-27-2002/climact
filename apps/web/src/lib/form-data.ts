@@ -1,4 +1,4 @@
-import { type Answers, answersSchema, type Definition, definitionSchema } from '@climact/forms';
+import { type Answers, answersSchema, type Definition, definitionSchema } from '@raqim/forms';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { loadForm, newestPublished } from './forms';

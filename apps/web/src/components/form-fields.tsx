@@ -3,7 +3,7 @@
 import {
   type Answer, type AnswerProblem, answerProblems, type Answers, type Definition, isPlace, labelIn, longestAnswer, mostPhotos, type Place,
   visibleQuestions,
-} from '@climact/forms';
+} from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { shrinkPhoto } from '@/lib/shrink-photo';

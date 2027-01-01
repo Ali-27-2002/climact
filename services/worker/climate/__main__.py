@@ -8,6 +8,7 @@ from . import chirps, power
 from .grid import area_mean
 from .months import completed, last_day
 from .normals import normal, percent
+from .regions import region_for
 from .store import Result, Store
 
 
@@ -16,11 +17,13 @@ def log(text: str) -> None:
     print(text, flush=True)
 
 
-def update_rain(store: Store, today: date, fetch=chirps.fetch) -> bool:
+def update_rain(store: Store, today: date, fetch=chirps.fetch, most: str = 'mena') -> bool:
     everywhere = store.targets()
-    places = {area: place for area, place in everywhere.items() if chirps.covers(place)}
+    region = region_for(list(everywhere.values()), most)
+    places = {area: place for area, place in everywhere.items() if region.covers(place)}
+    log(f'rain: reading the region "{region.code}"')
     if len(places) < len(everywhere):
-        log(f'rain: {len(everywhere) - len(places)} sites lie outside the window for Iraq and have no values')
+        log(f'rain: {len(everywhere) - len(places)} sites lie outside it and have no values')
     stored = store.current(list(places), 'rainfall')
     months = completed(today)
     fine = True
@@ -30,7 +33,7 @@ def update_rain(store: Store, today: date, fetch=chirps.fetch) -> bool:
             continue
         address = chirps.ADDRESS.format(month)
         try:
-            rain = fetch(month)
+            rain = fetch(month, region)
         except chirps.NotPublished:
             # The final version of a month appears in the third week of the next one.
             if month < months[-1] - timedelta(days=62):
@@ -112,7 +115,7 @@ def update_temperature(store: Store, today: date, download=power.download, pause
 def main() -> int:
     store = Store(os.environ['CLIMATE_DATABASE_URL'], os.environ.get('GITHUB_SHA', 'local'))
     today = date.today()
-    done = [update_temperature(store, today), update_rain(store, today)]
+    done = [update_temperature(store, today), update_rain(store, today, most=os.environ.get('CLIMATE_REGION') or 'mena')]
     return 0 if all(done) else 1
 
 

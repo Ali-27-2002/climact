@@ -1,6 +1,6 @@
 import {
   apiRefusal, type FieldWork, fieldWork, formVersion, mostSubmissions, photoReply, sendReply, type SendResult, type Sent, sentWork,
-} from '@climact/core';
+} from '@raqim/core';
 import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
 import type { Account } from './session';
 import type { Finished, Refused, Storage } from './storage';

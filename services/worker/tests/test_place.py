@@ -23,7 +23,7 @@ def test_every_row_has_its_source():
 
 
 def test_a_missing_old_month_stops_it():
-    def hole(month):
+    def hole(month, region):
         if month == date(2000, 5, 1):
             raise chirps.NotPublished
         return rain_of(month)

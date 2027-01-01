@@ -1,4 +1,4 @@
-import { definitionSchema, problemsOf } from '@climact/forms';
+import { definitionSchema, problemsOf } from '@raqim/forms';
 import { describe, expect, it } from 'vitest';
 import { readXlsForm } from '../../src/lib/xlsform';
 

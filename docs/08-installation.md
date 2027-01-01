@@ -1,4 +1,4 @@
-# 08 · Installing CLIMACT
+# 08 · Installing Raqim
 
 For an organization or developer who wants to run their own copy. The licence (AGPL-3.0) allows this; whoever offers a changed version as a service must offer its users the source code.
 
@@ -33,12 +33,14 @@ The website shows climate values but does not fetch them. A small Python program
 1. In the SQL editor of Supabase, let that role sign in. Choose a long random password and keep it out of files and chats:
 
    ```sql
-   alter role climact_worker with login password '…';
+   alter role raqim_worker with login password '…';
    ```
 
-2. Take the connection string of the **session pooler** from the Connect page of your project, and replace the user `postgres` with `climact_worker` (so that it reads `climact_worker.<your project>`) and the password with the new one.
+2. Take the connection string of the **session pooler** from the Connect page of your project, and replace the user `postgres` with `raqim_worker` (so that it reads `raqim_worker.<your project>`) and the password with the new one.
 3. In your copy of the repository on GitHub, under Settings > Secrets and variables > Actions, add it as `CLIMATE_DATABASE_URL`.
 4. Under Actions > Climate values, press "Run workflow". The first run reads every month since 1991 and takes longer; later ones fetch only what is new.
+
+The program reads only Iraq from the rain files while all sites lie there, and the whole region otherwise, which takes longer. To keep it to Iraq, set the variable `CLIMATE_REGION` to `iraq`.
 
 Instead of GitHub, any computer with Python can run `python -m climate`; see [services/worker](../services/worker/README.md).
 

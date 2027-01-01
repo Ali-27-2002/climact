@@ -1,4 +1,4 @@
-import type { FieldForm, FieldProject, Sent } from '@climact/core';
+import type { FieldForm, FieldProject, Sent } from '@raqim/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'expo-crypto';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';

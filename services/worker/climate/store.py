@@ -1,4 +1,4 @@
-"""Everything the worker reads and writes. It signs in as climact_worker, which can reach nothing else."""
+"""Everything the worker reads and writes. It signs in as raqim_worker, which can reach nothing else."""
 import json
 from dataclasses import dataclass
 from datetime import date
@@ -25,7 +25,7 @@ class Result:
 class Store:
     def __init__(self, address: str, software: str):
         # The pooler of Supabase does not keep prepared statements.
-        self.db = psycopg.connect(address, autocommit=True, prepare_threshold=None, application_name='climact-climate')
+        self.db = psycopg.connect(address, autocommit=True, prepare_threshold=None, application_name='raqim-climate')
         self.software = software
 
     def targets(self) -> dict[str, BaseGeometry]:

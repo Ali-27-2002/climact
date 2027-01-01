@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useActionState, useMemo, useState } from 'react';
 import { type Position, readDegrees, readShape, type Shape, type ShapeProblem, type SiteField, type SiteFormState } from '@/lib/site-rules';
+import type { CountryCode } from '@/lib/country-bounds';
 import { SiteMap } from './site-map';
 
 const box = 'w-full rounded-md border border-muted bg-surface px-3 py-3 text-start aria-[invalid=true]:border-alarm';
@@ -14,6 +15,7 @@ type Props = {
   action: (state: SiteFormState, form: FormData) => Promise<SiteFormState>;
   submit: string;
   slug: string;
+  country: CountryCode;
   project: string;
   site?: string;
   initial?: { code: string; name: string; name_ar: string | null; restricted: boolean; shape: Shape };
@@ -29,7 +31,7 @@ function start(shape?: Shape): { mode: Mode; corners: Position[]; at: [string, s
   return { mode: 'file', corners: [], at: ['', ''], file: shape };
 }
 
-export function SiteForm({ action, submit, slug, project, site, initial }: Props) {
+export function SiteForm({ action, submit, slug, country, project, site, initial }: Props) {
   const t = useTranslations('sites');
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, { status: 'idle' });
@@ -188,7 +190,7 @@ export function SiteForm({ action, submit, slug, project, site, initial }: Props
             {t(`shapes.${problem}`)}
           </p>
         )}
-        <SiteMap sites={shown} corners={drawn} onPick={pick} />
+        <SiteMap country={country} sites={shown} corners={drawn} onPick={pick} />
       </fieldset>
 
       <div>

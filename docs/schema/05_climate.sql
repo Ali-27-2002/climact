@@ -1,4 +1,4 @@
--- CLIMACT schema design · 05 Climate intelligence, what is still to come
+-- Raqim schema design · 05 Climate intelligence, what is still to come
 -- Status: DESIGN DRAFT. The tables themselves are in supabase/migrations/20270101180000_climate.sql.
 
 -- ---------------------------------------------------------------- climate values as evidence for a measurement

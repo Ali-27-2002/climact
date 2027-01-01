@@ -2,7 +2,7 @@
 // What we do not have is never dropped in silence: every such question is named in the notes.
 import {
   type Definition, hasLimits, hasOptions, type Label, labelIn, mostOptions, mostQuestions, numberOf, type Question, type QuestionType,
-} from '@climact/forms';
+} from '@raqim/forms';
 
 /** Questions that are not in the new form. */
 export const leftOut = ['type', 'repeat', 'options', 'disabled', 'automatic'] as const;

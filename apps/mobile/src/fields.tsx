@@ -1,4 +1,4 @@
-import { type Answer, type AnswerProblem, type Answers, type Definition, isPlace, labelIn, longestAnswer, mostPhotos, type Place, visibleQuestions } from '@climact/forms';
+import { type Answer, type AnswerProblem, type Answers, type Definition, isPlace, labelIn, longestAnswer, mostPhotos, type Place, visibleQuestions } from '@raqim/forms';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import * as Location from 'expo-location';
 import { useState } from 'react';

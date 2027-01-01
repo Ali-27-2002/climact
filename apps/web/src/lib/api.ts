@@ -1,4 +1,4 @@
-import type { ApiProblem } from '@climact/core';
+import type { ApiProblem } from '@raqim/core';
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
 import { getTranslations } from 'next-intl/server';
 import type { ZodType } from 'zod';

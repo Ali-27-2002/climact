@@ -1,4 +1,4 @@
-import { type Answer, answerProblems, type Answers, isPlace, labelIn, type Question, visibleQuestions } from '@climact/forms';
+import { type Answer, answerProblems, type Answers, isPlace, labelIn, type Question, visibleQuestions } from '@raqim/forms';
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';

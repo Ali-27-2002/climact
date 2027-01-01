@@ -13,6 +13,7 @@ from climate import chirps, power
 from climate.grid import Grid, area_mean
 from climate.months import completed, last_day
 from climate.normals import normal, percent
+from climate.regions import REGIONS, region_for
 
 GRID = Grid(west=44.0, north=34.0, size=0.05, rows=40, columns=40)
 
@@ -65,21 +66,25 @@ def test_a_rain_file_is_read_at_the_right_place(tmp_path):
     world = columns / 10 + rows / 2400
     world[440, 5000] = -9999  # no mark in the header, as in the provider's files
     write(tmp_path / 'chirps-v3.0.2024.01.tif', world)
-    rain = chirps.fetch(date(2024, 1, 1), str(tmp_path / 'chirps-v3.0.{:%Y.%m}.tif'))
+    rain = chirps.fetch(date(2024, 1, 1), address=str(tmp_path / 'chirps-v3.0.{:%Y.%m}.tif'))
     assert (rain.grid.west, rain.grid.north) == (pytest.approx(38), pytest.approx(38))
     assert rain.values.shape == (190, 230)
     # Samawah, 45.28 E 31.31 N: column (45.28+180)/0.05 = 4505, row (60-31.31)/0.05 = 573
     assert area_mean(rain.values, rain.grid.cells(Point(45.28, 31.31)))[0] == pytest.approx(450.5 + 573 / 2400, abs=1e-3)
     assert int(np.isnan(rain.values).sum()) == 0
+    # The same place through the larger window, and one only that window holds: Amman, 35.93 E 31.95 N.
+    wide = chirps.fetch(date(2024, 1, 1), REGIONS[-1], str(tmp_path / 'chirps-v3.0.{:%Y.%m}.tif'))
+    assert area_mean(wide.values, wide.grid.cells(Point(45.28, 31.31)))[0] == pytest.approx(450.5 + 573 / 2400, abs=1e-3)
+    assert area_mean(wide.values, wide.grid.cells(Point(35.93, 31.95)))[0] == pytest.approx(431.8 + 560 / 2400, abs=0.11)
     world[573, 4505] = -9999
     write(tmp_path / 'chirps-v3.0.2024.02.tif', world)
-    rain = chirps.fetch(date(2024, 2, 1), str(tmp_path / 'chirps-v3.0.{:%Y.%m}.tif'))
+    rain = chirps.fetch(date(2024, 2, 1), address=str(tmp_path / 'chirps-v3.0.{:%Y.%m}.tif'))
     assert area_mean(rain.values, rain.grid.cells(Point(45.28, 31.31))) == (None, 0)
 
 
 def test_a_month_that_is_not_there_is_told_apart(tmp_path):
     with pytest.raises(chirps.NotPublished):
-        chirps.fetch(date(2030, 1, 1), str(tmp_path / '{:%Y.%m}.tif'))
+        chirps.fetch(date(2030, 1, 1), address=str(tmp_path / '{:%Y.%m}.tif'))
 
 
 def test_requests_name_the_cell_and_not_the_site():
@@ -130,3 +135,13 @@ def test_normals():
 def test_only_months_that_are_over():
     assert completed(date(1991, 3, 31))[-1] == date(1991, 2, 1)
     assert completed(date(1991, 4, 1))[-1] == date(1991, 3, 1)
+
+
+def test_the_smallest_region_that_holds_every_place():
+    samawah, erbil, amman, nouakchott, mogadishu, paris = Point(45.28, 31.31), Point(44.01, 36.19), Point(35.93, 31.95), Point(-15.98, 18.08), Point(45.34, 2.04), Point(2.35, 48.86)
+    assert region_for([samawah, erbil]).code == 'iraq'
+    assert region_for([samawah, amman]).code == 'mena'
+    assert region_for([samawah, amman], 'iraq').code == 'iraq'
+    for place in (nouakchott, mogadishu):
+        assert region_for([place]).covers(place)
+    assert not region_for([paris]).covers(paris)

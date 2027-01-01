@@ -7,14 +7,11 @@ import numpy as np
 import rasterio
 from rasterio.errors import RasterioIOError
 from rasterio.windows import from_bounds
-from shapely.geometry.base import BaseGeometry
 
 from .grid import Grid
+from .regions import REGIONS, Region
 
 ADDRESS = 'https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/chirps-v3.0.{:%Y.%m}.tif'
-# Iraq with a margin. Always the same window, so that requests tell nothing about where sites are.
-WEST, SOUTH, EAST, NORTH = 38.0, 28.5, 49.5, 38.0
-
 
 @dataclass(frozen=True)
 class Rain:
@@ -27,12 +24,7 @@ class NotPublished(Exception):
     pass
 
 
-def covers(place: BaseGeometry) -> bool:
-    west, south, east, north = place.bounds
-    return WEST < west and SOUTH < south and east < EAST and north < NORTH
-
-
-def fetch(month: date, address: str = ADDRESS) -> Rain:
+def fetch(month: date, region: Region = REGIONS[0], address: str = ADDRESS) -> Rain:
     where = address.format(month)
     source = f'/vsicurl/{where}' if where.startswith('https:') else where
     options = dict(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif',
@@ -42,7 +34,7 @@ def fetch(month: date, address: str = ADDRESS) -> Rain:
             step = file.transform
             if file.count != 1 or step.b or step.d or abs(step.a + step.e) > 1e-9 or file.crs.to_epsg() != 4326:
                 raise ValueError('the file is not laid out as expected')
-            window = from_bounds(WEST, SOUTH, EAST, NORTH, step).round_offsets().round_lengths()
+            window = from_bounds(region.west, region.south, region.east, region.north, step).round_offsets().round_lengths()
             raw = file.read(1, window=window)
             west, north = step.c + window.col_off * step.a, step.f + window.row_off * step.e
             missing = file.nodata

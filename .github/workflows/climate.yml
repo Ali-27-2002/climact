@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 120
     env:
       CLIMATE_DATABASE_URL: ${{ secrets.CLIMATE_DATABASE_URL }}
+      CLIMATE_REGION: ${{ vars.CLIMATE_REGION }}
     steps:
       - if: env.CLIMATE_DATABASE_URL == ''
         run: echo "CLIMATE_DATABASE_URL is not set, so there is nothing to do. See docs/08-installation.md."

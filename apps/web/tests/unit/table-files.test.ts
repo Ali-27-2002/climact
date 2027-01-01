@@ -1,6 +1,6 @@
-import type { Definition, Question } from '@climact/forms';
-import ar from '@climact/i18n/ar.json';
-import en from '@climact/i18n/en.json';
+import type { Definition, Question } from '@raqim/forms';
+import ar from '@raqim/i18n/ar.json';
+import en from '@raqim/i18n/en.json';
 import { describe, expect, it, test } from 'vitest';
 import { asText, decodeText, readCsv, writeCsv } from '../../src/lib/csv';
 import { importSchema, inParts, readImport, withIds } from '../../src/lib/import-rules';

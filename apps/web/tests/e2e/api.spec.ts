@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { fieldWork, photoReply, sentWork } from '@climact/core';
+import { fieldWork, photoReply, sentWork } from '@raqim/core';
 import { expect, type Page, test } from '@playwright/test';
 import { createOrganization, createProject, joinOrganization, joinProject, messages, publish, q, register, sql, type User } from './helpers';
 

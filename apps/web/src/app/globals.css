@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Named after the marshes of southern Iraq: reeds, water, the reed hall (mudhif), pomegranate.
+ * From the clay tablet (raqim) and the land it comes from: clay, reed, palm, water, pomegranate.
  * Colours follow the reader's system setting. Contrast is checked by the accessibility tests.
  */
 :root {
@@ -69,12 +69,12 @@
 @utility bleed {
   border-image: linear-gradient(var(--bleed), var(--bleed)) fill 0 / 0 / 0 100vmax;
 }
-/* Woven reeds, the edge under every page's head. */
-@utility weave {
-  height: 10px;
+/* A row of reed presses, the edge under every page's head. */
+@utility presses {
+  height: 14px;
   background: var(--night)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 10 10 0M10 10 20 0' stroke='%23f4b62f' stroke-width='2.5'/%3E%3Cpath d='M0 0l4 4M6 6l4 4M10 0l4 4M16 6l4 4' stroke='%23c98a12' stroke-width='2.5'/%3E%3C/svg%3E")
-    repeat-x;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='14' fill='%23f4b62f'%3E%3Cpath d='M4 1h7l-2.500 4-1 8-1-8zM16 1h7l-2.500 4-1 8-1-8zM29 3.500v7l4-2.500 13-1-13-1zM52 1h7l-2.500 4-1 8-1-8z'/%3E%3C/svg%3E")
+    repeat-x center;
 }
 @utility card {
   border-radius: 0.875rem;

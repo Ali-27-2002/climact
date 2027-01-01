@@ -6,11 +6,11 @@
 -- The worker that fetches climate data has a role of its own. It cannot sign in until an administrator
 -- gives it a password, and it can read no project, member or answer.
 do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'climact_worker') then
-    create role climact_worker nologin;
+  if not exists (select 1 from pg_roles where rolname = 'raqim_worker') then
+    create role raqim_worker nologin;
   end if;
 end $$;
-grant usage on schema private to climact_worker;
+grant usage on schema private to raqim_worker;
 
 create schema if not exists climate;
 alter default privileges in schema climate revoke all on tables from anon, authenticated;
@@ -225,23 +225,23 @@ create policy read_observation on climate.observations for select to authenticat
 -- Only the version the provider reported is readable, see the grant below: requests name grid cells near sites.
 create policy read_version on climate.ingestion_runs for select to authenticated using (true);
 
-create policy worker on climate.areas          for select to climact_worker using (true);
-create policy worker on climate.sources        for select to climact_worker using (true);
-create policy worker on climate.datasets       for select to climact_worker using (true);
-create policy worker on climate.methodologies  for select to climact_worker using (true);
-create policy worker on climate.indicators     for select to climact_worker using (true);
-create policy worker on climate.ingestion_runs for all to climact_worker using (true) with check (true);
-create policy worker on climate.observations   for all to climact_worker using (true) with check (true);
+create policy worker on climate.areas          for select to raqim_worker using (true);
+create policy worker on climate.sources        for select to raqim_worker using (true);
+create policy worker on climate.datasets       for select to raqim_worker using (true);
+create policy worker on climate.methodologies  for select to raqim_worker using (true);
+create policy worker on climate.indicators     for select to raqim_worker using (true);
+create policy worker on climate.ingestion_runs for all to raqim_worker using (true) with check (true);
+create policy worker on climate.observations   for all to raqim_worker using (true) with check (true);
 
-grant usage on schema climate to authenticated, climact_worker;
+grant usage on schema climate to authenticated, raqim_worker;
 grant select on climate.sources, climate.datasets, climate.methodologies, climate.indicators, climate.areas,
   climate.observations, climate.observation_details to authenticated;
 grant select (id, provider_version) on climate.ingestion_runs to authenticated;
-grant select on all tables in schema climate to climact_worker;
-grant insert on climate.ingestion_runs, climate.observations to climact_worker;
-grant update on climate.ingestion_runs to climact_worker;
-grant update (superseded_at) on climate.observations to climact_worker;
-grant execute on function climate.check_observation() to climact_worker;
+grant select on all tables in schema climate to raqim_worker;
+grant insert on climate.ingestion_runs, climate.observations to raqim_worker;
+grant update on climate.ingestion_runs to raqim_worker;
+grant update (superseded_at) on climate.observations to raqim_worker;
+grant execute on function climate.check_observation() to raqim_worker;
 
 -- ---------------------------------------------------------------- what the site and the worker use
 
@@ -267,7 +267,7 @@ language sql stable security definer set search_path = '' as $$
   order by a.site_id, a.boundary_version::int desc
 $$;
 revoke all on function private.climate_targets() from public;
-grant execute on function private.climate_targets() to climact_worker;
+grant execute on function private.climate_targets() to raqim_worker;
 
 -- ---------------------------------------------------------------- first sources, datasets, methods and indicators
 

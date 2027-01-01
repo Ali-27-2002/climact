@@ -472,12 +472,12 @@ select test.check('and is closed to people who are not signed in', test.run_as(n
 create function test.worker(p_sql text) returns text language plpgsql as $$
 declare v text;
 begin
-  set local role climact_worker;
+  set local role raqim_worker;
   execute p_sql into v;
   reset role;
   return v;
 exception when others then reset role; return 'ERROR ' || sqlstate; end $$;
-grant usage on schema test to climact_worker;
+grant usage on schema test to raqim_worker;
 select test.check('the worker gets every site to compute', test.worker('select count(*) from private.climate_targets()') = '2');
 select test.check('the worker can store a value', test.worker($q$ with one as (insert into climate.observations (indicator_id, dataset_id, area_id, period_start, period_end, methodology_id, ingestion_run_id, value, finality)
   select indicator_id, dataset_id, area_id, '2026-03-01', '2026-03-31', methodology_id, ingestion_run_id, 2, 'final' from climate.observations where project_id is null limit 1 returning 1) select count(*) from one $q$) = '1');

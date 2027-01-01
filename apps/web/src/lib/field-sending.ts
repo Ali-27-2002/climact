@@ -1,5 +1,5 @@
-import type { PhotoReply, photoRequest, Sent, sendRequest, SendResult } from '@climact/core';
-import { answersSchema } from '@climact/forms';
+import type { PhotoReply, photoRequest, Sent, sendRequest, SendResult } from '@raqim/core';
+import { answersSchema } from '@raqim/forms';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 import { describeError, log } from './log';

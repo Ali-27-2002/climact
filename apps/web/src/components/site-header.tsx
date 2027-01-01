@@ -18,7 +18,7 @@ export function SiteHeader() {
         </Link>
         <LanguageSwitch label={t('language')} />
       </div>
-      <div className="weave" />
+      <div className="presses" />
     </header>
   );
 }

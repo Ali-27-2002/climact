@@ -94,13 +94,13 @@ The 5 mm and 60% limits are proposals. **A climatologist should approve all meth
 
 ## 8. What is built
 
-Monthly values for project sites since 1991: rain, its 1991–2020 normal and the percentage of it from CHIRPS v3, and the mean, mean maximum and mean minimum temperature from NASA POWER. The page "Climate" of each project shows them as figures, charts, a table and a CSV file. `python -m climate.place` computes the same for any place in Iraq without the site.
+Monthly values for project sites since 1991: rain, its 1991–2020 normal and the percentage of it from CHIRPS v3, and the mean, mean maximum and mean minimum temperature from NASA POWER. The page "Climate" of each project shows them as figures, charts, a table and a CSV file. `python -m climate.place` computes the same for any place from Mauritania to Iran without the site.
 
 | Decided while building | Why |
 |---|---|
 | A GitHub workflow runs the worker once a week, instead of a server with a job queue | Costs nothing and suits monthly data. The queue can follow when a task cannot wait |
 | The provider's files are not kept, only their fingerprint (SHA-256), address and date | The providers keep them, and the free database has no room. To be decided again before a report quotes a value |
-| Only the window for Iraq is read from each rain file, always the same one | Small, and tells nothing about where sites are. Sites outside it have no rain values |
+| Only one region is read from each rain file: Iraq, or the whole of MENA as soon as a site lies outside Iraq | Small, and tells nothing about where sites are. Regions are listed in `services/worker/climate/regions.py`; another one is one line and a test. `CLIMATE_REGION=iraq` keeps an installation to Iraq |
 | Temperature is asked for at the centre of the 0.5° × 0.625° cell | The same for all sites in it, and never a site's own coordinates |
 | A month of temperature needs every day | The source is a model and has no gaps of its own |
 | Rain needs data for 80% of an area | A proposal, for the specialist |

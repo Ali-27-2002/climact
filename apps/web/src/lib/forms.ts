@@ -1,4 +1,4 @@
-import { type Definition, definitionSchema, emptyDefinition } from '@climact/forms';
+import { type Definition, definitionSchema, emptyDefinition } from '@raqim/forms';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { loadProject } from './projects';

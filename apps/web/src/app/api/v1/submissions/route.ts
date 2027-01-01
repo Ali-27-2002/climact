@@ -1,4 +1,4 @@
-import type { SentWork } from '@climact/core';
+import type { SentWork } from '@raqim/core';
 import { answer } from '@/lib/api';
 import { loadSent } from '@/lib/field-sending';
 

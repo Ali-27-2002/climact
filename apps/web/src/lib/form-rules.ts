@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { definitionSchema } from '@climact/forms';
+import { definitionSchema } from '@raqim/forms';
 import { emptyAsNull } from './organization-rules';
 
 const name = z.string().trim().min(2).max(300);
