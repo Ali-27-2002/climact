@@ -16,7 +16,9 @@ python -m climate.place --latitude 31.31 --longitude 45.28 --from 2015 --output 
 python -m climate.place --shape field.geojson --output field.csv
 ```
 
-It reads one rain file per month since 1991, because normal rainfall needs all thirty years of 1991–2020. For a place in Iraq only that part is downloaded, for others the region from Mauritania to Iran. Further regions are one line in `climate/regions.py`. Each row names its source, method, status and citation; a month without data is an empty value with the reason.
+On GitHub, without installing anything: in your own copy of the repository, Actions > Climate values for a place > Run workflow.
+
+It asks for one file a second, because the provider refuses faster requests, and so takes about ten minutes. It reads one rain file per month since 1991, because normal rainfall needs all thirty years of 1991–2020. For a place in Iraq only that part is downloaded, for others the region from Mauritania to Iran. Further regions are one line in `climate/regions.py`. Each row names its source, method, status and citation; a month without data is an empty value with the reason.
 
 ## For a Raqim site
 

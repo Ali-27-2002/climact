@@ -42,6 +42,11 @@ def update_rain(store: Store, today: date, fetch=chirps.fetch, most: str = 'mena
                 continue
             log(f'rain {month:%Y-%m}: not published yet')
             break
+        except chirps.Refused as error:
+            store.failed('chirps', address, error)
+            log(f'rain {month:%Y-%m}: the provider refuses further requests; the next run goes on from here')
+            fine = False
+            break
         except Exception as error:
             store.failed('chirps', address, error)
             log(f'rain {month:%Y-%m}: failed, {type(error).__name__}')

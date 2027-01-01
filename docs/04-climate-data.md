@@ -111,4 +111,17 @@ Monthly values for project sites since 1991: rain, its 1991–2020 normal and th
 
 The tables and their access rules were added to the staging project `climact-dev` on 1 January 2027 and looked at there. It holds no climate value yet.
 
-**Not tested:** the worker against the real providers, and signing in to a real Supabase project. Its tests use files and answers made in the providers' format.
+**Tried against the real providers on 1 January 2027**, with `python -m climate.place` for Samawah, Erbil and Rabat, January 1991 to November 2026:
+
+| Compared | Result |
+|---|---|
+| Monthly mean temperature, 1991–2025, with NASA's own monthly product | 420 months in each city; the largest difference is 0.05 °C, which is rounding |
+| Rain of three months in each city, with the cell read from the whole file by another tool | The same |
+| Normals, worked out again from the thirty totals | The same |
+| Mean yearly rain 1991–2025, CHIRPS against NASA's model | Samawah 156 and 99 mm, Erbil 552 and 265, Rabat 488 and 446 |
+
+The last line compares two estimates and does not say which one is nearer to the truth. In Iraq they differ widely, also in single months: January 2023 in Samawah has 2 mm in CHIRPS and 61 mm in NASA's model. Rain values should therefore not be quoted in a report before they are compared with a station.
+
+The rain provider refuses requests that come too fast: four files at a time were refused after about fifty, one at a time were not. The program now asks for one file a second, waits when it is refused, and stops if that does not help. The next run goes on from there.
+
+**Not tested:** the weekly worker with a real Supabase project, which needs the password of its role. Its tests use files and answers made in the providers' format.

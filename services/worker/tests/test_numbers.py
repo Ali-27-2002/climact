@@ -1,6 +1,8 @@
 """The arithmetic, against values worked out another way."""
 import json
 from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 import numpy as np
 import pytest
@@ -85,6 +87,79 @@ def test_a_rain_file_is_read_at_the_right_place(tmp_path):
 def test_a_month_that_is_not_there_is_told_apart(tmp_path):
     with pytest.raises(chirps.NotPublished):
         chirps.fetch(date(2030, 1, 1), address=str(tmp_path / '{:%Y.%m}.tif'))
+
+
+class Provider(BaseHTTPRequestHandler):
+    """Gives parts of files, and refuses the first requests, like the real one when it is asked too fast."""
+    folder, refusals, asked = None, 0, 0
+
+    def do_HEAD(self):
+        self.answer(body=False)
+
+    def do_GET(self):
+        self.answer(body=True)
+
+    def answer(self, body):
+        Provider.asked += 1
+        if Provider.refusals > 0:
+            Provider.refusals -= 1
+            return self.send_error(403)
+        file = Provider.folder / self.path[1:]
+        if not file.exists():
+            return self.send_error(404)
+        data = file.read_bytes()
+        first, last = 0, len(data) - 1
+        if part := self.headers.get('Range'):
+            first, last = int(part[6:].split('-')[0]), min(int(part.split('-')[1] or last), last)
+            self.send_response(206)
+            self.send_header('Content-Range', f'bytes {first}-{last}/{len(data)}')
+        else:
+            self.send_response(200)
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(last - first + 1))
+        self.end_headers()
+        if body:
+            self.wfile.write(data[first:last + 1])
+
+    def log_message(self, *_):
+        pass
+
+
+@pytest.fixture
+def provider(tmp_path, monkeypatch):
+    monkeypatch.setenv('no_proxy', '127.0.0.1')
+    monkeypatch.setenv('NO_PROXY', '127.0.0.1')
+    write(tmp_path / '2024.01.tif', np.full((2400, 7200), 7.0))
+    Provider.folder, Provider.refusals, Provider.asked = tmp_path, 0, 0
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Provider)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f'http://127.0.0.1:{server.server_port}/{{:%Y.%m}}.tif'
+    server.shutdown()
+
+
+def test_a_refusal_is_waited_out(provider):
+    Provider.refusals = 3
+    slept = []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        if seconds > chirps.PAUSE:
+            Provider.refusals = 0
+    rain = chirps.fetch(date(2024, 1, 1), address=provider, sleep=sleep)
+    assert set(rain.values.ravel()) == {7.0}
+    assert slept == [1, 60, 1]
+
+
+def test_it_stops_asking_when_refused_again_and_again(provider):
+    Provider.refusals = 10 ** 6
+    slept = []
+    with pytest.raises(chirps.Refused):
+        chirps.fetch(date(2024, 1, 1), address=provider, sleep=slept.append)
+    assert slept == [1, 60, 1, 300, 1]
+    assert Provider.asked < 20
+    Provider.refusals = 0
+    with pytest.raises(chirps.NotPublished):
+        chirps.fetch(date(2030, 1, 1), address=provider, sleep=slept.append)
 
 
 def test_requests_name_the_cell_and_not_the_site():

@@ -65,6 +65,22 @@ def test_rain_normals_and_percentages(store):
     assert store.db.execute('select count(*) from climate.observations').fetchone() == before
 
 
+def test_a_refusal_ends_the_run_and_the_next_one_goes_on(store):
+    asked = []
+
+    def refuses(month, region):
+        asked.append(month)
+        if month >= date(1995, 3, 1):
+            raise chirps.Refused
+        return rain_of(month)
+    assert not update_rain(store, TODAY, refuses, 'iraq')
+    assert asked[-1] == date(1995, 3, 1)  # no further month is asked for
+    assert read(store, 'rainfall', date(1995, 2, 1)) != []
+    asked.clear()
+    assert update_rain(store, TODAY, lambda month, region: asked.append(month) or rain_of(month), 'iraq')
+    assert asked[0] == date(1995, 3, 1)
+
+
 def test_a_failed_month_is_recorded_and_fetched_later(store):
     def broken(month, region):
         if month == date(2005, 1, 1):

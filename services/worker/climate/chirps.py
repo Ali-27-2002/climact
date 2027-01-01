@@ -1,4 +1,5 @@
 """CHIRPS v3.0 monthly rainfall, final version. https://www.chc.ucsb.edu/data/chirps3"""
+import time
 from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
@@ -12,6 +13,10 @@ from .grid import Grid
 from .regions import REGIONS, Region
 
 ADDRESS = 'https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/chirps-v3.0.{:%Y.%m}.tif'
+# The provider answers 403 and then keeps connections hanging when files are asked for too fast, seen on 1 January 2027:
+# four at a time were refused after fifty files, one at a time were not. So: one at a time, with a pause.
+PAUSE = 1
+WAITS = (60, 300)  # seconds before asking again after a refusal
 
 @dataclass(frozen=True)
 class Rain:
@@ -24,11 +29,30 @@ class NotPublished(Exception):
     pass
 
 
-def fetch(month: date, region: Region = REGIONS[0], address: str = ADDRESS) -> Rain:
+class Refused(Exception):
+    """The provider does not want more requests now. Asking for the next file would make it worse."""
+
+
+def fetch(month: date, region: Region = REGIONS[0], address: str = ADDRESS, sleep=time.sleep) -> Rain:
+    for wait in (*WAITS, None):
+        if address.startswith('http'):
+            sleep(PAUSE)
+        try:
+            return read(month, region, address)
+        except Refused:
+            if wait is None:
+                raise
+            sleep(wait)
+
+
+def read(month: date, region: Region, address: str) -> Rain:
     where = address.format(month)
-    source = f'/vsicurl/{where}' if where.startswith('https:') else where
+    online = where.startswith('http')
+    source = f'/vsicurl/{where}' if online else where
+    # Without NON_CACHED a refusal would be remembered, and asking again would change nothing.
     options = dict(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif',
-                   GDAL_HTTP_MAX_RETRY='4', GDAL_HTTP_RETRY_DELAY='5', GDAL_HTTP_TIMEOUT='120')
+                   CPL_VSIL_CURL_NON_CACHED=source, GDAL_HTTP_MAX_RETRY='1', GDAL_HTTP_RETRY_DELAY='5',
+                   GDAL_HTTP_CONNECTTIMEOUT='20', GDAL_HTTP_TIMEOUT='60')
     try:
         with rasterio.Env(**options), rasterio.open(source) as file:
             step = file.transform
@@ -42,6 +66,8 @@ def fetch(month: date, region: Region = REGIONS[0], address: str = ADDRESS) -> R
     except RasterioIOError as error:
         if '404' in str(error) or 'No such file' in str(error) or 'does not exist' in str(error):
             raise NotPublished(where) from error
+        if online:
+            raise Refused(where) from error
         raise
     values = raw.astype('float64')
     # The provider does not say how cells without data are marked. Rain cannot be negative.
