@@ -1,8 +1,8 @@
 # Raqim · رقيم
 
-**لكل رقم رقيم · Every figure keeps its record**
+**Every figure keeps its record · لكل رقم رقيم**
 
-[العربية](#بالعربية) · [Story](docs/10-story.md) · [Install](docs/08-installation.md) · [Contribute](CONTRIBUTING.md) · [Open tasks](https://github.com/ali-almohsen/raqim/issues)
+[Story](docs/10-story.md) · [Install](docs/08-installation.md) · [Contribute](CONTRIBUTING.md) · [Open tasks](https://github.com/ali-almohsen/raqim/issues) · [العربية](#بالعربية)
 
 ![The Arabic home page of Raqim: a clay tablet, one golden row of which leads to a figure in a report](docs/images/home-ar.png)
 
