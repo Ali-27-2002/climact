@@ -1,4 +1,4 @@
-import type { FieldWork } from '@climact/core';
+import type { FieldWork } from '@raqim/core';
 import { answer } from '@/lib/api';
 import { loadFieldWork } from '@/lib/field-work';
 

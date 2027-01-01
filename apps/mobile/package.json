@@ -1,5 +1,5 @@
 {
-  "name": "@climact/mobile",
+  "name": "@raqim/mobile",
   "version": "0.0.0",
   "private": true,
   "main": "index.ts",
@@ -10,9 +10,9 @@
     "test": "jest"
   },
   "dependencies": {
-    "@climact/core": "*",
-    "@climact/forms": "*",
-    "@climact/i18n": "*",
+    "@raqim/core": "*",
+    "@raqim/forms": "*",
+    "@raqim/i18n": "*",
     "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
     "@react-native-community/datetimepicker": "9.2.1",
     "@supabase/supabase-js": "2.121.0",

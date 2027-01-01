@@ -62,7 +62,7 @@ export function PlanForm({ kind, submit, slug, project, id, initial, options }: 
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
@@ -87,7 +87,7 @@ export function PlanForm({ kind, submit, slug, project, id, initial, options }: 
       ))}
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {submit}
       </button>
@@ -104,7 +104,7 @@ export function OwnTaskControls({ task, title, status }: { task: string; title: 
       <input type="hidden" name="locale" value={useLocale()} />
       <input type="hidden" name="task" value={task} />
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(state.problem === 'denied' ? 'problems.notYours' : 'problems.unavailable')}
         </p>
       )}

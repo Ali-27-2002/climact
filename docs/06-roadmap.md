@@ -2,6 +2,8 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
+The project was called CLIMACT until 1 January 2027 and is now Raqim (رقيم). What was tried on `climact-dev` and climact-staging.vercel.app was tried under the old name.
+
 ## 1. Order of work
 
 Your nine modules are kept, in a different order. MEAL and reports come before climate data, as in your blueprint: they are what an NGO pays for first, and they work without climate data. Reports come before the AI assistant, because the assistant drafts on top of the frozen figures that reports introduce. Notifications come last, because each earlier module defines what is worth notifying about.
@@ -25,6 +27,8 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 **If time or money runs short:** Modules 1–6 are a sellable product without climate data or AI. Climate values become a further kind of evidence for indicators when Module 7 arrives.
 
+**Changed by the owner on 1 January 2027:** climate comes first, together with the work of organizations, and Raqim is developed as an open-source program for others to install, not as a service the owner runs. So Module 7 began before Modules 5 and 6, and pilots are no longer a condition for going on. They stay the way to learn whether the program is useful, for whoever installs it.
+
 ## 2. When a module is finished
 
 1. Every "must" in the PRD passes its test, in Arabic and in English.
@@ -39,7 +43,7 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 |---|---|---|
 | Is data safe? | No submission lost in the whole pilot | Stop features until solved |
 | Do collectors use it? | 70% submit weekly in week 6 | Observe in the field, simplify, repeat |
-| Would they leave Kobo? | The organization prefers CLIMACT for its next project | Make Kobo the collector, and CLIMACT the evidence and reporting layer |
+| Would they leave Kobo? | The organization prefers Raqim for its next project | Make Kobo the collector, and Raqim the evidence and reporting layer |
 
 ## 4. Module 1
 
@@ -205,7 +209,7 @@ Approved by the owner on 28 December 2026.
 | 1 | The app itself: Arabic and English, sign-in with the second step, encrypted storage, installed on a real phone | MOB-5: a build without encryption refuses to store anything | Built, tested with imitated encryption and network. Built on Expo's servers and installed on the owner's Android phone on 28 December 2026. The owner reports: it opened at the sign-in page, which it reaches only when SQLCipher is present; signing in worked; it opened in flight mode after being closed, still signed in; changing the language and back worked. **Open:** the second step with an authenticator app on the phone, how Arabic looks on the screen (no screenshot seen), a phone other than this one |
 | 2 | Bringing projects, sites and forms to the phone through `/api/v1` | MOB-1: a cold start in flight mode shows them | Built and tested on 28 December 2026 with an imitated phone and network, and the endpoints against the real access rules. **Open:** on the owner's phone, which needs the website published and a new build |
 | 3 | Filling in without signal: drafts, conditions, location, photos | MOB-1, MOB-2: the app is killed during entry | Built and tested on 28 December 2026 with an imitated phone: entry was stopped at every single write, and at most the last step was lost. **Open:** everything that needs a real phone, that is camera, gallery, location without signal, the date window, a photo taken while Android had closed the app, and large forms on a slow phone |
-| 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | |
+| 4 | Sending: answers first, photos after them, returned answers and corrections, the state of each submission | MOB-2, MOB-3, MOB-4: the app is killed and the connection cut during sending; nothing is lost or doubled | Built and tested on 1 January 2027: with an imitated phone and website, the connection was cut at every request, before and after the website heard it, and the app stopped before every write. The endpoints were tested against the real access rules. **Open:** a real phone, a real network, large photos over a slow one |
 | 5 | Hard cases: expired session, another person on the same phone, removed from a project, full storage, wrong clock, an outdated app | Each case tried on the reference phone | |
 | 6 | Map of the project area without signal | MOB-6, a "should" | Proposed for after Pilot 1 |
 
@@ -226,7 +230,7 @@ Approved by the owner on 28 December 2026.
 - After the password alone, a person with an authenticator app is not signed in; closing the app there starts again.
 - Creating an account, resetting a password and setting up the authenticator app stay on the website.
 - The app starts in Arabic unless the phone is set to English. Changing the language restarts the app, because Android mirrors the layout only at start.
-- The app's identifier is `app.climact.mobile`. It can change until the first release on Google Play, not after.
+- The app's identifier is `app.raqim.mobile`, since 1 January 2027. A phone with the earlier one (`app.climact.mobile`) gets the new app beside the old one, and nothing moves over. It can change until the first release on Google Play, not after.
 
 **Decided in step 2:**
 
@@ -244,4 +248,25 @@ Approved by the owner on 28 December 2026.
 - Sites are chosen from a list. The questions of a form are shown only when filling it in.
 - Location is asked for only when the button is pressed, never in the background. Photos taken in the app are not saved to the gallery by the app; some camera apps may do so themselves.
 
+**Decided in step 4:**
+
+- The phone sends by itself: when the app opens or comes to the front, when a form is finished, and after a failed attempt. There is no separate button; "Update" does it too. Nothing is sent while the app is closed.
+- What has arrived leaves the phone. The list "Answers you sent" comes from the website, so it is the same on a new phone.
+- Answers outside the limits of a question are stored and marked for the reviewer, because the phone holds the only copy.
+- While answers may be on their way they cannot be changed.
+- What the website refuses stays on the phone, with the reason, until the person corrects or deletes it.
+
 **Needed from the owner:** an Android phone, and a free Expo account that they create themselves.
+
+## 8. Module 7
+
+Begun on 1 January 2027, at the owner's wish before Modules 5 and 6.
+
+| Step | Work | Proven by | State |
+|---|---|---|---|
+| 1 | Climate tables with their rules, monthly rain and temperature for sites, the page and the CSV file | CLI-1, CLI-3, CLI-6, CLI-8; CLI-2 for sites | Built and tested with made-up values in the providers' format. **Open:** fetching from the real providers, the worker on a real Supabase project, review of the methods by a climate specialist |
+| 2 | The same for any place, from the command line | Each row carries its source | Built and tested the same way. **Open:** a run with real data |
+| 3 | Governorates and districts | CLI-2 | Waits for a boundary source whose licence and version are clear |
+| 4 | Map with climate layers | CLI-5 | |
+| 5 | Drought index and hot days | | Waits for the specialist |
+| 6 | Values quoted in reports | CLI-4 | With Module 6. The database already keeps replaced values |

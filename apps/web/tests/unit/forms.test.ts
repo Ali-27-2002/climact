@@ -1,4 +1,4 @@
-import { type Answer, answerProblems, answersSchema, cleanAnswers, definitionSchema, emptyDefinition, labelIn, numberOf, problemsOf, type Question, visibleQuestions } from '@climact/forms';
+import { type Answer, answerProblems, answersSchema, cleanAnswers, definitionSchema, emptyDefinition, labelIn, numberOf, problemsOf, type Question, visibleQuestions } from '@raqim/forms';
 import { describe, expect, it, test } from 'vitest';
 import { draftSchema } from '../../src/lib/form-rules';
 

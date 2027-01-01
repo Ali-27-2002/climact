@@ -5,7 +5,7 @@ import { useActionState } from 'react';
 import { addToTeam, changeTeam } from '@/lib/project-actions';
 import { type ProjectRole, projectRoles, type TeamState } from '@/lib/project-rules';
 
-const quiet = 'cursor-pointer py-2 text-river underline underline-offset-4 disabled:cursor-wait disabled:opacity-70';
+const quiet = 'cursor-pointer py-2 link disabled:cursor-wait disabled:opacity-70';
 const danger = 'cursor-pointer py-2 text-alarm underline underline-offset-4 disabled:cursor-wait disabled:opacity-70';
 const box = 'min-w-0 rounded-md border border-muted bg-surface px-3 py-3 text-start';
 
@@ -24,7 +24,7 @@ function Hidden({ slug, project }: Where) {
 function Problem({ problem }: TeamState) {
   const t = useTranslations('projects.problems');
   return problem ? (
-    <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+    <p role="alert" className="notice notice-alarm">
       {t(problem)}
     </p>
   ) : null;
@@ -68,7 +68,7 @@ export function AddToTeamForm({ people, ...where }: Where & { people: { id: stri
       </div>
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {t('add')}
       </button>
@@ -94,7 +94,7 @@ export function TeamControls({ person, name, role, ...where }: Where & { person:
         {/* Opens first, acts second, so that one stray tap removes nobody. */}
         <details>
           <summary className={danger}>{t('remove')}</summary>
-          <div className="mt-2 grid justify-items-start gap-2 border-s-4 border-alarm ps-4">
+          <div className="mt-2 grid justify-items-start gap-2 notice notice-alarm">
             <p>{t('removeText')}</p>
             <button name="do" value="remove" disabled={pending} className={danger}>
               {t('removeConfirm')}

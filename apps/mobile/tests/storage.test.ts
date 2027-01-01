@@ -5,7 +5,7 @@ jest.mock('expo-sqlite', () => jest.requireActual('./fakes/phone').sqlite);
 jest.mock('expo-secure-store', () => jest.requireActual('./fakes/phone').secureStore);
 jest.mock('expo-crypto', () => jest.requireActual('./fakes/phone').crypto);
 
-const KEY = 'climact.database-key';
+const KEY = 'raqim.database-key';
 beforeEach(() => phone.reset());
 
 describe('a build without encryption', () => {

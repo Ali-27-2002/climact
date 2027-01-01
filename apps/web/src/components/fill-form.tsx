@@ -1,6 +1,6 @@
 'use client';
 
-import { answerProblems, type Answers, cleanAnswers, type Definition, visibleQuestions } from '@climact/forms';
+import { answerProblems, type Answers, cleanAnswers, type Definition, visibleQuestions } from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +12,7 @@ import type { PhotoProblem, SubmissionProblem } from '@/lib/submission-rules';
 import { FormFields, useAnswers } from './form-fields';
 
 const box = 'w-full min-w-0 rounded-md border border-muted bg-surface px-3 py-3 text-start';
-const main = 'cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70';
+const main = 'cursor-pointer button disabled:cursor-wait disabled:opacity-70';
 type Where = { slug: string; project: string };
 
 const fields = (values: Record<string, string>) => {
@@ -129,14 +129,14 @@ function OneForm({ slug, project, sites, correction, onAgain, ...asked }: FillPr
   const detail = `/o/${slug}/projects/${project}/submissions/${submission}`;
   if (step === 'photos' || step === 'photosLeft' || step === 'done')
     return (
-      <div ref={result} tabIndex={-1} className="mt-8 grid justify-items-start gap-4 rounded-lg border border-line bg-surface p-5">
-        <p role="status" className="border-s-4 border-reed ps-4 leading-relaxed">
+      <div ref={result} tabIndex={-1} className="mt-8 grid justify-items-start gap-4 card">
+        <p role="status" className="notice">
           {t(step === 'done' ? 'sent' : 'answersSent')}
         </p>
         {step === 'photos' && <p>{t('sendingPhotos', progress)}</p>}
         {step === 'photosLeft' && (
           <>
-            <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+            <p role="alert" className="notice notice-alarm">
               {t('photosLeft', { count: progress.all - progress.done })} {t(`photoProblems.${photoProblem!}`)}
             </p>
             <button type="button" onClick={sendPhotos} className={main}>
@@ -151,7 +151,7 @@ function OneForm({ slug, project, sites, correction, onAgain, ...asked }: FillPr
                 {t('fillAgain')}
               </button>
             )}
-            <Link href={detail} className="py-2 text-river underline underline-offset-4">
+            <Link href={detail} className="py-2 link">
               {t('open')}
             </Link>
           </>
@@ -160,7 +160,7 @@ function OneForm({ slug, project, sites, correction, onAgain, ...asked }: FillPr
     );
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 grid gap-6 rounded-lg border border-line bg-surface p-5">
+    <form onSubmit={submit} noValidate className="mt-8 grid gap-6 card">
       {sites.length > 0 && (
         <div className="grid gap-2">
           <label htmlFor="site" className="font-semibold">
@@ -178,17 +178,17 @@ function OneForm({ slug, project, sites, correction, onAgain, ...asked }: FillPr
       )}
       <FormFields definition={definition} entered={entered} problems={problems} />
       {wrong > 0 && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t('wrong', { count: wrong })}
         </p>
       )}
       {problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${problem}`)}
           {(problem === 'sentBefore' || problem === 'closed') && (
             <>
               {' '}
-              <Link href={detail} className="text-river underline underline-offset-4">
+              <Link href={detail} className="link">
                 {t('open')}
               </Link>
             </>

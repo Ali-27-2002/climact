@@ -23,11 +23,11 @@ export default async function CorrectPage({ params }: PageProps<'/[locale]/o/[sl
   const named = definition.questions.filter(({ type }) => type === 'photo').flatMap(({ key }) => [answers[key] ?? []].flat().map(String));
   return (
     <div className="max-w-2xl py-10">
-      <Link href={here} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={here} className="inline-block py-2 link">
         <bdi>{displayName(submission.version, locale)}</bdi>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('correct')}</h1>
-      <div className="mt-6 border-s-4 border-alarm ps-4">
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('correct')}</h1>
+      <div className="mt-6 notice notice-alarm">
         <p className="font-semibold">{t('reason')}</p>
         <p dir="auto" className="mt-1 leading-relaxed whitespace-pre-wrap wrap-anywhere">
           {submission.review_note}

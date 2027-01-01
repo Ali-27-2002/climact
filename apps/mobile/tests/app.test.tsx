@@ -1,4 +1,4 @@
-import ar from '@climact/i18n/ar.json';
+import ar from '@raqim/i18n/ar.json';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert, BackHandler, I18nManager } from 'react-native';
 import { App } from '../src/app';
@@ -51,7 +51,7 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_SITE_URL = 'https://example.org';
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
   replies = { '/token': { status: 200, body: session() }, '/user': { status: 200, body: user }, '/logout': { status: 204, body: {} },
-    '/api/v1/projects': { status: 200, body: work }, [questions]: { status: 200, body: { id: work.projects[0]!.forms[0]!.version_id, definition } } };
+    '/api/v1/submissions': { status: 200, body: { submissions: [] } }, '/api/v1/projects': { status: 200, body: work }, [questions]: { status: 200, body: { id: work.projects[0]!.forms[0]!.version_id, definition } } };
   global.fetch = jest.fn(async (input: RequestInfo | URL) => {
     const path = new URL(String(input)).pathname.replace('/auth/v1', '');
     calls.push(path);
@@ -493,12 +493,38 @@ describe('filling in without a connection', () => {
     expect(await screen.findByText(ar.mobile.otherPerson)).toBeOnTheScreen();
     expect(JSON.stringify(phone.disk.file.prepare('select * from kept').all())).not.toContain('omar');
 
-    replies = { '/token': { status: 200, body: session() }, '/api/v1/projects': { status: 200, body: { ...work, projects: [] } } }; // the project is closed meanwhile
+    replies = { '/token': { status: 200, body: session() }, '/api/v1/submissions': { status: 200, body: { submissions: [] } }, '/api/v1/projects': { status: 200, body: { ...work, projects: [] } } }; // the project is closed meanwhile
     await signIn();
     await screen.findByText(ar.projects.noneForYou);
     await press('جودة الماء');
     expect(await screen.findByRole('radio', { name: 'نهر' })).toBeChecked();
     await press(ar.mobile.finish);
     expect(await screen.findByText(new RegExp(ar.mobile.states.waiting))).toBeOnTheScreen();
+  });
+
+  it('sends a finished form when the connection is back, and opens a returned one for correction', async () => {
+    await fireEvent.press(screen.getByRole('radio', { name: 'نهر' }));
+    await press(ar.mobile.finish);
+    await screen.findByText(new RegExp(ar.mobile.states.waiting));
+    const { id } = phone.disk.file.prepare('select id from submissions').get() as { id: string };
+    const sent = {
+      id, project_id: work.projects[0]!.id, form_id: work.projects[0]!.forms[0]!.id, version_id: work.projects[0]!.forms[0]!.version_id, name: 'Water', name_ar: 'جودة الماء',
+      status: 'returned', revision: 1, note: 'أي نهر؟', collected_at: '2026-12-01T08:00:00Z', site: null, answers: { q1: 'o2', q9: ['77777777-7777-4777-8777-777777777777'] },
+    };
+    replies = {
+      '/token': { status: 200, body: session() }, '/api/v1/projects': { status: 200, body: work }, '/api/v1/submissions': { status: 200, body: { submissions: [sent] } },
+      '/api/v1/sync/submissions': { status: 200, body: { results: [{ id, result: 'created' }] } },
+    };
+    await restart();
+    expect(rows()).toEqual([]);
+    expect(screen.queryByText(ar.mobile.unsent)).toBeNull();
+    expect(await screen.findByText(/أي نهر؟/)).toBeOnTheScreen();
+    await press('جودة الماء');
+    expect(await screen.findByRole('radio', { name: 'نهر' })).toBeChecked();
+    expect(screen.getByText(ar.mobile.photos.sent)).toBeOnTheScreen(); // the picture itself is on the website only
+    await press(ar.mobile.photos.removeOne.replace('{number}', '1'));
+    await waitFor(() => expect(screen.queryByText(ar.mobile.photos.sent)).toBeNull());
+    expect(phone.disk.file.prepare('select state, corrects, answers from submissions').get()).toMatchObject({ state: 'draft', corrects: 1 });
+    await waitFor(() => expect(answers()).toEqual({ q1: 'o2', q9: [] }));
   });
 });

@@ -1,4 +1,4 @@
-import { type Answers, answersSchema, definitionSchema } from '@climact/forms';
+import { type Answers, answersSchema, definitionSchema } from '@raqim/forms';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { displayName } from './organization-rules';

@@ -1,4 +1,4 @@
-import type { FieldWork } from '@climact/core';
+import type { FieldWork } from '@raqim/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const page = 1000; // the most rows Supabase gives in one answer

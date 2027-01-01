@@ -18,7 +18,7 @@ export default async function OrganizationSettingsPage({ params }: PageProps<'/[
   const t = await getTranslations('organizations');
   return (
     <section className="max-w-md py-10">
-      <h1 className="text-3xl font-semibold">{t('settings.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('settings.title')}</h1>
       <OrganizationForm
         action={updateOrganization}
         fields={['name', 'name_ar', 'kind', 'country_code', 'timezone', 'website', 'description']}

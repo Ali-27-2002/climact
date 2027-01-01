@@ -15,7 +15,7 @@ export function TwoStepRule({ slug, on, ready }: { slug: string; on: boolean; re
       <h2 className="text-xl font-semibold">{t('title')}</h2>
       <p className="mt-3 leading-relaxed text-muted">{t(on ? 'on' : 'off')}</p>
       {state.problem && (
-        <p role="alert" className="mt-4 border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="mt-4 notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
@@ -27,7 +27,7 @@ export function TwoStepRule({ slug, on, ready }: { slug: string; on: boolean; re
             name="rule"
             value={on ? 'off' : 'on'}
             disabled={pending}
-            className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river disabled:cursor-wait disabled:opacity-70"
+            className="cursor-pointer button-quiet disabled:cursor-wait disabled:opacity-70"
           >
             {t(on ? 'turnOff' : 'turnOn')}
           </button>
@@ -35,7 +35,7 @@ export function TwoStepRule({ slug, on, ready }: { slug: string; on: boolean; re
       ) : (
         <p className="mt-4 leading-relaxed">
           {t('problems.needTwoStep')}{' '}
-          <Link href="/account/two-step" className="text-river underline underline-offset-4">
+          <Link href="/account/two-step" className="link">
             {t('setUp')}
           </Link>
         </p>

@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { NavLink } from '@/components/nav-link';
 import { Link } from '@/i18n/routing';
 import { displayName } from '@/lib/organization-rules';
 import { loadOrganization, myOrganizations } from '@/lib/organizations';
@@ -11,29 +12,29 @@ export default async function OrganizationLayout({ children, params }: LayoutPro
 
   return (
     <>
-      <nav aria-label={t('menu')} className="flex flex-wrap items-center gap-x-5 border-b border-line py-3">
-        <Link href={`/o/${slug}`} className="py-2 font-semibold">
+      <nav aria-label={t('menu')} className="bleed flex flex-wrap items-center gap-x-5 [--bleed:var(--surface)]">
+        <NavLink href={`/o/${slug}`} exact>
           <bdi>{displayName(organization, locale)}</bdi>
-        </Link>
+        </NavLink>
         {can('org.access') && (
-          <Link href={`/o/${slug}/projects`} className="py-2 text-river underline underline-offset-4">
+          <NavLink href={`/o/${slug}/projects`}>
             {(await getTranslations('projects'))('title')}
-          </Link>
+          </NavLink>
         )}
         {can('member.read') && (
-          <Link href={`/o/${slug}/members`} className="py-2 text-river underline underline-offset-4">
+          <NavLink href={`/o/${slug}/members`}>
             {(await getTranslations('members'))('title')}
-          </Link>
+          </NavLink>
         )}
         {can('audit.read') && (
-          <Link href={`/o/${slug}/log`} className="py-2 text-river underline underline-offset-4">
+          <NavLink href={`/o/${slug}/log`}>
             {(await getTranslations('audit'))('title')}
-          </Link>
+          </NavLink>
         )}
         {can('org.update') && (
-          <Link href={`/o/${slug}/settings`} className="py-2 text-river underline underline-offset-4">
+          <NavLink href={`/o/${slug}/settings`}>
             {t('settings.title')}
-          </Link>
+          </NavLink>
         )}
         {others.length > 0 && (
           <details className="ms-auto">
@@ -42,7 +43,7 @@ export default async function OrganizationLayout({ children, params }: LayoutPro
               {others.map((other) => (
                 <li key={other.id}>
                   {/* A plain link loads a fresh page, so nothing of the previous organization stays in memory. */}
-                  <a href={`/${locale}/o/${other.slug}`} className="block py-2 text-river underline underline-offset-4">
+                  <a href={`/${locale}/o/${other.slug}`} className="block py-2 link">
                     <bdi>{displayName(other, locale)}</bdi>
                   </a>
                 </li>
@@ -54,13 +55,13 @@ export default async function OrganizationLayout({ children, params }: LayoutPro
       {can('org.access') ? (
         children
       ) : (
-        <p role="alert" className="mt-10 border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="mt-10 notice notice-alarm">
           {organization.status !== 'active' ? (
             t('blocked.suspended')
           ) : (
             <>
               {t('blocked.mfa')}{' '}
-              <Link href="/account/two-step" className="text-river underline underline-offset-4">
+              <Link href="/account/two-step" className="link">
                 {(await getTranslations('twoStep.rule'))('setUp')}
               </Link>
             </>

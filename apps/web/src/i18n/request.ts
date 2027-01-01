@@ -7,7 +7,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
   return {
     locale,
-    messages: (await import(`@climact/i18n/${locale}.json`)).default,
+    messages: (await import(`@raqim/i18n/${locale}.json`)).default,
     timeZone: 'Asia/Baghdad',
   };
 });

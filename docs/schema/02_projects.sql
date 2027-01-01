@@ -1,4 +1,4 @@
--- CLIMACT schema design · 02 Background jobs
+-- Raqim schema design · 02 Background jobs
 -- Status: DESIGN DRAFT. Moves into a migration with the first module that needs background work.
 
 -- Durable background work, claimed with FOR UPDATE SKIP LOCKED. Not reachable through the API.
@@ -22,11 +22,11 @@ alter table private.jobs enable row level security;
 
 -- Background worker identity: least privilege instead of the all-powerful service key.
 do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'climact_worker') then
-    create role climact_worker nologin;
+  if not exists (select 1 from pg_roles where rolname = 'raqim_worker') then
+    create role raqim_worker nologin;
   end if;
 end $$;
-grant usage on schema private to climact_worker;
+grant usage on schema private to raqim_worker;
 
 -- An expired lease is claimable again, so a crashed worker never strands a job. A job that crashed on
 -- its last attempt is marked dead. Delivery is at-least-once: every handler must be idempotent.
@@ -55,4 +55,4 @@ language sql volatile security definer set search_path = '' as $$
     last_error   = p_error
   where id = p_id and status = 'running'
 $$;
-grant execute on function private.claim_job(text[], interval), private.finish_job(bigint, text) to climact_worker;
+grant execute on function private.claim_job(text[], interval), private.finish_job(bigint, text) to raqim_worker;

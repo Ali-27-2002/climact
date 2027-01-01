@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { ProjectStatusTag } from '@/components/project-status-tag';
 import { Link } from '@/i18n/routing';
 import { displayName } from '@/lib/organization-rules';
 import { loadOrganization } from '@/lib/organizations';
@@ -26,12 +27,12 @@ export default async function ProjectsPage({ params, searchParams }: PageProps<'
   const t = await getTranslations('projects');
 
   return (
-    <div className="max-w-2xl py-10">
-      <h1 className="text-3xl font-semibold">{t('title')}</h1>
+    <div className="max-w-3xl py-10">
+      <h1 className="text-4xl leading-snug font-semibold">{t('title')}</h1>
       {can('project.create') && (
         <Link
           href={`/o/${slug}/projects/new`}
-          className="mt-6 inline-block rounded-md bg-river px-5 py-3 font-semibold text-ground"
+          className="mt-6 inline-block button"
         >
           {t('create.title')}
         </Link>
@@ -39,7 +40,7 @@ export default async function ProjectsPage({ params, searchParams }: PageProps<'
       {status && (
         <p role="status" className="mt-6 leading-relaxed">
           {t('filtered', { status: t(`statuses.${status}`), count: data.length })}{' '}
-          <Link href={`/o/${slug}/projects`} className="inline-block py-2 text-river underline underline-offset-4">
+          <Link href={`/o/${slug}/projects`} className="inline-block py-2 link">
             {t('back')}
           </Link>
         </p>
@@ -49,15 +50,15 @@ export default async function ProjectsPage({ params, searchParams }: PageProps<'
       )}
       <ul className="mt-8 grid gap-4">
         {data.map((project) => (
-          <li key={project.id} className="rounded-lg border border-line bg-surface p-5">
+          <li key={project.id} className="card">
             <Link
               href={`/o/${slug}/projects/${project.id}`}
-              className="inline-block py-1 text-lg font-semibold wrap-anywhere text-river underline underline-offset-4"
+              className="inline-block py-1 text-xl font-semibold wrap-anywhere link"
             >
               <bdi>{displayName(project, locale)}</bdi>
             </Link>
             <p className="mt-1 wrap-anywhere text-muted">
-              <bdi>{project.code}</bdi> · {t(`statuses.${project.status}`)}
+              <bdi>{project.code}</bdi> · <ProjectStatusTag status={project.status}>{t(`statuses.${project.status}`)}</ProjectStatusTag>
               {project.funder && (
                 <>
                   {' '}

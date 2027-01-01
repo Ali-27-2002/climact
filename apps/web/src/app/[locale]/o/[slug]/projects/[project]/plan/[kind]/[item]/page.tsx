@@ -38,10 +38,10 @@ export default async function PlanItemPage({ params }: Props) {
 
   return (
     <section className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects/${project}/plan`} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={`/o/${slug}/projects/${project}/plan`} className="inline-block py-2 link">
         {t('title')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t(title)}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t(title)}</h1>
       {!team.length && <p className="mt-3 leading-relaxed text-muted">{t('noTeam')}</p>}
       <PlanForm
         kind={isTask ? 'tasks' : 'activities'}

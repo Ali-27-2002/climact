@@ -94,12 +94,12 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
 
   return (
     <div className="max-w-2xl py-10">
-      <h1 className="text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-3 leading-relaxed text-muted">{t('text', { zone: zoneName(organization.timezone, locale) })}</p>
       {entries.length === 0 && <p className="mt-8">{t('none')}</p>}
       <ol className="mt-8 grid gap-4">
         {entries.map(({ id, event, table_name, person, project, item, email, role, changes, actor_id, created_at }) => (
-          <li key={id} className="rounded-lg border border-line bg-surface p-5 leading-relaxed">
+          <li key={id} className="card leading-relaxed">
             <p className="font-semibold">{t(`events.${event}`)}</p>
             {project && (
               <p className="wrap-anywhere">
@@ -148,14 +148,14 @@ export default async function LogPage({ params, searchParams }: PageProps<'/[loc
       </ol>
       <nav aria-label={t('pages')} className="mt-8 flex flex-wrap gap-6">
         {older && (
-          <Link href={`/o/${slug}/log`} className="py-2 text-river underline underline-offset-4">
+          <Link href={`/o/${slug}/log`} className="py-2 link">
             {t('newest')}
           </Link>
         )}
         {data.length > pageSize && (
           <Link
             href={{ pathname: `/o/${slug}/log`, query: { before: entries.at(-1)!.id } }}
-            className="py-2 text-river underline underline-offset-4"
+            className="py-2 link"
           >
             {t('older')}
           </Link>

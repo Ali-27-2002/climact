@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ar from '@climact/i18n/ar.json';
-import en from '@climact/i18n/en.json';
+import ar from '@raqim/i18n/ar.json';
+import en from '@raqim/i18n/en.json';
 import { describe, expect, it } from 'vitest';
 
 function flatten(node: object, prefix = ''): [string, string][] {

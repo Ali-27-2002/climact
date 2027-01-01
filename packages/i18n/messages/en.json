@@ -1,15 +1,15 @@
 {
   "app": {
-    "name": "CLIMACT",
-    "description": "A platform to manage climate projects, collect their field data and measure their impact.",
+    "name": "Raqim",
+    "description": "Open-source software for climate data, field data and projects, where every figure is tied to its evidence.",
     "skip": "Skip to content",
     "language": "Language",
     "account": "Account"
   },
   "home": {
-    "title": "Every figure in your report leads back to its evidence",
-    "intro": "CLIMACT keeps field data, project indicators and climate data in one place, so you always know where a number came from and who checked it.",
-    "status": "The platform is in development and being tested.",
+    "title": "Every figure keeps its record",
+    "intro": "A raqim is the clay tablet on which the people of ancient Iraq kept their accounts. Raqim today is an open-source program that ties every figure, from rainfall and temperature to field data, to its source and evidence.",
+    "status": "Raqim is in development. It begins with Iraq and is built to cover the Middle East and North Africa.",
     "chain": {
       "title": "From the report to the field",
       "report": {
@@ -28,6 +28,29 @@
         "title": "Site",
         "text": "A known place, with its climate data and their source."
       }
+    },
+    "start": "Create an account",
+    "source": "Source code on GitHub",
+    "parts": {
+      "title": "What you can do with it",
+      "climate": {
+        "title": "The climate of each site",
+        "text": "Monthly rainfall and temperature since 1991, compared with normal. Every figure comes with its source and method."
+      },
+      "forms": {
+        "title": "Data from the field",
+        "text": "Build a form or bring one from KoboToolbox, collect answers with photos and places, and review them before use."
+      },
+      "plan": {
+        "title": "An organized project",
+        "text": "Activities, tasks, sites, documents and the team, and what is overdue."
+      }
+    },
+    "open": {
+      "title": "Open source, and Arabic first",
+      "text": "Any organization can run it on its own server and change it, and any programmer or climate specialist can contribute.",
+      "contribute": "How to contribute",
+      "install": "Installation guide"
     }
   },
   "notFound": {
@@ -220,7 +243,7 @@
     "revoke": "Revoke",
     "revokeOf": "Revoke the invitation of {email}",
     "invitation": "Invitation to an organization",
-    "signInFirst": "You are invited to join an organization on CLIMACT. Sign in or create an account with the email address that was invited.",
+    "signInFirst": "You are invited to join an organization on Raqim. Sign in or create an account with the email address that was invited.",
     "newAccount": "Create an account",
     "haveAccount": "I have an account",
     "signedInAs": "You are signed in as <email></email>.",
@@ -407,6 +430,104 @@
       "label": "Map of sites",
       "plain": "The base map is not available right now. You can still type coordinates or choose a file.",
       "failed": "This browser cannot show the map. You can still type coordinates or choose a file."
+    }
+  },
+  "climate": {
+    "title": "Climate",
+    "text": "Rainfall and temperature at the project's sites. Every figure comes with its source and method.",
+    "show": "Show climate data",
+    "back": "Project",
+    "noSites": "There are no sites yet. Add a site to have climate data computed for it.",
+    "none": "There are no values for this site yet. Data is fetched from the sources every week, starting with 1991.",
+    "noneOfKind": "There are no values in this period.",
+    "site": "Site",
+    "span": "Period",
+    "spans": {
+      "24": "Last 2 years",
+      "60": "Last 5 years",
+      "120": "Last 10 years"
+    },
+    "apply": "Show",
+    "rain": {
+      "title": "Rainfall",
+      "normal": "Normal",
+      "chart": "Monthly rainfall in millimetres compared with normal",
+      "legend": "Bars: rainfall. Line at each bar: normal for the same month (1991–2020)."
+    },
+    "temperature": {
+      "title": "Temperature",
+      "chart": "Monthly temperature in degrees Celsius",
+      "legend": "Line: mean of the month. Band: between the mean daily minimum and the mean daily maximum."
+    },
+    "latest": "Latest month: {month}",
+    "month": "Month",
+    "table": "All values as a table",
+    "status": "Status",
+    "kinds": {
+      "observed": "Observed",
+      "modelled": "Modelled",
+      "estimated": "Estimated"
+    },
+    "kindsText": {
+      "observed": "Measured by a station.",
+      "modelled": "Output of an atmospheric model, not a measurement at the site.",
+      "estimated": "An estimate from satellites and rain gauges, not a measurement at the site."
+    },
+    "finality": {
+      "final": "Final",
+      "preliminary": "Preliminary, may change",
+      "near_real_time": "Near real time, may change"
+    },
+    "gap": "No value",
+    "gaps": {
+      "provider_fill_value": "The source did not give a value for every day.",
+      "insufficient_coverage": "There is not enough data.",
+      "normal_too_low": "Normal rainfall of this month is under 5 mm, so a percentage is meaningless.",
+      "cloud": "Clouds hid the image."
+    },
+    "grid": "Grid estimate for the area around the site, cell size {resolution}",
+    "cite": {
+      "open": "Source and method",
+      "source": "Source",
+      "dataset": "Dataset",
+      "area": "Place",
+      "areaText": "{name}, outline no. {version}",
+      "period": "Period",
+      "method": "Method",
+      "kind": "Kind of value",
+      "resolution": "Size of a grid cell",
+      "coverage": "Part of the area with data",
+      "retrieved": "Fetched on",
+      "citation": "Citation",
+      "licence": "Licence",
+      "version": "Version {version}"
+    },
+    "review": "The methods are waiting for review by a climate specialist. Do not use the figures in an official report before that.",
+    "export": {
+      "title": "Download the values",
+      "text": "All monthly values of this site since 1991. Every row carries its source and method. The file opens in Excel.",
+      "csv": "Download CSV",
+      "semicolon": "Download CSV with semicolons (Excel in Arabic)",
+      "failed": "The file could not be prepared right now. Please try again shortly."
+    },
+    "columns": {
+      "place": "Site",
+      "indicator": "Indicator",
+      "start": "From",
+      "end": "To",
+      "value": "Value",
+      "unit": "Unit",
+      "missing": "Why there is no value",
+      "status": "Status",
+      "kind": "Kind of value",
+      "source": "Source",
+      "dataset": "Dataset",
+      "resolution": "Cell size",
+      "method": "Method",
+      "boundary": "Site outline no.",
+      "retrieved": "Fetched on",
+      "citation": "Citation",
+      "licence": "Licence"
     }
   },
   "plan": {
@@ -1049,13 +1170,13 @@
     "wait": "One moment…",
     "cancel": "Back",
     "otherLanguage": "العربية",
-    "noAccount": "No account yet? Create one on the CLIMACT website.",
+    "noAccount": "No account yet? Create one on the Raqim website.",
     "update": "Update",
     "updating": "Updating…",
     "updatedAt": "Last updated: {date}",
     "notUpdated": "The projects have not been downloaded to this phone yet. The first time needs an internet connection.",
     "syncProblems": {
-      "offline": "There is no internet connection. The app shows what is stored on this phone.",
+      "offline": "There is no internet connection. The app shows what is stored on this phone, and sends finished answers when the connection is back.",
       "unavailable": "Updating did not work now. The app shows what is stored on this phone. Try again shortly.",
       "updateApp": "This version of the app is too old and no longer receives data. Install the new one."
     },
@@ -1073,7 +1194,9 @@
     "unsent": "Answers on this phone, not sent",
     "states": {
       "draft": "Draft, not finished",
-      "waiting": "Finished, waiting to be sent"
+      "waiting": "Finished, waiting to be sent",
+      "photos": "Answers have arrived, photos are waiting to be sent",
+      "refused": "Not accepted"
     },
     "changedAt": "Last changed: {date}",
     "finish": "Finish",
@@ -1099,14 +1222,30 @@
       "refused": "You did not allow the app to use the camera. Allow it in the phone settings.",
       "unreadable": "The phone could not read one of the photos. Try another.",
       "notStored": "The phone could not save one of the photos. Its storage may be full.",
-      "removeOne": "Remove photo {number}"
-    }
+      "removeOne": "Remove photo {number}",
+      "sent": "Photo sent earlier"
+    },
+    "refused": {
+      "sentBefore": "These answers had arrived in an earlier attempt, before you changed them. The last change was not saved on the website and is still on this phone.",
+      "closed": "This correction was not accepted: either an earlier one had arrived, or the decision has changed. It is still on this phone.",
+      "forbidden": "This form is no longer open to you. Contact your project manager. The answers are safe on this phone.",
+      "site": "The chosen site no longer exists. Press to choose another, then finish the form again.",
+      "invalid": "The website could not read the answers. Press to check them, then finish the form again.",
+      "photos": "The answers have arrived, but some photos were not accepted, because the decision was made before they came. They are still on this phone."
+    },
+    "sent": "Answers you sent",
+    "collectedOn": "Collected: {date}",
+    "note": "Reviewer's note: {note}",
+    "correct": "Press to correct and send them again.",
+    "remove": "Delete from phone",
+    "removeText": "These answers and their photos will be deleted from this phone for good."
   },
   "api": {
     "signIn": "Your session has ended. Sign in again.",
     "secondStep": "Complete the second sign-in step first.",
     "notFound": "This does not exist, or you may not see it.",
     "updateApp": "This version of the app is too old. Install the new one.",
-    "unavailable": "The request could not be completed now. Try again shortly."
+    "unavailable": "The request could not be completed now. Try again shortly.",
+    "badRequest": "The request was not understood. Install the new version of the app."
   }
 }

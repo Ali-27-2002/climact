@@ -2,7 +2,7 @@
 
 // Sending answers and photos does not refresh the page: it would close a form that was archived while photos are still being sent.
 
-import { answerProblems, cleanAnswers, definitionSchema } from '@climact/forms';
+import { answerProblems, cleanAnswers, definitionSchema } from '@raqim/forms';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { localeOf } from './form-locale';

@@ -2,7 +2,7 @@
 
 Status: in use, revised with the Blueprint v1.0 · 22 December 2026
 
-> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 456 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, and load. The file storage policies were checked there with the owner and a made-up outsider only.
+> **Tested so far:** `npm run test:schema` applies every file to an empty Postgres (PGlite) with a stand-in for Supabase and runs 527 checks; all pass. Deliberately broken policies make it fail, as they should. The core migration also runs on a real Supabase project (Postgres 17), where a check with two organizations passed. **Not tested yet:** the full sweep on Supabase, and load. The file storage policies were checked there with the owner and a made-up outsider only.
 
 The schema is real SQL, one file per area. When its turn comes, a file, or the part of it being built, becomes a migration in `supabase/migrations/`; the rest stays a draft and may still change.
 
@@ -18,14 +18,15 @@ The schema is real SQL, one file per area. When its turn comes, a file, or the p
 | [submissions.sql](../supabase/migrations/20261223090000_submissions.sql) | 3 | submissions, their photos, and the private place for the files |
 | [review.sql](../supabase/migrations/20261223120000_review.sql) | 3 | review of submissions, corrections with the earlier answers, who may review their own |
 | [import.sql](../supabase/migrations/20261228090000_import.sql) | 3 | no table: answers from a file, and the name of that file |
+| [climate.sql](../supabase/migrations/20270101180000_climate.sql) | 7 | sources, datasets, methodologies, indicators, areas, ingestion runs, observations; the view `climate_values` for the site |
 | [02_projects.sql](schema/02_projects.sql) | with the first background work | job queue |
 | [04_meal.sql](schema/04_meal.sql) | 5 | results, indicators, targets, measurements, evidence |
-| [05_climate.sql](schema/05_climate.sql) | 7 | sources, datasets, methodologies, indicators, areas, ingestion runs, observations, subscriptions |
+| [05_climate.sql](schema/05_climate.sql) | 5, 7 | no table: climate values as evidence for a measurement |
 | [06_reports_ai.sql](schema/06_reports_ai.sql) | 6, 8 | reports, versions, exports, AI conversations, messages, usage, budgets |
 | [07_notifications.sql](schema/07_notifications.sql) | 9 | notifications, preferences, phones |
 | [tests/](schema/tests/) | all | stand-in for Supabase, and the behaviour and isolation tests |
 
-42 tables in total.
+41 tables in total.
 
 ## 1. Main relations
 

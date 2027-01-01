@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { SiteMap } from '@/components/site-map';
 import { Link } from '@/i18n/routing';
+import { readCountry } from '@/lib/country-bounds';
 import { displayName } from '@/lib/organization-rules';
 import { loadProject } from '@/lib/projects';
 import { type Site, siteColumns } from '@/lib/sites';
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug]/projects/[project]/sites'>) {
   const { locale, slug, project: id } = await params;
-  const { project, can } = await loadProject(locale, slug, id);
+  const { organization, project, can } = await loadProject(locale, slug, id);
   const { supabase } = await requireUser(locale);
   const { data, error } = await supabase.from('sites').select(siteColumns).eq('project_id', project.id).order('code').returns<Site[]>();
   if (error) throw new Error(`sites could not be read: ${error.code}`);
@@ -25,7 +26,7 @@ export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug
   const list = (sites: Site[]) => (
     <ul className="mt-6 grid gap-4">
       {sites.map((site) => (
-        <li key={site.id} className="rounded-lg border border-line bg-surface p-5">
+        <li key={site.id} className="card">
           <p className="text-lg font-semibold wrap-anywhere">
             <bdi>{displayName(site, locale)}</bdi>
           </p>
@@ -40,7 +41,7 @@ export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug
           </p>
           {site.location_sensitivity === 'restricted' && <p className="mt-1 text-alarm">{t('restricted')}</p>}
           {can('site.write') && (
-            <Link href={`${here}/sites/${site.id}`} className="mt-1 inline-block py-2 text-river underline underline-offset-4">
+            <Link href={`${here}/sites/${site.id}`} className="mt-1 inline-block py-2 link">
               {t('edit.link')}
               <span className="sr-only"> {displayName(site, locale)}</span>
             </Link>
@@ -52,12 +53,12 @@ export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug
 
   return (
     <div className="max-w-3xl py-10">
-      <Link href={here} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={here} className="inline-block py-2 link">
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       {can('site.write') && (
-        <Link href={`${here}/sites/new`} className="mt-6 inline-block rounded-md bg-river px-5 py-3 font-semibold text-ground">
+        <Link href={`${here}/sites/new`} className="mt-6 inline-block button">
           {t('create.title')}
         </Link>
       )}
@@ -65,6 +66,7 @@ export default async function SitesPage({ params }: PageProps<'/[locale]/o/[slug
         <>
           <div className="mt-8">
             <SiteMap
+              country={readCountry(organization.country_code)}
               sites={active.map((site) => ({
                 name: displayName(site, locale),
                 restricted: site.location_sensitivity === 'restricted',

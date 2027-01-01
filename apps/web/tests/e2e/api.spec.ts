@@ -1,4 +1,5 @@
-import { fieldWork } from '@climact/core';
+import { randomUUID } from 'node:crypto';
+import { fieldWork, photoReply, sentWork } from '@raqim/core';
 import { expect, type Page, test } from '@playwright/test';
 import { createOrganization, createProject, joinOrganization, joinProject, messages, publish, q, register, sql, type User } from './helpers';
 
@@ -129,4 +130,60 @@ test('refusals tell the phone what to do, in the language it asks for', async ({
   expect(reply.status()).toBe(403);
   expect(await reply.json()).toMatchObject({ code: 'secondStep' });
   expect((await ask(page, 'projects', (await passed.json()).access_token)).status()).toBe(200);
+});
+
+test('the phone sends answers and photos once, and learns what became of them', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const person = async () => {
+    const page = await (await browser.newContext()).newPage();
+    const user = await register(page);
+    return { page, user };
+  };
+  const [owner, collector, stranger] = [await person(), await person(), await person()];
+  const { page } = owner;
+  const slug = await createOrganization(page, 'Green Tigris');
+  const project = await createProject(page, slug, 'M-1', 'Marshes');
+  await joinOrganization(page, slug, collector.user.email);
+  await joinProject(page, project, collector.user.email, 'collector');
+  await publish(page, project, [q('q1', 'text', 'Water'), q('q2', 'photo', 'Picture'), q('q3', 'number', 'Depth', { max: '10' })]);
+  const token = await tokenFor(page, collector.user);
+  const version = (await download(page, token)).projects[0]!.forms[0]!.version_id;
+  const post = async (path: string, data: object, as = token) => page.request.post(`/api/v1/sync/${path}`, { headers: { authorization: `Bearer ${as}` }, data });
+  const [first, second, photo] = [randomUUID(), randomUUID(), randomUUID()];
+  const of = (id: string, answers: unknown, more = {}) => ({ id, version, site: null, collected_at: '2026-12-01T08:00:00.000Z', corrects: null, answers, ...more });
+  const send = async (...submissions: object[]) => (await (await post('submissions', { submissions })).json()).results.map(({ result }: { result: string }) => result);
+  const sent = async () => sentWork.parse(await (await ask(page, 'submissions', token)).json()).submissions;
+
+  // Each is decided on its own. An answer outside its limits is stored for the reviewer, because the phone has the only copy.
+  const river = of(first, { q1: 'نهر', q2: [photo] });
+  expect(await send(river, of(second, { q3: '300' }), of(randomUUID(), { q1: 5 }), of(randomUUID(), {}, { version: randomUUID() }), of(randomUUID(), {}, { site: randomUUID() }))).toEqual([
+    'created', 'created', 'invalid', 'forbidden', 'site',
+  ]);
+  expect(await send(river)).toEqual(['duplicate']);
+  expect(await send(of(first, { q1: 'بئر' }))).toEqual(['conflict']);
+  expect((await post('submissions', { submissions: [] })).status()).toBe(400);
+  expect(await (await post('submissions', { submissions: [river] }, await tokenFor(page, stranger.user))).json()).toMatchObject({ results: [{ result: 'forbidden' }] });
+
+  const about = async (body: object, as = token) => photoReply.parse(await (await post('photos', body, as)).json());
+  const name = { id: photo, submission: first, question: 'q2' };
+  expect(await about({ ...name, id: randomUUID() })).toEqual({ state: 'refused' }); // the answers do not name it
+  expect(await about(name, await tokenFor(page, stranger.user))).toEqual({ state: 'refused' });
+  const where = await about(name);
+  expect((await about(name)).state).toBe('send'); // asked again after a lost answer
+  const put = await page.request.put((where as { url: string }).url, { headers: { 'content-type': 'image/jpeg' }, data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  expect(put.ok()).toBe(true);
+  expect(await about(name)).toEqual({ state: 'arrived' });
+  expect(await about(name)).toEqual({ state: 'arrived' });
+
+  expect((await sent()).map(({ id, status, answers }) => [id, status, answers])).toEqual(expect.arrayContaining([[first, 'submitted', null], [second, 'submitted', null]]));
+  await sql(page, "update public.submissions set status = 'returned', review_note = 'أي نهر؟' where id = $1::uuid", [first]);
+  expect((await sent()).find(({ id }) => id === first)).toMatchObject({ status: 'returned', note: 'أي نهر؟', revision: 1, answers: { q1: 'نهر', q2: [photo] } });
+  expect(await send(of(first, { q1: 'الفرات', q2: [photo] }, { corrects: 1 }))).toEqual(['revised']);
+  await sql(page, "update public.submissions set status = 'approved' where id = $1::uuid", [second]);
+  expect(await about({ id: randomUUID(), submission: second, question: 'q2' })).toEqual({ state: 'refused' });
+  expect((await sentWork.parse(await (await ask(page, 'submissions', await tokenFor(page, owner.user))).json())).submissions).toEqual([]); // only one's own
+
+  // The reviewer sees it on the website, marked where it does not fit.
+  await page.goto(`${project}/submissions/${first}`);
+  await expect(page.getByText('الفرات')).toBeVisible();
 });

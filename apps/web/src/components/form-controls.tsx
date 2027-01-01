@@ -16,7 +16,7 @@ export function NewForm({ slug, project }: { slug: string; project: string }) {
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
@@ -49,7 +49,7 @@ export function NewForm({ slug, project }: { slug: string; project: string }) {
       })}
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {t('create')}
       </button>
@@ -66,11 +66,11 @@ export function ArchiveForm({ form, name, archived }: { form: string; name: stri
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
-      <button disabled={pending} className="cursor-pointer py-2 text-river underline underline-offset-4 disabled:cursor-wait disabled:opacity-70">
+      <button disabled={pending} className="cursor-pointer py-2 link disabled:cursor-wait disabled:opacity-70">
         {t(archived ? 'restore' : 'archive')}
         <span className="sr-only"> {name}</span>
       </button>

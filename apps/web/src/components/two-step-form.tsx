@@ -43,7 +43,7 @@ export function TwoStepForm({ action, submit, start, next }: Props) {
         </ol>
       )}
       {problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {problems(problem)}
         </p>
       )}
@@ -66,7 +66,7 @@ export function TwoStepForm({ action, submit, start, next }: Props) {
       )}
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {askCode ? submit : start}
       </button>

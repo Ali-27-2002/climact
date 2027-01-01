@@ -47,13 +47,13 @@ export default async function MembersPage({ params }: PageProps<'/[locale]/o/[sl
 
   return (
     <div className="max-w-2xl py-10">
-      <h1 className="text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('title')}</h1>
       <ul className="mt-8 grid gap-4">
         {members.data!.map(({ user_id, role, status }) => {
           const name = names.get(user_id) || t('noName');
           const own = user_id === user.id;
           return (
-            <li key={user_id} className="rounded-lg border border-line bg-surface p-5">
+            <li key={user_id} className="card">
               <p className="font-semibold">
                 <bdi>{name}</bdi> {own && <span className="font-normal text-muted">({t('you')})</span>}
               </p>

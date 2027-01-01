@@ -46,7 +46,7 @@ One repository, npm workspaces (npm comes with Node.js, so there is one tool les
 | `supabase` | Migrations, seed, database tests | M1 |
 | `packages/forms` | Form definition, validation and show-if logic; the same code runs on phone, web and server | M3 |
 | `apps/mobile` | Expo app | M4 |
-| `services/worker` | Python: PDF rendering (M6), climate connectors (M7) | M6 |
+| `services/worker` | Python: climate connectors (M7, run weekly by GitHub Actions), later PDF rendering (M6) | M7 |
 
 shadcn/ui and Recharts are web-only. The phone app shares logic, types, texts and colour tokens with the web, but has its own components.
 
@@ -73,13 +73,13 @@ The web app calls the shared service layer directly. The phone and later integra
 - The caller is known by the access token in the `Authorization` header. Cookies are not looked at. Answers carry `Cache-Control: no-store`, because phones keep ordinary answers in a file outside the encrypted database.
 - Lists use cursors, not page numbers.
 - Writes that may be retried carry an id chosen by the client.
-- Limits apply per user and per organization; exceeding them returns 429 with `Retry-After`. Not built yet: they come with sending (Module 4, step 4). The two reading endpoints give nothing that the same person cannot also read from Supabase directly.
+- Limits apply per user and per organization; exceeding them returns 429 with `Retry-After`. Not built yet. One request holds at most 20 submissions, and the endpoints give and take nothing that the same person cannot also exchange with Supabase directly.
 - Breaking changes need `/api/v2`. Old phone versions stay in use for months, so the server supports v1 until fewer than 1% of devices use it, and can tell an app that it must update (`updateApp`, status 426; the app understands it from the start).
 
 | Area | First endpoints |
 |---|---|
 | Receiving (M4) | `GET /projects`: projects with their sites and forms; `GET /form-versions/{id}`: the questions of a version |
-| Sending (M4, planned) | `POST /sync/submissions`, `POST /sync/media` |
+| Sending (M4) | `POST /sync/submissions`, `POST /sync/photos`, `GET /submissions`: what this person sent, and what became of it |
 | Climate (M7) | `GET /climate/observations`, `GET /climate/observations/{id}` |
 | Exports of reports (M6) | `POST /exports`, `GET /exports/{id}` |
 
@@ -89,18 +89,20 @@ The web app calls the shared service layer directly. The phone and later integra
 
 **Sending**, triggered when the app opens, the network returns, or the user presses the button. Background sync is a bonus, because Android and iOS do not guarantee it.
 
-1. Take waiting submissions, oldest first, up to 50 at a time.
+1. Take waiting submissions, oldest first, up to 20 or about 1 MB at a time.
 2. The server answers for each one separately, so one bad record never blocks the rest.
 3. Act on the answer:
 
 | Answer | Phone does |
 |---|---|
-| `created`, `revised`, `duplicate` | Marks as sent |
-| `conflict` | Keeps its copy and shows both versions to the collector; nothing is overwritten |
-| `forbidden` (no longer on the project) | Keeps the data and explains whom to contact |
-| Network or server error | Retries with growing delays |
+| `created`, `revised`, `duplicate` | Sends the photos, then deletes its copy: the website has it |
+| `conflict` | Keeps its copy and explains that an earlier attempt had arrived; nothing is overwritten |
+| `forbidden`, `site` (no longer there), `invalid` | Keeps the answers and explains; they can be opened and finished again |
+| `unavailable`, or no connection | Tries again after 30 seconds, then after twice as long each time, up to 15 minutes, while the app is in front |
 
-4. Photos follow separately, resumable, and count as delivered only when the server has matched their hash. The web form (Module 3) relies on the size that storage reports; the hash comes with the phone.
+4. Photos follow one by one, straight to the file storage. The phone asks the website before each and again after it, and deletes its copy only when the website says that the photo has arrived. A photo that was interrupted is sent again from its beginning. The contents are not compared by hash; that is still open.
+
+**What became of it.** `GET /submissions` lists the latest 50 answers of this person and all that were returned, those with their answers and the reviewer's note. A returned one becomes a draft on any phone of the same person, with the questions it was given to. Photos sent before are named, not shown.
 
 **Validation never destroys data.** The server re-checks answers against the form. Problems are flagged for the reviewer; the submission is still stored.
 

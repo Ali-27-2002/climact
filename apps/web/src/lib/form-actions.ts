@@ -1,6 +1,6 @@
 'use server';
 
-import { problemsOf } from '@climact/forms';
+import { problemsOf } from '@raqim/forms';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { localeOf } from './form-locale';

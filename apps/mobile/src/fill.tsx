@@ -1,5 +1,5 @@
-import type { FieldProject } from '@climact/core';
-import { type Answer, answerProblems, type Answers, answersSchema, cleanAnswers, type Definition, definitionSchema } from '@climact/forms';
+import type { FieldProject } from '@raqim/core';
+import { type Answer, answerProblems, type Answers, answersSchema, cleanAnswers, type Definition, definitionSchema } from '@raqim/forms';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import type { DraftKeeper } from './draft';
@@ -88,10 +88,14 @@ function Questions({ storage, draft, project, definition, stored, onDone, onBack
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<'notStored' | 'notFinished'>();
 
-  // The stored photos decide what the answers to photo questions are.
+  // Photos on this phone, and in a correction also those that were sent before: of these only the names are here.
+  const here = new Set(photos.map(({ id }) => id));
+  const sent = !first.corrects ? [] : definition.questions.flatMap(({ key, type }) =>
+    type !== 'photo' ? [] : ((typed[key] as string[] | undefined) ?? []).filter((id) => !here.has(id)).map((id): Photo => ({ id, question: key, preview: '' })));
+  const shown = [...sent, ...photos];
   const answers: Answers = { ...typed };
   for (const { key, type } of definition.questions)
-    if (type === 'photo') answers[key] = photos.filter(({ question }) => question === key).map(({ id }) => id);
+    if (type === 'photo') answers[key] = shown.filter(({ question }) => question === key).map(({ id }) => id);
   const problems = tried ? answerProblems(definition, answers) : {};
   const wrong = Object.keys(problems).length;
 
@@ -127,6 +131,10 @@ function Questions({ storage, draft, project, definition, stored, onDone, onBack
     }
   }
   async function removePhoto(id: string) {
+    for (const { key, type } of definition.questions) {
+      const named = now.current[key];
+      if (type === 'photo' && Array.isArray(named) && named.includes(id)) answer(key, named.filter((other) => other !== id));
+    }
     try {
       await storage.removePhoto(id);
       setPhotos((all) => all.filter((photo) => photo.id !== id));
@@ -168,7 +176,7 @@ function Questions({ storage, draft, project, definition, stored, onDone, onBack
       <Fields
         definition={definition}
         answers={answers}
-        photos={photos}
+        photos={shown}
         problems={problems}
         onAnswer={answer}
         onAddPhotos={addPhotos}

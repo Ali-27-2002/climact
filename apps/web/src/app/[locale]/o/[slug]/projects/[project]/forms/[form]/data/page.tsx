@@ -1,4 +1,4 @@
-import { labelIn } from '@climact/forms';
+import { labelIn } from '@raqim/forms';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ImportForm } from '@/components/import-form';
@@ -28,10 +28,10 @@ export default async function FormDataPage({ params, searchParams }: PageProps<'
   const mark = 'mt-1 size-5 shrink-0 accent-river';
   return (
     <div className="max-w-2xl py-10">
-      <Link href={here} className="inline-block py-2 text-river underline underline-offset-4">
+      <Link href={here} className="inline-block py-2 link">
         {t('forms')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{t('title')}</h1>
+      <h1 className="mt-3 text-4xl leading-snug font-semibold">{t('title')}</h1>
       <p className="mt-3 text-lg wrap-anywhere">
         <bdi>{displayName({ name: shown!.name!, name_ar: shown!.name_ar }, locale)}</bdi>
       </p>
@@ -40,7 +40,7 @@ export default async function FormDataPage({ params, searchParams }: PageProps<'
         <h2 className="text-xl font-semibold">{t('download.title')}</h2>
         <p className="mt-3 leading-relaxed text-muted">{t('download.text', { zone })}</p>
         {failed && (
-          <p role="alert" className="mt-4 border-s-4 border-alarm ps-4 leading-relaxed">
+          <p role="alert" className="mt-4 notice notice-alarm">
             {t('download.failed')}
           </p>
         )}
@@ -72,10 +72,10 @@ export default async function FormDataPage({ params, searchParams }: PageProps<'
           </div>
           <Separator t={t} choice={choice} mark={mark} />
           <div className="flex flex-wrap gap-3">
-            <button name="kind" value="csv" className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground">
+            <button name="kind" value="csv" className="cursor-pointer button">
               {t('download.csv')}
             </button>
-            <button name="kind" value="geojson" className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river">
+            <button name="kind" value="geojson" className="cursor-pointer button-quiet">
               {t('download.geojson')}
             </button>
           </div>
@@ -93,7 +93,7 @@ export default async function FormDataPage({ params, searchParams }: PageProps<'
             <p className="mt-3 leading-relaxed text-muted">{t('import.columns', { date: own.collectedAt, site: own.siteCode, zone })}</p>
             <form method="get" action={file} className="mt-5 grid gap-4">
               <Separator t={t} choice={choice} mark={mark} />
-              <button name="kind" value="template" className="w-fit cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river">
+              <button name="kind" value="template" className="w-fit cursor-pointer button-quiet">
                 {t('import.template')}
               </button>
             </form>

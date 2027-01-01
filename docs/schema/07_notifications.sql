@@ -1,4 +1,4 @@
--- CLIMACT schema design · 07 Notifications (tasks themselves are in 02)
+-- Raqim schema design · 07 Notifications (tasks themselves are in 02)
 -- Status: DESIGN DRAFT (Module 9). Depends on 01-02.
 
 create table public.notifications (

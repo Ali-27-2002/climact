@@ -1,7 +1,7 @@
-import { email, type Problem, signInForm } from '@climact/core';
+import { email, type Problem, signInForm } from '@raqim/core';
 import { z } from 'zod';
 
-export { type Problem, problemOf, readCode } from '@climact/core';
+export { type Problem, problemOf, readCode } from '@raqim/core';
 
 export type Field = 'fullName' | 'email' | 'password';
 export type FormState = {

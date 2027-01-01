@@ -15,10 +15,10 @@ export default async function ForgotPasswordPage({ params }: PageProps<'/[locale
   const t = await getTranslations('auth');
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('forgot.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('forgot.title')}</h1>
       <p className="mt-4 leading-relaxed text-muted">{t('forgot.text')}</p>
       <AuthForm action={requestReset} fields={['email']} submit={t('forgot.submit')} sent={t('forgot.sent')} />
-      <Link href="/sign-in" className="mt-6 inline-block py-1 text-river underline underline-offset-4">
+      <Link href="/sign-in" className="mt-6 inline-block py-1 link">
         {t('forgot.back')}
       </Link>
     </section>

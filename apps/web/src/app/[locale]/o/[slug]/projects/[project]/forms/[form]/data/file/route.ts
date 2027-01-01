@@ -4,6 +4,7 @@ import { separators, writeCsv } from '@/lib/csv';
 import { env } from '@/lib/env';
 import { loadFormData, loadRows } from '@/lib/form-data';
 import { writeMoment } from '@/lib/local-time';
+import { inPieces } from '@/lib/in-pieces';
 import { logFailure } from '@/lib/log-failure';
 import { displayName } from '@/lib/organization-rules';
 import { allQuestions, csvRows, geoJsonOf, questionHeaders, tableOf } from '@/lib/table-rules';
@@ -52,20 +53,6 @@ export async function GET(request: Request, { params }: RouteContext<'/[locale]/
       'Content-Type': kind === 'geojson' ? 'application/geo+json; charset=utf-8' : 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="answers.${ending}"; filename*=UTF-8''${encoded}`,
       'Cache-Control': 'private, no-store',
-    },
-  });
-}
-
-/** The host limits the size of an answer that is sent in one go. */
-function inPieces(text: string) {
-  const bytes = new TextEncoder().encode(text);
-  const size = 256 * 1024;
-  let at = 0;
-  return new ReadableStream<Uint8Array>({
-    pull(controller) {
-      controller.enqueue(bytes.subarray(at, at + size));
-      at += size;
-      if (at >= bytes.length) controller.close();
     },
   });
 }

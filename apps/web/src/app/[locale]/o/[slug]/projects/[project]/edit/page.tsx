@@ -20,8 +20,8 @@ export default async function EditProjectPage({ params }: PageProps<'/[locale]/o
   const t = await getTranslations('projects');
   return (
     <section className="max-w-md py-10">
-      <h1 className="text-3xl font-semibold">{t('edit.title')}</h1>
-      <Link href={`/o/${slug}/projects/${id}`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
+      <h1 className="text-4xl leading-snug font-semibold">{t('edit.title')}</h1>
+      <Link href={`/o/${slug}/projects/${id}`} className="mt-3 inline-block py-2 link">
         <bdi>{displayName(project, locale)}</bdi>
       </Link>
       <ProjectForm

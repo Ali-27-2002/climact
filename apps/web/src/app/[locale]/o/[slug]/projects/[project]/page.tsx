@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { Glyph, type Shape } from '@/components/art';
 import { AddToTeamForm, TeamControls } from '@/components/team-forms';
 import { Link } from '@/i18n/routing';
 import { displayName } from '@/lib/organization-rules';
@@ -43,6 +44,7 @@ export default async function ProjectPage({ params }: Props) {
 
   const t = await getTranslations('projects');
   const s = await getTranslations('sites');
+  const climate = await getTranslations('climate');
   const plan = await getTranslations('plan');
   const documents = await getTranslations('documents');
   const forms = await getTranslations('forms');
@@ -71,15 +73,25 @@ export default async function ProjectPage({ params }: Props) {
     ],
   ];
 
+  const parts: { shape: Shape; tone: string; path: string; title: string; text: string; open: string }[] = [
+    { shape: 'climate', tone: 'bg-rain/15 text-rain', path: 'climate', title: climate('title'), text: climate('text'), open: climate('show') },
+    ...(can('form.write') || can('submission.create')
+      ? [{ shape: 'forms' as const, tone: 'bg-sun text-dusk', path: 'forms', title: forms('title'), text: forms('text'), open: forms('show') }]
+      : []),
+    { shape: 'sites', tone: 'bg-river/15 text-river', path: 'sites', title: s('title'), text: s('text'), open: s('open') },
+    { shape: 'plan', tone: 'bg-clay/15 text-clay', path: 'plan', title: plan('title'), text: plan('text'), open: plan('show') },
+    { shape: 'documents', tone: 'bg-reed/15 text-reed', path: 'documents', title: documents('title'), text: documents('text'), open: documents('show') },
+  ];
+
   return (
-    <div className="max-w-2xl py-10">
-      <Link href={`/o/${slug}/projects`} className="inline-block py-2 text-river underline underline-offset-4">
+    <div className="max-w-3xl py-10">
+      <Link href={`/o/${slug}/projects`} className="inline-block py-2 link">
         {t('back')}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold wrap-anywhere">
+      <h1 className="mt-3 text-4xl leading-snug font-semibold wrap-anywhere">
         <bdi>{displayName(project, locale)}</bdi>
       </h1>
-      <dl className="mt-6 grid gap-5 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2">
+      <dl className="mt-6 grid gap-5 card sm:grid-cols-2">
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>
@@ -97,45 +109,24 @@ export default async function ProjectPage({ params }: Props) {
       {can('project.update') && (
         <Link
           href={`/o/${slug}/projects/${project.id}/edit`}
-          className="mt-6 inline-block py-2 text-river underline underline-offset-4"
+          className="mt-6 inline-block open-part"
         >
           {t('edit.title')}
         </Link>
       )}
 
-      <section className="mt-12 border-t border-line pt-8">
-        <h2 className="text-xl font-semibold">{plan('title')}</h2>
-        <p className="mt-3 leading-relaxed text-muted">{plan('text')}</p>
-        <Link href={`/o/${slug}/projects/${project.id}/plan`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
-          {plan('show')}
-        </Link>
-      </section>
-
-      <section className="mt-12 border-t border-line pt-8">
-        <h2 className="text-xl font-semibold">{s('title')}</h2>
-        <p className="mt-3 leading-relaxed text-muted">{s('text')}</p>
-        <Link href={`/o/${slug}/projects/${project.id}/sites`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
-          {s('open')}
-        </Link>
-      </section>
-
-      {(can('form.write') || can('submission.create')) && (
-        <section className="mt-12 border-t border-line pt-8">
-          <h2 className="text-xl font-semibold">{forms('title')}</h2>
-          <p className="mt-3 leading-relaxed text-muted">{forms('text')}</p>
-          <Link href={`/o/${slug}/projects/${project.id}/forms`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
-            {forms('show')}
-          </Link>
-        </section>
-      )}
-
-      <section className="mt-12 border-t border-line pt-8">
-        <h2 className="text-xl font-semibold">{documents('title')}</h2>
-        <p className="mt-3 leading-relaxed text-muted">{documents('text')}</p>
-        <Link href={`/o/${slug}/projects/${project.id}/documents`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
-          {documents('show')}
-        </Link>
-      </section>
+      <div className="mt-12 grid gap-4 sm:grid-cols-2">
+        {parts.map(({ shape, tone, path, title, text, open }) => (
+          <section key={shape} className="flex flex-col items-start card border-b-4">
+            <Glyph shape={shape} className={`size-12 rounded-xl p-2.5 ${tone}`} />
+            <h2 className="mt-4 text-xl font-semibold">{title}</h2>
+            <p className="mt-2 mb-auto leading-relaxed text-muted">{text}</p>
+            <Link href={`/o/${slug}/projects/${project.id}/${path}`} className="mt-5 inline-block open-part">
+              {open}
+            </Link>
+          </section>
+        ))}
+      </div>
 
       <section className="mt-12 border-t border-line pt-8">
         <h2 className="text-xl font-semibold">{t('team.title')}</h2>
@@ -143,7 +134,7 @@ export default async function ProjectPage({ params }: Props) {
         {onTeam.size === 0 && <p className="mt-5">{t('team.none')}</p>}
         <ul className="mt-5 grid gap-4">
           {team.data!.map(({ user_id, role }) => (
-            <li key={user_id} className="rounded-lg border border-line bg-surface p-5">
+            <li key={user_id} className="card">
               <p className="font-semibold">
                 <bdi>{nameOf(user_id)}</bdi>{' '}
                 {user_id === user.id && <span className="font-normal text-muted">({t('team.you')})</span>}

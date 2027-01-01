@@ -20,14 +20,14 @@ export default async function SignInPage({ params, searchParams }: PageProps<'/[
   const t = await getTranslations('auth');
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('signIn.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('signIn.title')}</h1>
       {query.link === 'invalid' && (
-        <p role="alert" className="mt-6 border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="mt-6 notice notice-alarm">
           {t('problems.linkExpired')}
         </p>
       )}
       <AuthForm action={signIn} fields={['email', 'password']} submit={t('signIn.submit')} next={next} />
-      <div className="mt-6 grid justify-items-start gap-2 text-river underline underline-offset-4">
+      <div className="mt-6 grid justify-items-start gap-2 link">
         <Link href="/forgot-password" className="py-1">
           {t('signIn.forgot')}
         </Link>

@@ -20,7 +20,7 @@ export default async function SignUpPage({ params, searchParams }: PageProps<'/[
   const t = await getTranslations('auth');
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('signUp.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('signUp.title')}</h1>
       <AuthForm
         action={signUp}
         fields={['fullName', 'email', 'password']}
@@ -29,7 +29,7 @@ export default async function SignUpPage({ params, searchParams }: PageProps<'/[
         sent={t('signUp.sent')}
         next={next}
       />
-      <Link href={other} className="mt-6 inline-block py-1 text-river underline underline-offset-4">
+      <Link href={other} className="mt-6 inline-block py-1 link">
         {t('signUp.haveAccount')}
       </Link>
     </section>

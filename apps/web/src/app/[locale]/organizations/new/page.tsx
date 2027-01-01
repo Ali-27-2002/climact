@@ -15,7 +15,7 @@ export default async function NewOrganizationPage({ params }: PageProps<'/[local
   const t = await getTranslations('organizations');
   return (
     <section className="mx-auto max-w-md py-14">
-      <h1 className="text-3xl font-semibold">{t('create.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('create.title')}</h1>
       <p className="mt-4 leading-relaxed text-muted">{t('create.text')}</p>
       <OrganizationForm
         action={createOrganization}

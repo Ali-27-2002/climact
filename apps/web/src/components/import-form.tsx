@@ -1,6 +1,6 @@
 'use client';
 
-import type { Definition } from '@climact/forms';
+import type { Definition } from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@/i18n/routing';
@@ -99,15 +99,15 @@ export function ImportForm({ form, version, answers, ...about }: Props) {
 
   if (step === 'done')
     return (
-      <div ref={end} tabIndex={-1} className="mt-8 rounded-lg border border-line bg-surface p-5">
+      <div ref={end} tabIndex={-1} className="mt-8 card">
         <p className="font-semibold">{t('done', { added: progress.added })}</p>
         {progress.known > 0 && <p className="mt-2">{t('known', { count: progress.known })}</p>}
         <p className="mt-3">
-          <Link href={answers} className="inline-block py-2 text-river underline underline-offset-4">
+          <Link href={answers} className="inline-block py-2 link">
             {t('open')}
           </Link>
         </p>
-        <button type="button" onClick={() => void choose(undefined)} className="cursor-pointer py-2 text-river underline underline-offset-4">
+        <button type="button" onClick={() => void choose(undefined)} className="cursor-pointer py-2 link">
           {t('again')}
         </button>
       </div>
@@ -130,13 +130,13 @@ export function ImportForm({ form, version, answers, ...about }: Props) {
       </div>
       {step === 'reading' && <p role="status">{t('reading')}</p>}
       {(refused || found?.problem) && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed wrap-anywhere">
+        <p role="alert" className="notice notice-alarm wrap-anywhere">
           {t(`fileProblems.${(refused ?? found?.problem)!}`, { date: about.own.collectedAt, header: found?.about ?? '', most: mostRows })}
         </p>
       )}
       {read && found && found.columns.length > 0 && (
         <>
-          {read.guessed && <p className="border-s-4 border-reed ps-4 leading-relaxed">{t('guessed')}</p>}
+          {read.guessed && <p className="notice">{t('guessed')}</p>}
           <table className="w-full table-fixed border-collapse">
             <caption className="pb-2 text-start font-semibold">{t('found')}</caption>
             <thead className="text-muted">
@@ -191,7 +191,7 @@ export function ImportForm({ form, version, answers, ...about }: Props) {
       {found && !found.problem && (
         <>
           {found.wrongRows > 0 && (
-            <div className="border-s-4 border-alarm ps-4">
+            <div className="notice notice-alarm">
               <p className="leading-relaxed">{t('wrong', { count: found.wrongRows })}</p>
               <ul className="mt-3 grid gap-2">
                 {found.wrong.slice(0, shownProblems).map(({ line, header, problem: what }, index) => (
@@ -207,7 +207,7 @@ export function ImportForm({ form, version, answers, ...about }: Props) {
         </>
       )}
       {step === 'stopped' && problem && (
-        <div ref={end} tabIndex={-1} role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <div ref={end} tabIndex={-1} role="alert" className="notice notice-alarm">
           <p>{t(`sendProblems.${problem}`)}</p>
           {progress.done > 0 && <p className="mt-2">{t('partly', { count: progress.done })}</p>}
         </div>
@@ -218,7 +218,7 @@ export function ImportForm({ form, version, answers, ...about }: Props) {
           type="button"
           onClick={() => void send()}
           disabled={busy}
-          className="w-fit cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+          className="w-fit cursor-pointer button disabled:cursor-wait disabled:opacity-70"
         >
           {t('submit', { count: found.rows.length })}
         </button>

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import type { Question } from '@climact/forms';
+import type { Question } from '@raqim/forms';
 import { expect, type Page } from '@playwright/test';
-import ar from '@climact/i18n/ar.json' with { type: 'json' };
-import en from '@climact/i18n/en.json' with { type: 'json' };
+import ar from '@raqim/i18n/ar.json' with { type: 'json' };
+import en from '@raqim/i18n/en.json' with { type: 'json' };
 
 export type Locale = 'ar' | 'en';
 export type User = { email: string; password: string };

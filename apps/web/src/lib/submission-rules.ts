@@ -1,4 +1,4 @@
-import { answersSchema } from '@climact/forms';
+import { answersSchema } from '@raqim/forms';
 import { z } from 'zod';
 import { json } from './form-rules';
 

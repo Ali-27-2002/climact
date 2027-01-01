@@ -3,7 +3,7 @@
 import {
   type Answer, type AnswerProblem, answerProblems, type Answers, type Definition, isPlace, labelIn, longestAnswer, mostPhotos, type Place,
   visibleQuestions,
-} from '@climact/forms';
+} from '@raqim/forms';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { shrinkPhoto } from '@/lib/shrink-photo';
@@ -66,7 +66,7 @@ function PlaceField({ id, invalid, describedBy, answer, onAnswer }: FieldProps &
         {t(state === 'searching' ? 'searching' : 'locate')}
       </button>
       <div role="status">
-        {(state === 'refused' || state === 'failed') && <p className="border-s-4 border-reed ps-4 leading-relaxed">{t(state)}</p>}
+        {(state === 'refused' || state === 'failed') && <p className="notice">{t(state)}</p>}
         {place.source === 'device' && <p>{t('measured', { metres: place.accuracy })}</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -143,12 +143,12 @@ function PhotosField({ id, name, invalid, describedBy, ids, entered, onAnswer }:
                   className="w-full rounded-md border border-line"
                 />
               ) : (
-                <p className="border-s-4 border-alarm ps-4 leading-relaxed">{t('neverArrived', { number: index + 1 })}</p>
+                <p className="notice notice-alarm">{t('neverArrived', { number: index + 1 })}</p>
               )}
               <button
                 type="button"
                 onClick={() => onAnswer((before) => (Array.isArray(before) ? before.filter((other) => other !== photo) : []))}
-                className="cursor-pointer justify-self-start py-2 text-river underline underline-offset-4"
+                className="cursor-pointer justify-self-start py-2 link"
               >
                 {t('remove')}
                 <span className="sr-only"> {index + 1}</span>
@@ -281,13 +281,13 @@ export function FormPreview({ definition }: { definition: Definition }) {
   const problems = checked ? answerProblems(definition, entered.answers) : {};
   if (!definition.questions.length) return <p className="mt-6 text-muted">{t('noQuestions')}</p>;
   return (
-    <div className="mt-6 grid gap-6 rounded-lg border border-line bg-surface p-5">
+    <div className="mt-6 grid gap-6 card">
       <p className="leading-relaxed text-muted">{t('previewText')}</p>
       <FormFields definition={definition} entered={entered} problems={problems} />
       <button
         type="button"
         onClick={() => setChecked(true)}
-        className="cursor-pointer rounded-md border border-river px-5 py-3 font-semibold text-river"
+        className="cursor-pointer button-quiet"
       >
         {t('check')}
       </button>

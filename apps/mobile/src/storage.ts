@@ -1,4 +1,4 @@
-import { mostPhotos } from '@climact/forms';
+import { mostPhotos } from '@raqim/forms';
 import { getRandomBytesAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
@@ -14,7 +14,7 @@ export class StorageError extends Error {
   }
 }
 
-const KEY = 'climact.database-key';
+const KEY = 'raqim.database-key';
 
 // Each entry runs once, in order. Never change one that has reached a phone; add another.
 const steps = [
@@ -29,6 +29,17 @@ const steps = [
    create table photos (
      id text primary key, submission text not null, question text not null, content blob not null, preview text not null) strict;
    create index photos_submission on photos (submission);
+   create trigger photos_leave after delete on submissions begin delete from photos where submission = old.id; end`,
+  // "photos": the answers have arrived and the photos have not. "refused": the website did not take them, and "reason" says why.
+  // "corrects" is the returned revision that these answers replace. SQLite cannot change a check, so the table is made anew.
+  `drop trigger photos_leave;
+   alter table submissions rename to earlier;
+   create table submissions (
+     id text primary key, person text not null, project text not null, form text not null, version text not null, title text not null,
+     site text, answers text not null, state text not null default 'draft' check (state in ('draft', 'waiting', 'photos', 'refused')),
+     changed_at text not null, collected_at text, corrects integer, reason text) strict;
+   insert into submissions select *, null, null from earlier;
+   drop table earlier;
    create trigger photos_leave after delete on submissions begin delete from photos where submission = old.id; end`,
 ];
 
@@ -65,7 +76,7 @@ async function update(db: SQLiteDatabase) {
 export async function openStorage() {
   let db: SQLiteDatabase | undefined;
   try {
-    db = await openDatabaseAsync('climact.db');
+    db = await openDatabaseAsync('raqim.db');
     await unlock(db);
     await update(db);
   } catch (error) {
@@ -90,9 +101,13 @@ export type Submission = {
   title: string;
   site: string | null;
   answers: string;
-  state: 'draft' | 'waiting';
+  state: 'draft' | 'waiting' | 'photos' | 'refused';
   changed_at: string;
+  corrects: number | null;
+  reason: Refused | null;
 };
+export type Refused = 'sentBefore' | 'closed' | 'forbidden' | 'site' | 'invalid' | 'photos';
+export type Finished = Pick<Submission, 'id' | 'version' | 'site' | 'answers' | 'changed_at' | 'corrects'> & { collected_at: string };
 export type Photo = { id: string; question: string; preview: string };
 
 const keeper = (db: SQLiteDatabase) => ({
@@ -118,12 +133,18 @@ const keeper = (db: SQLiteDatabase) => ({
   async saveDefinition(person: string, version: string, definition: string) {
     await db.runAsync(`insert or ignore into form_versions select ?, ? where ${stillSignedIn}`, version, definition, person);
   },
+  async saveSent(person: string, sent: string) {
+    await db.runAsync(
+      `insert into kept select 'sent', ? where ${stillSignedIn} on conflict (name) do update set value = excluded.value`,
+      sent, person,
+    );
+  },
   async definition(version: string) {
     const row = await db.getFirstAsync<{ definition: string }>('select definition from form_versions where id = ?', version);
     return row?.definition ?? null;
   },
   async forgetWork() {
-    await db.runAsync("delete from kept where name = 'work'");
+    await db.runAsync("delete from kept where name in ('work', 'sent')");
     await db.runAsync(`delete from form_versions where ${unused}`);
   },
   /** Everything but answers that were not sent: this phone has the only copy. */
@@ -133,7 +154,7 @@ const keeper = (db: SQLiteDatabase) => ({
   },
   async submissions(person: string) {
     return db.getAllAsync<Submission>(
-      'select id, project, form, version, title, site, answers, state, changed_at from submissions where person = ? order by changed_at desc',
+      'select id, project, form, version, title, site, answers, state, changed_at, corrects, reason from submissions where person = ? order by changed_at desc',
       person,
     );
   },
@@ -158,7 +179,52 @@ const keeper = (db: SQLiteDatabase) => ({
     await db.runAsync('delete from photos where submission = ? and id not in (select value from json_each(?))', id, JSON.stringify(photos));
   },
   async reopen(id: string) {
-    await db.runAsync("update submissions set state = 'draft' where id = ?", id);
+    await db.runAsync("update submissions set state = 'draft', reason = null where id = ?", id);
+  },
+  /** Returned answers become a draft here. Photos of theirs that are still on this phone stay. */
+  async correct(person: string, { id, project, form, version, title, site, answers, corrects }: Submission, collected: string) {
+    await db.runAsync(
+      `insert into submissions (id, person, project, form, version, title, site, answers, changed_at, collected_at, corrects) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       on conflict (id) do update set state = 'draft', reason = null, site = excluded.site, answers = excluded.answers, changed_at = excluded.changed_at,
+         corrects = excluded.corrects where state in ('photos', 'refused')`,
+      id, person, project, form, version, title, site, answers, new Date().toISOString(), collected, corrects,
+    );
+  },
+  /** Finished answers, the oldest first. */
+  async waiting(person: string) {
+    return db.getAllAsync<Finished>(
+      "select id, version, site, answers, changed_at, corrects, collected_at from submissions where person = ? and state = 'waiting' order by collected_at, id",
+      person,
+    );
+  },
+  /** The website has the answers. Without photos nothing is left to send, and the copy here goes. Does not touch answers that were opened again meanwhile. */
+  async arrived(id: string, changed: string) {
+    await db.runAsync("update submissions set state = 'photos', reason = null where id = ? and state = 'waiting' and changed_at = ?", id, changed);
+    await this.leaveIfSent(id);
+  },
+  async refused(id: string, changed: string, reason: Refused) {
+    await db.runAsync("update submissions set state = 'refused', reason = ? where id = ? and state in ('waiting', 'photos') and changed_at = ?", reason, id, changed);
+  },
+  async photosToSend(person: string) {
+    return db.getAllAsync<{ id: string; submission: string; question: string; changed_at: string }>(
+      `select p.id, p.submission, p.question, s.changed_at from photos p join submissions s on s.id = p.submission
+       where s.person = ? and s.state = 'photos' order by s.collected_at, p.rowid`,
+      person,
+    );
+  },
+  async photoContent(id: string) {
+    return (await db.getFirstAsync<{ content: Uint8Array }>('select content from photos where id = ?', id))?.content;
+  },
+  async photoArrived(id: string, submission: string) {
+    await db.runAsync("delete from photos where id = ? and exists (select 1 from submissions where id = ? and state = 'photos')", id, submission);
+    await this.leaveIfSent(submission);
+  },
+  async leaveIfSent(id: string) {
+    await db.runAsync("delete from submissions where id = ? and state = 'photos' and not exists (select 1 from photos where submission = ?)", id, id);
+  },
+  /** After a stop between two of the steps above. */
+  async sweep(person: string) {
+    await db.runAsync("delete from submissions where person = ? and state = 'photos' and not exists (select 1 from photos where submission = submissions.id)", person);
   },
   async discard(id: string) {
     await db.runAsync('delete from submissions where id = ?', id);

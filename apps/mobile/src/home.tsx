@@ -1,4 +1,4 @@
-import type { FieldForm, FieldProject } from '@climact/core';
+import type { FieldForm, FieldProject, Sent } from '@raqim/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'expo-crypto';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -10,34 +10,57 @@ import { useName } from './names';
 import { LanguageButton, StartingScreen } from './screens';
 import type { Account } from './session';
 import type { Storage, Submission } from './storage';
-import { type SavedWork, savedWork, type SyncProblem, update } from './sync';
+import { savedSent, type SavedWork, savedWork, type SyncProblem, update } from './sync';
 import { Alert, Button, Group, Heading, Row, Screen, Text, Title } from './ui';
 
-/** Shows what is stored at once, and brings what is new behind it. */
-function useWork(client: SupabaseClient, storage: Storage, account: Account) {
+const firstPause = 30_000; // milliseconds, twice as long after each attempt
+const longestPause = 15 * 60_000;
+
+/** Shows what is stored at once, sends what is finished, and brings what is new. Tries again by itself while the app is in front. */
+function useWork(client: SupabaseClient, storage: Storage, account: Account, onSent: () => void) {
   const language = useLocale();
   const [saved, setSaved] = useState<SavedWork | null>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<SyncProblem | null>(null);
   const running = useRef(false);
+  const again = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pause = useRef(firstPause);
+  const left = useRef(false);
 
-  const refresh = useCallback(async () => {
-    if (running.current) return;
+  const refresh = useCallback(async function run(): Promise<void> {
+    if (running.current) return void (again.current = true);
+    clearTimeout(timer.current);
     running.current = true;
     setBusy(true);
     const show = () => void savedWork(storage).then(setSaved, () => setSaved(null));
-    setProblem(await update(client, storage, account, language, show));
+    const trouble = await update(client, storage, account, language, show);
+    setProblem(trouble);
+    onSent();
     setBusy(false);
     running.current = false;
-  }, [client, storage, account, language]);
+    if (left.current) return;
+    if (again.current) {
+      again.current = false;
+      return run(); // something was finished meanwhile
+    }
+    if (trouble !== 'offline' && trouble !== 'unavailable') return void (pause.current = firstPause);
+    timer.current = setTimeout(() => void (AppState.currentState === 'active' && run()), pause.current);
+    pause.current = Math.min(2 * pause.current, longestPause);
+  }, [client, storage, account, language, onSent]);
 
   useEffect(() => {
+    left.current = false;
     void savedWork(storage).catch(() => null).then((found) => {
       setSaved(found);
       return refresh();
     });
     const subscription = AppState.addEventListener('change', (state) => void (state === 'active' && refresh()));
-    return () => subscription.remove();
+    return () => {
+      left.current = true;
+      subscription.remove();
+      clearTimeout(timer.current);
+    };
   }, [storage, refresh]);
   return { saved, busy, problem, refresh };
 }
@@ -52,9 +75,10 @@ function useQuestion() {
     ]);
 }
 
-type KeptProps = { kept: Submission[]; onOpen: (one: Submission) => void; onReopen: (one: Submission) => void; onDiscard: (one: Submission) => void };
+const canOpen = (one: Submission) => one.reason === 'site' || one.reason === 'invalid' || one.reason === 'forbidden';
+type KeptProps = { kept: Submission[]; busy: boolean; onOpen: (one: Submission) => void; onReopen: (one: Submission) => void; onDiscard: (one: Submission) => void };
 /** What was filled in here and not sent, also for a form that is no longer listed. */
-function Kept({ kept, onOpen, onReopen, onDiscard }: KeptProps) {
+function Kept({ kept, busy, onOpen, onReopen, onDiscard }: KeptProps) {
   const t = useTranslations('mobile');
   const format = useFormatter();
   const nameOf = useName();
@@ -70,13 +94,47 @@ function Kept({ kept, onOpen, onReopen, onDiscard }: KeptProps) {
           <Group key={one.id}>
             <Row
               title={title}
-              text={`${t(`states.${one.state}`)}\n${t('changedAt', { date })}`}
-              onPress={() => (one.state === 'draft' ? onOpen(one) : ask(t('change'), t('changeText'), () => onReopen(one)))}
+              text={[t(`states.${one.state}`), one.reason && t(`refused.${one.reason}`), t('changedAt', { date })].filter(Boolean).join('\n')}
+              onPress={
+                one.state === 'draft' ? () => onOpen(one)
+                : one.state === 'refused' && canOpen(one) ? () => onReopen(one)
+                // Not while it may be on its way: the website would have one version and the phone another.
+                : one.state === 'waiting' && !busy ? () => ask(t('change'), t('changeText'), () => onReopen(one))
+                : undefined
+              }
             />
             {one.state === 'draft' && <Button quiet label={t('discard')} hint={`${title} · ${date}`} onPress={() => ask(t('discard'), t('discardText'), () => onDiscard(one))} />}
+            {one.state === 'refused' && <Button quiet label={t('remove')} hint={`${title} · ${date}`} onPress={() => ask(t('remove'), t('removeText'), () => onDiscard(one))} />}
           </Group>
         );
       })}
+    </>
+  );
+}
+
+/** What the website has, with what became of it. Returned answers can be corrected here. */
+function SentList({ sent, onCorrect }: { sent: Sent[]; onCorrect: (one: Sent) => void }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const nameOf = useName();
+  if (!sent.length) return null;
+  const returned = (one: Sent) => Number(one.status === 'returned');
+  return (
+    <>
+      <Heading>{t('mobile.sent')}</Heading>
+      {sent.toSorted((a, b) => returned(b) - returned(a) || b.collected_at.localeCompare(a.collected_at)).map((one) => (
+        <Row
+          key={one.id}
+          title={nameOf(one)}
+          text={[
+            t(`submissions.statuses.${one.status}`),
+            one.note && t('mobile.note', { note: one.note }),
+            one.status === 'returned' && t('mobile.correct'),
+            t('mobile.collectedOn', { date: format.dateTime(new Date(one.collected_at), { dateStyle: 'medium', timeStyle: 'short' }) }),
+          ].filter(Boolean).join('\n')}
+          onPress={one.status === 'returned' ? () => onCorrect(one) : undefined}
+        />
+      ))}
     </>
   );
 }
@@ -87,17 +145,21 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
   const t = useTranslations();
   const format = useFormatter();
   const nameOf = useName();
-  const { saved, busy, problem, refresh } = useWork(client, storage, account);
   const ask = useQuestion();
   const [open, setOpen] = useState<{ project?: string; form?: string; draft?: DraftKeeper }>({});
   const [kept, setKept] = useState<Submission[]>([]);
+  const [sent, setSent] = useState<Sent[]>([]);
   const [failed, setFailed] = useState(false);
+  const count = useCallback(
+    () => Promise.all([storage.submissions(account.id).then(setKept), savedSent(storage).then(setSent)]).then(() => {}, () => setFailed(true)),
+    [storage, account.id],
+  );
+  const { saved, busy, problem, refresh } = useWork(client, storage, account, count);
   const project = saved?.work.projects.find(({ id }) => id === open.project);
   const form = project?.forms.find(({ id }) => id === open.form);
   const { draft } = open;
   const inside = !!project || !!draft;
 
-  const count = useCallback(() => storage.submissions(account.id).then(setKept, () => setFailed(true)), [storage, account.id]);
   useEffect(() => void count(), [count]);
   const back = useCallback(async () => {
     await draft?.close();
@@ -112,15 +174,23 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
   const start = (within: FieldProject, { id, version_id, name, name_ar }: FieldForm) =>
     fill({
       id: randomUUID(), project: within.id, form: id, version: version_id, title: JSON.stringify({ name, name_ar }),
-      site: null, answers: '{}', state: 'draft', changed_at: '',
+      site: null, answers: '{}', state: 'draft', changed_at: '', corrects: null, reason: null,
     });
+  const correct = (one: Sent) => {
+    const draft: Submission = {
+      id: one.id, project: one.project_id, form: one.form_id, version: one.version_id, title: JSON.stringify({ name: one.name, name_ar: one.name_ar }),
+      site: one.site, answers: JSON.stringify(one.answers), state: 'draft', changed_at: '', corrects: one.revision, reason: null,
+    };
+    change(storage.correct(account.id, draft, one.collected_at), () => fill(draft));
+  };
   const change = (work: Promise<void>, then?: () => void) => {
     setFailed(false);
     void work.then(count).then(then, () => setFailed(true));
   };
   const actions = {
+    busy,
     onOpen: fill,
-    onReopen: (one: Submission) => change(storage.reopen(one.id), () => fill({ ...one, state: 'draft' })),
+    onReopen: (one: Submission) => change(storage.reopen(one.id), () => fill({ ...one, state: 'draft', reason: null })),
     onDiscard: (one: Submission) => change(storage.discard(one.id)),
   };
   const leave = () => {
@@ -146,7 +216,7 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
         storage={storage}
         draft={draft}
         project={saved?.work.projects.find(({ id }) => id === draft.first.project)}
-        onDone={leaveOne}
+        onDone={() => void back().then(refresh)}
         onBack={leaveOne}
       />
     );
@@ -160,6 +230,8 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
     );
   if (project) return <ProjectScreen project={project} onForm={(id) => setOpen({ project: project.id, form: id })} onBack={leaveOne} />;
 
+  // One that is being corrected, or whose photos are on their way, is in the list above.
+  const notHere = sent.filter((one) => !kept.some(({ id, state }) => id === one.id && (state === 'draft' || state === 'waiting' || one.status !== 'returned')));
   const { organizations, projects } = saved?.work ?? { organizations: [], projects: [] };
   return (
     <Screen list>
@@ -174,7 +246,8 @@ export function Home({ client, storage, account, onSignIn, onSignOut }: Props) {
       {!saved && !busy && <Text>{t('mobile.notUpdated')}</Text>}
       {trouble}
       <Kept kept={kept} {...actions} />
-      {kept.length > 0 && projects.length > 0 && <Heading>{t('projects.title')}</Heading>}
+      <SentList sent={notHere} onCorrect={correct} />
+      {kept.length + notHere.length > 0 && projects.length > 0 && <Heading>{t('projects.title')}</Heading>}
       {projects.map((one) => (
         <Row
           key={one.id}

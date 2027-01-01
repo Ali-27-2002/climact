@@ -4,7 +4,7 @@ Status: draft for approval · 22 December 2026
 
 ## 1. What the brief asks for, in one paragraph
 
-An NGO, university or public institution in Iraq runs a climate project. Its field staff collect data with poor connectivity, its MEAL officer turns that data into verified indicators, and its manager reports to a funder. CLIMACT joins those steps and adds climate context (rainfall, temperature, vegetation) for the same places and periods. The product's value is the **unbroken chain from a figure in a report back to its evidence**. Each separate piece already exists elsewhere: KoboToolbox collects forms, and spreadsheets hold indicators.
+An NGO, university or public institution in Iraq runs a climate project. Its field staff collect data with poor connectivity, its MEAL officer turns that data into verified indicators, and its manager reports to a funder. Raqim joins those steps and adds climate context (rainfall, temperature, vegetation) for the same places and periods. The product's value is the **unbroken chain from a figure in a report back to its evidence**. Each separate piece already exists elsewhere: KoboToolbox collects forms, and spreadsheets hold indicators.
 
 This leads to the main product rule: when a feature does not strengthen that chain, it waits.
 

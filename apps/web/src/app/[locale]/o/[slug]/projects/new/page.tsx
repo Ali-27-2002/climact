@@ -17,7 +17,7 @@ export default async function NewProjectPage({ params }: PageProps<'/[locale]/o/
   const t = await getTranslations('projects');
   return (
     <section className="max-w-md py-10">
-      <h1 className="text-3xl font-semibold">{t('create.title')}</h1>
+      <h1 className="text-4xl leading-snug font-semibold">{t('create.title')}</h1>
       <p className="mt-4 leading-relaxed text-muted">{t('create.text')}</p>
       <ProjectForm
         action={createProject}

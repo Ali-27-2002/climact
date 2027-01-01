@@ -1,4 +1,4 @@
--- CLIMACT schema design · 04 MEAL: results framework, indicators, targets, measurements, evidence
+-- Raqim schema design · 04 MEAL: results framework, indicators, targets, measurements, evidence
 -- Status: DESIGN DRAFT (Module 5). Depends on 01-03.
 -- Greenhouse-gas quantification is deliberately absent: see docs/01, open question Q3.
 

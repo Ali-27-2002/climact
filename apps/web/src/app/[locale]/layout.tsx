@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/site-header';
 import { directions, routing } from '@/i18n/routing';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/reem-kufi/600.css';
 import '../globals.css';
 
 type Props = LayoutProps<'/[locale]'>;

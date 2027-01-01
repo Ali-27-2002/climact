@@ -22,7 +22,7 @@ export async function setUpTwoStep(state: TwoStepState, form: FormData): Promise
   if (!state.enrolment) {
     // Leftovers of an earlier attempt that was not finished.
     for (const { id } of user.factors ?? []) await supabase.auth.mfa.unenroll({ factorId: id });
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'CLIMACT', issuer: 'CLIMACT' });
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Raqim', issuer: 'Raqim' });
     if (error) return failed('enrol', error);
     return { enrolment: { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret } };
   }

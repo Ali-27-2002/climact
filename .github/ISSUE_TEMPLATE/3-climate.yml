@@ -1,0 +1,19 @@
+name: "Climate method or value · طريقة أو قيمة مناخية"
+description: "A method or a climate value that seems wrong · طريقة حساب أو قيمة تبدو غير صحيحة"
+labels: ["climate"]
+body:
+  - type: markdown
+    attributes:
+      value: "Arabic or English. Please leave out real names, coordinates of protected places, keys and passwords. · بالعربية أو بالإنجليزية، من دون أسماء حقيقية أو إحداثيات مواقع محمية أو مفاتيح أو كلمات مرور."
+  - type: textarea
+    id: what
+    attributes:
+      label: "Which method or value, and for which area and month? · أي طريقة أو قيمة، ولأي منطقة وشهر؟"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "What should it be, and where does that come from? · ماذا ينبغي أن تكون، وما المصدر؟"
+    validations:
+      required: true

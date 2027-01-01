@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem · ثغرة أمنية
+    url: https://github.com/ali-almohsen/raqim/security/advisories/new
+    about: Please report it privately, not in an issue. يرجى الإبلاغ عنها بشكل خاص.

@@ -3,10 +3,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useActionState, useMemo, useState } from 'react';
 import { type Position, readDegrees, readShape, type Shape, type ShapeProblem, type SiteField, type SiteFormState } from '@/lib/site-rules';
+import type { CountryCode } from '@/lib/country-bounds';
 import { SiteMap } from './site-map';
 
 const box = 'w-full rounded-md border border-muted bg-surface px-3 py-3 text-start aria-[invalid=true]:border-alarm';
-const quiet = 'cursor-pointer py-2 text-river underline underline-offset-4 disabled:cursor-default disabled:text-muted disabled:no-underline';
+const quiet = 'cursor-pointer py-2 link disabled:cursor-default disabled:text-muted disabled:no-underline';
 
 const modes = ['point', 'area', 'file'] as const;
 type Mode = (typeof modes)[number];
@@ -14,6 +15,7 @@ type Props = {
   action: (state: SiteFormState, form: FormData) => Promise<SiteFormState>;
   submit: string;
   slug: string;
+  country: CountryCode;
   project: string;
   site?: string;
   initial?: { code: string; name: string; name_ar: string | null; restricted: boolean; shape: Shape };
@@ -29,7 +31,7 @@ function start(shape?: Shape): { mode: Mode; corners: Position[]; at: [string, s
   return { mode: 'file', corners: [], at: ['', ''], file: shape };
 }
 
-export function SiteForm({ action, submit, slug, project, site, initial }: Props) {
+export function SiteForm({ action, submit, slug, country, project, site, initial }: Props) {
   const t = useTranslations('sites');
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, { status: 'idle' });
@@ -96,12 +98,12 @@ export function SiteForm({ action, submit, slug, project, site, initial }: Props
       {site && <input type="hidden" name="site" value={site} />}
       <input type="hidden" name="geom" value={geom} />
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}
       {state.status === 'saved' && (
-        <p role="status" className="border-s-4 border-reed ps-4 leading-relaxed">
+        <p role="status" className="notice">
           {t('saved')}
         </p>
       )}
@@ -184,11 +186,11 @@ export function SiteForm({ action, submit, slug, project, site, initial }: Props
           </div>
         )}
         {problem && (
-          <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+          <p role="alert" className="notice notice-alarm">
             {t(`shapes.${problem}`)}
           </p>
         )}
-        <SiteMap sites={shown} corners={drawn} onPick={pick} />
+        <SiteMap country={country} sites={shown} corners={drawn} onPick={pick} />
       </fieldset>
 
       <div>
@@ -209,7 +211,7 @@ export function SiteForm({ action, submit, slug, project, site, initial }: Props
       </div>
       <button
         disabled={pending}
-        className="cursor-pointer rounded-md bg-river px-5 py-3 font-semibold text-ground disabled:cursor-wait disabled:opacity-70"
+        className="cursor-pointer button disabled:cursor-wait disabled:opacity-70"
       >
         {submit}
       </button>
@@ -229,7 +231,7 @@ export function ArchiveSite({ action, slug, project, site, archived }: ArchivePr
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {state.problem && (
-        <p role="alert" className="border-s-4 border-alarm ps-4 leading-relaxed">
+        <p role="alert" className="notice notice-alarm">
           {t(`problems.${state.problem}`)}
         </p>
       )}

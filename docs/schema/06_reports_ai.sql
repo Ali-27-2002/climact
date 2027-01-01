@@ -1,4 +1,4 @@
--- CLIMACT schema design · 06 Reports and AI assistant
+-- Raqim schema design · 06 Reports and AI assistant
 -- Status: DESIGN DRAFT (Modules 6 and 8). Depends on 01-05.
 
 create table public.reports (
@@ -184,9 +184,9 @@ create policy admin_usage on public.ai_usage for select to authenticated
 create policy admin_budget on public.ai_budgets for select to authenticated
   using (organization_id in (select private.org_ids_with('usage.read')));
 
-create policy worker on public.report_versions for select to climact_worker using (true);
-create policy worker on public.report_exports  for select to climact_worker using (true);
-create policy worker_update on public.report_exports for update to climact_worker using (true) with check (true);
+create policy worker on public.report_versions for select to raqim_worker using (true);
+create policy worker on public.report_exports  for select to raqim_worker using (true);
+create policy worker_update on public.report_exports for update to raqim_worker using (true) with check (true);
 
 grant select, insert on public.reports, public.report_versions, public.report_exports to authenticated;
 grant update (title, period_start, period_end) on public.reports to authenticated;
@@ -194,7 +194,7 @@ grant select, insert, delete on public.ai_conversations to authenticated;
 grant update (title) on public.ai_conversations to authenticated;
 -- Messages, usage and budgets are written only by the server, never by a browser.
 grant select on public.ai_messages, public.ai_usage, public.ai_budgets to authenticated;
-grant select on public.report_versions, public.report_exports to climact_worker;
-grant update (status, storage_path, sha256) on public.report_exports to climact_worker;
+grant select on public.report_versions, public.report_exports to raqim_worker;
+grant update (status, storage_path, sha256) on public.report_exports to raqim_worker;
 grant execute on function private.approve_report(uuid, int), public.approve_report(uuid, int),
   private.ai_project_ids() to authenticated;
