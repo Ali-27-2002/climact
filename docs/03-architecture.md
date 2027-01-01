@@ -46,7 +46,7 @@ One repository, npm workspaces (npm comes with Node.js, so there is one tool les
 | `supabase` | Migrations, seed, database tests | M1 |
 | `packages/forms` | Form definition, validation and show-if logic; the same code runs on phone, web and server | M3 |
 | `apps/mobile` | Expo app | M4 |
-| `services/worker` | Python: PDF rendering (M6), climate connectors (M7) | M6 |
+| `services/worker` | Python: climate connectors (M7, run weekly by GitHub Actions), later PDF rendering (M6) | M7 |
 
 shadcn/ui and Recharts are web-only. The phone app shares logic, types, texts and colour tokens with the web, but has its own components.
 

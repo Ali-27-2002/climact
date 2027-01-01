@@ -9,6 +9,7 @@ Read before working on a feature: `docs/02-prd.md` (requirements and acceptance 
 - `npm run dev` · `npm run lint` · `npm run typecheck` · `npm test`
 - `npm run test:schema`: migrations, draft schema and isolation tests; no Docker needed
 - Phone app (`apps/mobile`): `npx expo export --platform android` checks that it packages; `npx expo-doctor` checks versions. Install only versions the Expo SDK names
+- Climate worker (`services/worker`, Python): `python -m pytest` there, after `pip install -r requirements.txt -r requirements-dev.txt`
 - `npm run build`, then `npm run test:e2e`: browser tests run against the production build
 
 ## Rules

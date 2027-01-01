@@ -43,6 +43,7 @@ export default async function ProjectPage({ params }: Props) {
 
   const t = await getTranslations('projects');
   const s = await getTranslations('sites');
+  const climate = await getTranslations('climate');
   const plan = await getTranslations('plan');
   const documents = await getTranslations('documents');
   const forms = await getTranslations('forms');
@@ -116,6 +117,14 @@ export default async function ProjectPage({ params }: Props) {
         <p className="mt-3 leading-relaxed text-muted">{s('text')}</p>
         <Link href={`/o/${slug}/projects/${project.id}/sites`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
           {s('open')}
+        </Link>
+      </section>
+
+      <section className="mt-12 border-t border-line pt-8">
+        <h2 className="text-xl font-semibold">{climate('title')}</h2>
+        <p className="mt-3 leading-relaxed text-muted">{climate('text')}</p>
+        <Link href={`/o/${slug}/projects/${project.id}/climate`} className="mt-3 inline-block py-2 text-river underline underline-offset-4">
+          {climate('show')}
         </Link>
       </section>
 

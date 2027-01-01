@@ -25,6 +25,8 @@ Size is relative: M is about half of L. **There are no dates**, because they dep
 
 **If time or money runs short:** Modules 1–6 are a sellable product without climate data or AI. Climate values become a further kind of evidence for indicators when Module 7 arrives.
 
+**Changed by the owner on 1 January 2027:** climate comes first, together with the work of organizations, and CLIMACT is developed as an open-source program for others to install, not as a service the owner runs. So Module 7 began before Modules 5 and 6, and pilots are no longer a condition for going on. They stay the way to learn whether the program is useful, for whoever installs it.
+
 ## 2. When a module is finished
 
 1. Every "must" in the PRD passes its test, in Arabic and in English.
@@ -245,3 +247,16 @@ Approved by the owner on 28 December 2026.
 - Location is asked for only when the button is pressed, never in the background. Photos taken in the app are not saved to the gallery by the app; some camera apps may do so themselves.
 
 **Needed from the owner:** an Android phone, and a free Expo account that they create themselves.
+
+## 8. Module 7
+
+Begun on 1 January 2027, at the owner's wish before Modules 5 and 6.
+
+| Step | Work | Proven by | State |
+|---|---|---|---|
+| 1 | Climate tables with their rules, monthly rain and temperature for sites, the page and the CSV file | CLI-1, CLI-3, CLI-6, CLI-8; CLI-2 for sites | Built and tested with made-up values in the providers' format. **Open:** fetching from the real providers, the worker on a real Supabase project, review of the methods by a climate specialist |
+| 2 | The same for any place, from the command line | Each row carries its source | Built and tested the same way. **Open:** a run with real data |
+| 3 | Governorates and districts | CLI-2 | Waits for a boundary source whose licence and version are clear |
+| 4 | Map with climate layers | CLI-5 | |
+| 5 | Drought index and hot days | | Waits for the specialist |
+| 6 | Values quoted in reports | CLI-4 | With Module 6. The database already keeps replaced values |

@@ -433,16 +433,15 @@ insert into climate.sources values ('demo', 'Demo', 'Demo', 'https://example.org
 insert into climate.datasets (source_id, code, version, name, data_kind, spatial_resolution, temporal_resolution, coverage_start, citation)
   values ('demo', 'd1', '1', 'D1', 'estimated', '0.05', 'daily', '1981-01-01', 'cite'), ('demo', 'd2', '1', 'D2', 'modelled', '0.05', 'daily', '1981-01-01', 'cite');
 insert into climate.methodologies (code, version, name, name_ar, description, description_ar) values ('mean', '1', 'Mean', 'متوسط', 'x', 'x');
-insert into climate.indicators values ('rainfall', 'Rainfall', 'هطول', 'mm', 0, 2000);
 insert into climate.areas (kind, admin_level, pcode, name, geom, boundary_source, boundary_version)
   values ('admin', 1, 'T01', 'Test area', extensions.st_geomfromtext('POLYGON((44 33,45 33,45 34,44 34,44 33))', 4326), 'test', '1');
 select test.check('every site gets an area', (select count(*) = 2 from climate.areas where kind = 'site'));
 insert into climate.ingestion_runs (dataset_id, status, source_uri, payload_sha256, software_version, finished_at)
-  select id, 'succeeded', 'https://example.org/' || code, repeat('b', 64), 'test', now() from climate.datasets;
+  select id, 'succeeded', 'https://example.org/' || code, repeat('b', 64), 'test', now() from climate.datasets where source_id = 'demo';
 create function test.obs(p_value float8, p_day date, p_area text default 'Test area', p_ds text default 'd1', p_run text default 'd1') returns void language sql as $$
   insert into climate.observations (indicator_id, dataset_id, area_id, period_start, period_end, methodology_id, ingestion_run_id, value, finality)
   select 'rainfall', (select id from climate.datasets where code = p_ds), (select id from climate.areas where name = p_area), p_day, p_day,
-    (select id from climate.methodologies), (select r.id from climate.ingestion_runs r join climate.datasets d on d.id = r.dataset_id where d.code = p_run), p_value, 'preliminary' $$;
+    (select id from climate.methodologies where code = 'mean'), (select r.id from climate.ingestion_runs r join climate.datasets d on d.id = r.dataset_id where d.code = p_run), p_value, 'preliminary' $$;
 create function test.raises(p_name text, p_sql text, p_state text) returns void language plpgsql as $$
 begin execute p_sql; perform test.check(p_name, false, 'no error');
 exception when others then perform test.check(p_name, sqlstate = p_state, sqlstate || ' ' || sqlerrm); end $$;
@@ -464,8 +463,29 @@ select test.eq('B sees only shared observations', 'ownerB', 'select count(*) fro
 select test.eq('viewer does not see the restricted site', 'viewerA', 'select count(*) from public.sites', '1');
 select test.eq('viewer cannot read it from the base table either', 'viewerA', 'select count(*) from climate.observations', '3');
 select test.denied('users cannot write observations', 'ownerA', $q$ delete from climate.observations $q$);
-insert into climate.subscriptions (organization_id, project_id, area_id, indicator_id, dataset_id, start_date)
-  select organization_id, project_id, id, 'rainfall', (select id from climate.datasets where code = 'd1'), '2020-01-01' from climate.areas where name = 'Open site';
+select test.denied('users cannot read what was requested from providers', 'ownerA', 'select source_uri from climate.ingestion_runs');
+select test.eq('the site''s view shows current values of visible sites', 'mealA', 'select count(*) from public.climate_values', '2');
+select test.eq('and hides those of a restricted site from viewers', 'viewerA', 'select count(*) from public.climate_values', '1');
+select test.eq('and shows another organization nothing', 'ownerB', 'select count(*) from public.climate_values', '0');
+select test.check('and is closed to people who are not signed in', test.run_as(null, 'select count(*) from public.climate_values') like 'ERROR 42501%');
+-- The worker: areas to compute, its own tables, nothing else.
+create function test.worker(p_sql text) returns text language plpgsql as $$
+declare v text;
+begin
+  set local role climact_worker;
+  execute p_sql into v;
+  reset role;
+  return v;
+exception when others then reset role; return 'ERROR ' || sqlstate; end $$;
+grant usage on schema test to climact_worker;
+select test.check('the worker gets every site to compute', test.worker('select count(*) from private.climate_targets()') = '2');
+select test.check('the worker can store a value', test.worker($q$ with one as (insert into climate.observations (indicator_id, dataset_id, area_id, period_start, period_end, methodology_id, ingestion_run_id, value, finality)
+  select indicator_id, dataset_id, area_id, '2026-03-01', '2026-03-31', methodology_id, ingestion_run_id, 2, 'final' from climate.observations where project_id is null limit 1 returning 1) select count(*) from one $q$) = '1');
+select test.check('the worker can supersede one', test.worker($q$ with one as (update climate.observations set superseded_at = now() where period_start = '2026-03-01' returning 1) select count(*) from one $q$) = '1');
+select test.check('the worker cannot change a value', test.worker($q$ update climate.observations set value = 3 $q$) = 'ERROR 42501');
+select test.check('the worker cannot delete values', test.worker($q$ delete from climate.observations $q$) = 'ERROR 42501');
+select test.check('the worker cannot read ' || t, test.worker('select count(*) from ' || t) = 'ERROR 42501')
+  from unnest(array['public.sites', 'public.projects', 'public.submissions', 'public.organization_members', 'public.profiles', 'auth.users']) t;
 
 -- ---------------------------------------------------------------- MEAL
 insert into public.results (organization_id, project_id, level, code, statement) values (test.org('a'), test.proj('p1'), 'output', 'O1', 'Trees planted');
@@ -609,6 +629,8 @@ select test.check('job lost on its last attempt is marked dead', (select status 
 update public.sites set geom = extensions.st_geomfromtext('POINT(44.5 33.3)', 4326) where code = 'S1';
 update public.sites set name_ar = 'موقع' where code = 'S1';
 select test.check('moving a site versions its area, renaming does not', (select count(*) = 2 from climate.areas where name = 'Open site'));
+select test.eq('values of the former place are not shown for the new one', 'ownerA', $q$ select count(*) from public.climate_values where area_name = 'Open site' $q$, '0');
+select test.check('only the present place is computed', (select count(*) = 2 from private.climate_targets()));
 delete from public.project_members where user_id = test.id('collectorA');
 select test.check('their task stays, without an assignee', (select count(*) = 1 from public.tasks where title = 'Visit S1' and assignee_id is null));
 select test.eq('removal from project takes effect at once', 'collectorA', 'select count(*) from public.submissions', '0');
