@@ -16,7 +16,7 @@
     "@raqim/core": "*",
     "@raqim/forms": "*",
     "@raqim/i18n": "*",
-    "@fontsource/ibm-plex-sans-arabic": "5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "6.0.0",
     "@fontsource/reem-kufi": "6.0.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
