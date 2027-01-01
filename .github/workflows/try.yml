@@ -1,0 +1,16 @@
+name: Try the real sources
+on: { push: { branches: [try-real-sources] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: services/worker } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install -q -r requirements.txt
+      - run: |
+          date; python -m climate.place --latitude=31.31 --longitude=45.28 --from 1991 --output out.csv 2>&1 | tr '\r' '\n' | tail -3; date
+          cut -d, -f1-4 out.csv | sha256sum
