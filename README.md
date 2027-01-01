@@ -40,6 +40,7 @@ See the [installation guide](docs/08-installation.md): database, website, and th
 | [07 Blueprint review](docs/07-blueprint-review.md) | What was taken from the Blueprint v1.0 and what was not |
 | [08 Installation](docs/08-installation.md) | Running your own copy, step by step |
 | [09 Name and look](docs/09-look.md) | Where the name comes from, colours and typefaces |
+| [10 Story](docs/10-story.md) | Why Raqim exists, in Arabic and English |
 | [Contributing](CONTRIBUTING.md) | How to help, in Arabic or English |
 
 ## Licence
