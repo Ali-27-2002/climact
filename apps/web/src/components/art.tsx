@@ -31,7 +31,7 @@ export function Tablet({ className }: { className?: string }) {
         )}
       </g>
       {/* The line from the evidence to the figure. */}
-      <path d="M372 230C420 226 408 330 448 330" fill="none" stroke="#f4b62f" strokeWidth="4" strokeDasharray="2 10" strokeLinecap="round" />
+      <path d="M372 230C420 226 408 330 448 330" fill="none" stroke="#f4b62f" strokeWidth="7" strokeDasharray="0.1 14" strokeLinecap="round" />
       <g transform="translate(430 196)">
         <rect width="150" height="206" rx="12" fill="#eef4e7" />
         <rect x="18" y="22" width="74" height="12" rx="6" fill="#0a6b68" />

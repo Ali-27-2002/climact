@@ -11,7 +11,8 @@ Both chosen by the owner on 1 January 2027. Until then the project was called CL
 | Colours | Only from `apps/web/src/app/globals.css`, each for light and dark. The phone repeats them in `apps/mobile/src/ui.tsx` |
 | Gold (`sun`) | For what is open now, and for the one most important button on a dark area. Never for small text on a light one |
 | Blue (`rain`), orange (`heat`) | For climate values only, so that they always mean the same |
-| Pomegranate (`alarm`) | Something is wrong or late. Always with words, never as colour alone |
+| Pomegranate (`alarm`) | Something is wrong or late. Always with words, never as colour alone, and never as decoration |
+| Clay (`clay`) | Decoration that needs a colour of its own |
 | Reem Kufi | Large titles and large figures. It is a Kufic face, named after Kufa, and hard to read when small |
 | IBM Plex Sans Arabic | Everything else |
 | Dark head with its row of reed presses | On every page, and the only ornament there |

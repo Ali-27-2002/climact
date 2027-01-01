@@ -79,7 +79,7 @@ export default async function ProjectPage({ params }: Props) {
       ? [{ shape: 'forms' as const, tone: 'bg-sun text-dusk', path: 'forms', title: forms('title'), text: forms('text'), open: forms('show') }]
       : []),
     { shape: 'sites', tone: 'bg-river/15 text-river', path: 'sites', title: s('title'), text: s('text'), open: s('open') },
-    { shape: 'plan', tone: 'bg-alarm/15 text-alarm', path: 'plan', title: plan('title'), text: plan('text'), open: plan('show') },
+    { shape: 'plan', tone: 'bg-clay/15 text-clay', path: 'plan', title: plan('title'), text: plan('text'), open: plan('show') },
     { shape: 'documents', tone: 'bg-reed/15 text-reed', path: 'documents', title: documents('title'), text: documents('text'), open: documents('show') },
   ];
 
@@ -117,11 +117,11 @@ export default async function ProjectPage({ params }: Props) {
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
         {parts.map(({ shape, tone, path, title, text, open }) => (
-          <section key={shape} className="grid content-start justify-items-start card">
+          <section key={shape} className="flex flex-col items-start card border-b-4">
             <Glyph shape={shape} className={`size-12 rounded-xl p-2.5 ${tone}`} />
             <h2 className="mt-4 text-xl font-semibold">{title}</h2>
-            <p className="mt-2 leading-relaxed text-muted">{text}</p>
-            <Link href={`/o/${slug}/projects/${project.id}/${path}`} className="mt-3 inline-block py-2 link">
+            <p className="mt-2 mb-auto leading-relaxed text-muted">{text}</p>
+            <Link href={`/o/${slug}/projects/${project.id}/${path}`} className="mt-5 inline-block open-part">
               {open}
             </Link>
           </section>

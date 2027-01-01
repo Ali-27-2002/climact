@@ -15,10 +15,11 @@
   --reed: light-dark(#8a5a00, #f4bd45);
   --alarm: light-dark(#ae2440, #ff9a94);
   /* Large areas that stay dark in both settings, and what stands on them. */
-  --night: light-dark(#0d3b33, #071511);
+  --night: light-dark(#0d3b33, #0a2b25);
   --foam: #eef4e7;
   --sun: #f4b62f;
   --dusk: #10302a;
+  --clay: light-dark(#95541b, #e6ab6c);
   /* Charts: rain and heat never share a colour with anything else. */
   --rain: light-dark(#1f78b4, #4a9fd8);
   --heat: light-dark(#d9541e, #e8703a);
@@ -37,6 +38,7 @@
   --color-foam: var(--foam);
   --color-sun: var(--sun);
   --color-dusk: var(--dusk);
+  --color-clay: var(--clay);
   --color-rain: var(--rain);
   --color-heat: var(--heat);
   --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
@@ -110,6 +112,18 @@
   color: var(--river);
   &:hover:not(:disabled) {
     background: color-mix(in oklab, var(--river) 10%, transparent);
+  }
+}
+/* Opens the part that a tile describes. */
+@utility open-part {
+  border-radius: 0.625rem;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  color: var(--river);
+  background: color-mix(in oklab, var(--river) 11%, var(--surface));
+  &:hover {
+    background: var(--river);
+    color: var(--ground);
   }
 }
 @utility notice {
