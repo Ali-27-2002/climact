@@ -19,7 +19,7 @@ It begins with Iraq and is built to cover the Middle East and North Africa: orga
 | Organizations, roles and access, with two-step sign-in | Finished |
 | Projects with sites on a map, activities, tasks and documents | Finished |
 | Field data: build forms or import them from KoboToolbox (XLSForm), collect with photos and places, review, export | Finished |
-| Monthly rain and temperature for each site since 1991, with source, method and limits | Built. Not yet tried against the real providers, and its methods need a specialist's review |
+| Monthly rain and temperature for each site since 1991, with source, method and limits | Built, and tried with real data for three cities. Its methods need a specialist's review |
 | Android app for work without signal | Built. Sending is not yet tried on a real phone |
 | Indicators (MEAL) and donor reports | Planned |
 
@@ -78,7 +78,7 @@ See the [installation guide](docs/08-installation.md): database, website, and th
 
 **مبني وينقصه الاختبار:**
 
-- المطر والحرارة الشهريان لكل موقع منذ 1991. لم يُجرَّب الجلب من المصادر الحقيقية بعد، وتحتاج الطرق إلى مراجعة مختص بالمناخ.
+- المطر والحرارة الشهريان لكل موقع منذ 1991. جُرّب ببيانات حقيقية لثلاث مدن، وتحتاج الطرق إلى مراجعة مختص بالمناخ.
 - تطبيق أندرويد للعمل من دون اتصال. لم يُجرَّب الإرسال على هاتف حقيقي بعد.
 
 **مخطط له:** المؤشرات وتقارير المانحين.

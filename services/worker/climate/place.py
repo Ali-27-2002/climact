@@ -7,7 +7,6 @@ import argparse
 import csv
 import json
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from shapely.geometry import Point, shape
@@ -32,20 +31,16 @@ def rows_of(place: BaseGeometry, since: date, today: date, fetch=chirps.fetch, d
 
     region = region_for([place])
 
-    def one_month(month):
-        try:
-            return fetch(month, region)
-        except chirps.NotPublished:
-            return None
-
     rain = {}
-    with ThreadPoolExecutor(4) as pool:
-        for number, (month, found) in enumerate(zip(months, pool.map(one_month, months)), 1):
-            print(f'\rrain: {number} of {len(months)} months', end='', file=sys.stderr)
-            if found:
-                rain[month] = area_mean(found.values, found.grid.cells(place))[0]
-            elif month < months[-1] - timedelta(days=62):
-                raise RuntimeError(f'the rain file of {month:%Y-%m} is not there')
+    for number, month in enumerate(months, 1):
+        print(f'\rrain: {number} of {len(months)} months', end='', file=sys.stderr)
+        try:
+            found = fetch(month, region)
+        except chirps.NotPublished:
+            if month < months[-1] - timedelta(days=62):
+                raise RuntimeError(f'the rain file of {month:%Y-%m} is not there') from None
+            continue
+        rain[month] = area_mean(found.values, found.grid.cells(place))[0]
     print(file=sys.stderr)
     chirps_cited = ('estimated', 'CHIRPS v3.0', '0.05°')
     after = (today.isoformat(), 'Climate Hazards Center: CHIRPS3 Data Repository (2025), https://doi.org/10.15780/G2JQ0P', 'CC BY 4.0')
@@ -99,7 +94,11 @@ def main() -> int:
         parser.error('the shape must be a valid point or area')
     if not REGIONS[-1].covers(place):
         parser.error('this place is not covered yet; see climate/regions.py')
-    rows = rows_of(place, date(max(asked.since, FIRST.year), 1, 1), date.today())
+    try:
+        rows = rows_of(place, date(max(asked.since, FIRST.year), 1, 1), date.today())
+    except chirps.Refused:
+        print('\nThe provider of the rain data refuses further requests. Please try again in an hour.', file=sys.stderr)
+        return 1
     with open(asked.output, 'w', encoding='utf-8-sig', newline='') as file:  # the mark lets Excel read it
         csv.writer(file).writerows([HEADER, *rows])
     print(f'{len(rows)} values written to {asked.output}')
