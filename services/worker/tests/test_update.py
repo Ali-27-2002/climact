@@ -10,7 +10,7 @@ import pytest
 
 from climate import chirps, power
 from climate.__main__ import update_rain, update_temperature
-from climate.store import Store
+from climate.store import Result, Store
 from tests.test_numbers import answer
 
 PORT = 5499
@@ -121,3 +121,26 @@ def test_preliminary_temperatures_are_replaced_and_kept(store):
     assert read(store, 'temperature_mean', date(2021, 2, 1)) == [(22.0, None, 'final')] * 4
     kept = store.db.execute("select value, superseded_at is not null from climate.observations where indicator_id = 'temperature_mean' and period_start = '2021-02-01' and value = 21.5").fetchall()
     assert kept == [(21.5, True)] * 4
+
+
+def test_many_values_need_few_questions(store):
+    """The database can be far away: the number of questions must not grow with the number of values."""
+    asked = []
+    execute = store.db.execute
+    areas = list(store.targets())[:1]
+    months = [date(year, month, 1) for year in range(1991, 2021) for month in range(1, 13)]
+    results = [Result(areas[0], 'rainfall', month, 1.0, None, 1.0, 'final', 'rain_area_mean') for month in months]
+    run = store.run('chirps', 'test', 'a' * 64, '3.0')
+    store.db.execute = lambda *given, **more: asked.append(given[0]) or execute(*given, **more)
+    try:
+        assert store.save('chirps', {run: results}) == 360
+        assert len(asked) <= 4
+        assert store.save('chirps', {run: results}) == 0
+        changed = [Result(areas[0], 'rainfall', months[0], 2.0, None, 1.0, 'final', 'rain_area_mean'), *results[1:]]
+        assert store.save('chirps', {run: changed}) == 1
+        assert store.save('chirps', {}) == 0
+    finally:
+        store.db.execute = execute
+    assert read(store, 'rainfall', months[0]) == [(2.0, None, 'final')]
+    kept = store.db.execute("select value from climate.observations where period_start = '1991-01-01' and superseded_at is not null").fetchall()
+    assert [float(value) for value, in kept] == [1.0]

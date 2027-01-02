@@ -52,4 +52,4 @@ Instead of GitHub, any computer with Python can run `python -m climate`; see [se
 
 ## What has been tried
 
-Steps 1 and 2 are how the staging site was made, except that its migrations were pasted into the SQL editor. Step 3 has run on an in-memory database in the tests, **not yet on a Supabase project or from GitHub**.
+Steps 1 and 2 are how the staging site was made, except that its migrations were pasted into the SQL editor. Step 3 ran from GitHub on the staging project on 2 January 2027, for one site.

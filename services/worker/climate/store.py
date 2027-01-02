@@ -87,25 +87,40 @@ class Store:
                values (%s, 'failed', %s, %s, now(), %s)''',
             (self._dataset(source), address, self.software, type(error).__name__))
 
-    def save(self, source: str, run: str, results: list[Result]) -> int:
-        """Stores what is new or has changed. A changed value is added and the earlier one marked, never overwritten."""
+    def save(self, source: str, by_run: dict[str, list[Result]]) -> int:
+        """Stores what is new or has changed. A changed value is added and the earlier one marked, never overwritten.
+
+        All at once: the database can be far away, and a question for each value would take hours with many sites."""
         dataset = self._dataset(source)
-        added = 0
+        rows = [(run, one, None if one.value is None else round(one.value, 3)) for run, results in by_run.items() for one in results]
+        if not rows:
+            return 0
         with self.db.transaction():
-            for one in results:
-                value = None if one.value is None else round(one.value, 3)
-                earlier = self.db.execute(
-                    '''select o.id, o.value, o.missing_reason, o.finality from climate.observations o join climate.methodologies m on m.id = o.methodology_id
-                       where o.superseded_at is null and o.area_id = %s and o.indicator_id = %s and o.dataset_id = %s and m.code = %s and o.period_start = %s''',
-                    (one.area, one.indicator, dataset, one.method, one.month)).fetchone()
-                if earlier:
-                    if earlier[1:] == (value, one.missing, one.finality):
-                        continue
-                    self.db.execute('update climate.observations set superseded_at = now() where id = %s', (earlier[0],))
+            found = self.db.execute(
+                '''select o.id, o.area_id::text, o.indicator_id, m.code, o.period_start, o.value, o.missing_reason, o.finality
+                   from climate.observations o join climate.methodologies m on m.id = o.methodology_id
+                   where o.superseded_at is null and o.dataset_id = %s and o.area_id = any(%s::uuid[]) and o.indicator_id = any(%s)
+                     and o.period_start between %s and %s''',
+                (dataset, list({one.area for _, one, _ in rows}), list({one.indicator for _, one, _ in rows}),
+                 min(one.month for _, one, _ in rows), max(one.month for _, one, _ in rows)))
+            earlier = {row[1:5]: (row[0], row[5:]) for row in found}
+            replaced, added = [], []
+            for run, one, value in rows:
+                number, known = earlier.get((one.area, one.indicator, one.method, one.month), (None, None))
+                if known == (value, one.missing, one.finality):
+                    continue
+                if number:
+                    replaced.append(number)
+                added.append((one.indicator, one.area, one.month, last_day(one.month), run, value, one.missing, one.coverage, one.finality, one.method))
+            if replaced:
+                self.db.execute('update climate.observations set superseded_at = now() where id = any(%s)', (replaced,))
+            if added:
                 self.db.execute(
                     '''insert into climate.observations (indicator_id, dataset_id, area_id, period_start, period_end, methodology_id, ingestion_run_id,
                                                          value, missing_reason, coverage, finality)
-                       select %s, %s, %s, %s, %s, id, %s, %s, %s, %s, %s from climate.methodologies where code = %s order by version desc limit 1''',
-                    (one.indicator, dataset, one.area, one.month, last_day(one.month), run, value, one.missing, one.coverage, one.finality, one.method))
-                added += 1
-        return added
+                       select n.indicator, %s, n.area, n.first, n.last, m.id, n.run, n.value, n.missing, n.coverage, n.finality
+                       from unnest(%s::text[], %s::uuid[], %s::date[], %s::date[], %s::uuid[], %s::float8[], %s::text[], %s::real[], %s::text[], %s::text[])
+                         as n (indicator, area, first, last, run, value, missing, coverage, finality, method)
+                       join lateral (select id from climate.methodologies where code = n.method order by version desc limit 1) m on true''',
+                    (dataset, *(list(column) for column in zip(*added))))
+        return len(added)
