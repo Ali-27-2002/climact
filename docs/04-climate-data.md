@@ -109,7 +109,7 @@ Monthly values for project sites since 1991: rain, its 1991–2020 normal and th
 
 **Not built:** governorates and districts (the licence and version of boundaries are open), the drought index and hot days (their thresholds are for the specialist), climate layers on the map, a value quoted in a report.
 
-The tables and their access rules were added to the staging project `climact-dev` on 1 January 2027 and looked at there. It holds no climate value yet.
+The tables and their access rules were added to the staging project `climact-dev` on 1 January 2027 and looked at there.
 
 **Tried against the real providers on 1 January 2027**, with `python -m climate.place` for Samawah, Erbil and Rabat, January 1991 to November 2026:
 
@@ -124,4 +124,6 @@ The last line compares two estimates and does not say which one is nearer to the
 
 The rain provider refuses requests that come too fast: four files at a time were refused after about fifty, one at a time were not. The program now asks for one file a second, waits when it is refused, and stops if that does not help. The next run goes on from there.
 
-**Not tested:** the weekly worker with a real Supabase project, which needs the password of its role. Its tests use files and answers made in the providers' format.
+**The weekly worker ran from GitHub against the staging project on 2 January 2027** for its one trial site: 431 months of each of the six indicators, with no failed month. The same place computed separately with `climate.place` gives the same sums to within rounding. That run took 34 minutes, because each value was asked for and stored by itself; values are now stored in batches.
+
+**Not tested:** the worker with many sites on a real project, and two weekly runs in a row with a month that changed. Its tests use files and answers made in the providers' format.
