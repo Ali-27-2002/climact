@@ -9,7 +9,7 @@ from .grid import area_mean
 from .months import completed, last_day
 from .normals import normal, percent
 from .regions import region_for
-from .store import Result, Store
+from .store import NoConnection, Result, Store
 
 
 def log(text: str) -> None:
@@ -118,7 +118,11 @@ def update_temperature(store: Store, today: date, download=power.download, pause
 
 
 def main() -> int:
-    store = Store(os.environ['CLIMATE_DATABASE_URL'], os.environ.get('GITHUB_SHA', 'local'))
+    try:
+        store = Store(os.environ['CLIMATE_DATABASE_URL'], os.environ.get('GITHUB_SHA', 'local'))
+    except NoConnection as error:
+        log(f'not connected: {error}')
+        return 1
     today = date.today()
     done = [update_temperature(store, today), update_rain(store, today, most=os.environ.get('CLIMATE_REGION') or 'mena')]
     return 0 if all(done) else 1
