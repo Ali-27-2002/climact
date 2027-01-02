@@ -36,7 +36,7 @@ The website shows climate values but does not fetch them. A small Python program
    alter role raqim_worker with login password '…';
    ```
 
-2. Take the connection string of the **session pooler** from the Connect page of your project, and replace the user `postgres` with `raqim_worker` (so that it reads `raqim_worker.<your project>`) and the password with the new one.
+2. Take the connection string of the **session pooler** from the Connect page of your project, and replace the user `postgres` with `raqim_worker` (so that it reads `raqim_worker.<your project>`) and the password with the new one. A password may hold any sign; the program encodes those that mean something else in an address.
 3. In your copy of the repository on GitHub, under Settings > Secrets and variables > Actions, add it as `CLIMATE_DATABASE_URL`.
 4. Under Actions > Climate values, press "Run workflow". The first run reads every month since 1991 and takes longer; later ones fetch only what is new.
 

@@ -1,7 +1,9 @@
 """Everything the worker reads and writes. It signs in as raqim_worker, which can reach nothing else."""
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
+from urllib.parse import quote
 
 import psycopg
 from shapely.geometry import shape
@@ -22,10 +24,38 @@ class Result:
     method: str
 
 
+class NoConnection(Exception):
+    """Says why in words of our own: the log is public, and a driver may repeat parts of the address."""
+
+
+def with_safe_password(address: str) -> str:
+    """Encodes the signs of a password that mean something else in an address, such as @ and #."""
+    parts = re.fullmatch(r'(postgres(?:ql)?://[^:/@]+:)(.*)(@[^@]+)', address.strip(), re.DOTALL)
+    if not parts:
+        return address.strip()
+    before, password, after = parts.groups()
+    already = re.fullmatch(r'(?:[A-Za-z0-9\-._~!$&\'()*+,;=]|%[0-9A-Fa-f]{2})*', password)
+    return before + (password if already else quote(password, safe='')) + after
+
+
+def connect(address: str) -> psycopg.Connection:
+    try:
+        # The pooler of Supabase does not keep prepared statements.
+        return psycopg.connect(with_safe_password(address), autocommit=True, prepare_threshold=None, application_name='raqim-climate')
+    except psycopg.Error as error:
+        why = str(error)
+        if 'password authentication failed' in why:
+            reason = 'the password in CLIMATE_DATABASE_URL is not the one of the database'
+        elif 'resolve' in why or 'Name or service' in why:
+            reason = 'the server in CLIMATE_DATABASE_URL was not found'
+        else:
+            reason = f'the database did not accept the connection, {type(error).__name__}'
+    raise NoConnection(reason)
+
+
 class Store:
     def __init__(self, address: str, software: str):
-        # The pooler of Supabase does not keep prepared statements.
-        self.db = psycopg.connect(address, autocommit=True, prepare_threshold=None, application_name='raqim-climate')
+        self.db = connect(address)
         self.software = software
 
     def targets(self) -> dict[str, BaseGeometry]:
