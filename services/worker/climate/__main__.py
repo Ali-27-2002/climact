@@ -56,7 +56,7 @@ def update_rain(store: Store, today: date, fetch=chirps.fetch, most: str = 'mena
         for area in wanted:
             value, covered = area_mean(rain.values, rain.grid.cells(places[area]))
             results.append(Result(area, 'rainfall', month, value, None if value is not None else 'insufficient_coverage', covered, 'final', 'rain_area_mean'))
-        log(f'rain {month:%Y-%m}: {store.save("chirps", store.run("chirps", address, rain.sha256, "3.0"), results)} values')
+        log(f'rain {month:%Y-%m}: {store.save("chirps", {store.run("chirps", address, rain.sha256, "3.0"): results})} values')
 
     rain_now = store.current(list(places), 'rainfall')
     compared = store.current(list(places), 'rainfall_percent')
@@ -73,8 +73,7 @@ def update_rain(store: Store, today: date, fetch=chirps.fetch, most: str = 'mena
                 Result(area, 'rainfall_normal', month, *mean, None, finality, 'rain_normal_1991_2020'),
                 Result(area, 'rainfall_percent', month, *ratio, None, finality, 'rain_percent_1991_2020'),
             ])
-    for run, results in by_run.items():
-        store.save('chirps', run, results)
+    store.save('chirps', by_run)
     return fine
 
 
@@ -113,7 +112,7 @@ def update_temperature(store: Store, today: date, download=power.download, pause
                 results += [Result(area, indicator, month, value, None if value is not None else 'provider_fill_value', None,
                                    'preliminary' if recent else 'final', 'cell_month_mean') for area in areas]
         run = store.run('nasa_power', address, daily.sha256, daily.version)
-        log(f'temperature, cell {number + 1} of {len(cells)}: {store.save("nasa_power", run, results)} values')
+        log(f'temperature, cell {number + 1} of {len(cells)}: {store.save("nasa_power", {run: results})} values')
     return fine
 
 
